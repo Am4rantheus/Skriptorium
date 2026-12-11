@@ -756,7 +756,7 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Epochalnoten: Beobachtungen und Noten je Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, dauerhafte Schüler-ID, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die ID steht auf der Seite und im PDF-Lesezeichen; beim Einsortieren ordnet das Lesezeichen die Seite eindeutig zu. „Notiz-PDF herunterladen (Importtest)“ speichert das Original mit Gliederung direkt; diese Datei lässt sich unmittelbar über „Notiz-PDF einsortieren“ testen. Druckdialoge und einfache Scans können PDF-Lesezeichen entfernen und werden nicht automatisch per OCR ausgewertet. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
+        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, dauerhafte Schüler-ID, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die ID steht auf der Seite und im PDF-Lesezeichen; beim Einsortieren ordnet das Lesezeichen die Seite eindeutig zu. Beim Import werden vektorbasierte PDF-Ink-Handschrift und vorhandene Erscheinungsbilder übernommen. „Notiz-PDF herunterladen (Importtest)“ speichert das Original mit Gliederung direkt; diese Datei lässt sich unmittelbar über „Notiz-PDF einsortieren“ testen. Druckdialoge und einfache Scans können PDF-Lesezeichen entfernen und werden nicht automatisch per OCR ausgewertet. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
         <div class="zeile">
           Klasse/Kurs: <select id="ep-klasse" onchange="epochalPanel()"></select>
         </div>
@@ -4805,6 +4805,157 @@ function pdfObjektHolen(s, xref, nr) {
   const dictEnde = stromM ? pos + stromM.index : ende;
   return { nr, dict: s.slice(pos, dictEnde), roh: s.slice(pos, ende + 6) };
 }
+function pdfWertEnde(s, start) {
+  while (start < s.length && /\s/.test(s[start])) start++;
+  const anfang = start;
+  if (s[anfang] === "(") {
+    let tiefe = 1, escape = false;
+    for (let i = anfang + 1; i < s.length; i++) {
+      if (escape) { escape = false; continue; }
+      if (s[i] === "\\") { escape = true; continue; }
+      if (s[i] === "(") tiefe++;
+      else if (s[i] === ")" && --tiefe === 0) return i + 1;
+    }
+    return -1;
+  }
+  if (s.startsWith("<<", anfang) || s[anfang] === "[") {
+    const stack = [s.startsWith("<<", anfang) ? ">>" : "]"];
+    let escape = false;
+    for (let i = anfang + (stack[0] === ">>" ? 2 : 1); i < s.length; i++) {
+      const c = s[i];
+      if (escape) { escape = false; continue; }
+      if (c === "\\") { escape = true; continue; }
+      if (c === "(") {
+        let tiefe = 1;
+        for (i++; i < s.length && tiefe; i++) {
+          if (escape) { escape = false; continue; }
+          if (s[i] === "\\") { escape = true; continue; }
+          if (s[i] === "(") tiefe++;
+          else if (s[i] === ")") tiefe--;
+        }
+        i--;
+        continue;
+      }
+      if (s.startsWith("<<", i)) { stack.push(">>"); i++; continue; }
+      if (s.startsWith(">>", i)) {
+        if (stack.pop() !== ">>") return -1;
+        if (!stack.length) return i + 2;
+        i++;
+        continue;
+      }
+      if (c === "[") { stack.push("]"); continue; }
+      if (c === "]") {
+        if (stack.pop() !== "]") return -1;
+        if (!stack.length) return i + 1;
+      }
+    }
+    return -1;
+  }
+  if (s[anfang] === "<") {
+    const ende = s.indexOf(">", anfang + 1);
+    return ende < 0 ? -1 : ende + 1;
+  }
+  const einzel = s.slice(anfang).match(/^[^\s\[\]()<>]+/);
+  if (!einzel) return -1;
+  let ende = anfang + einzel[0].length;
+  const verweis = s.slice(ende).match(/^\s+\d+\s+R\b/);
+  if (/^\d+$/.test(einzel[0]) && verweis) ende += verweis[0].length;
+  return ende;
+}
+function pdfWertFinden(dict, schluessel) {
+  const m = dict.match(new RegExp("/" + schluessel + "\\b\\s*"));
+  if (!m) return null;
+  const ende = pdfWertEnde(dict, m.index + m[0].length);
+  return ende < 0 ? null : dict.slice(m.index + m[0].length, ende).trim();
+}
+function pdfReferenzen(wert) {
+  const refs = [];
+  const re = /(\d+)\s+\d+\s+R\b/g;
+  let m;
+  while ((m = re.exec(String(wert || "")))) refs.push(parseInt(m[1], 10));
+  return refs;
+}
+function pdfSeitenErbung(s, xref, seiteDict) {
+  let dict = seiteDict;
+  let cur = seiteDict;
+  const geerbt = new Set();
+  const felder = ["Resources", "MediaBox", "CropBox", "Rotate"];
+  for (let i = 0; i < 100 && cur; i++) {
+    felder.forEach((feld) => {
+      if (geerbt.has(feld)) return;
+      const wert = pdfWertFinden(cur, feld);
+      if (wert === null) return;
+      geerbt.add(feld);
+      if (cur !== seiteDict) {
+        const ende = dict.lastIndexOf(">>");
+        if (ende >= 0) dict = dict.slice(0, ende) + " /" + feld + " " + wert + " " + dict.slice(ende);
+      }
+    });
+    const parent = pdfWertFinden(cur, "Parent");
+    const ref = parent && parent.match(/^(\d+)\s+\d+\s+R$/);
+    cur = ref ? (pdfObjektHolen(s, xref, parseInt(ref[1], 10)) || {}).dict : null;
+  }
+  return dict;
+}
+function pdfInkAnnotationen(s, xref, seiteDict) {
+  const annotsWert = pdfWertFinden(seiteDict, "Annots");
+  if (!annotsWert) return { inhalt: "", entfernt: [] };
+  const annots = [];
+  const entfernt = [];
+  let refs = pdfReferenzen(annotsWert);
+  if (/^\d+\s+\d+\s+R$/.test(annotsWert)) {
+    const arrayObj = pdfObjektHolen(s, xref, refs[0]);
+    if (arrayObj && /^\s*\d+\s+\d+\s+obj\s*\[/.test(arrayObj.dict)) refs = pdfReferenzen(arrayObj.dict);
+  }
+  refs.forEach((nr) => {
+    const obj = pdfObjektHolen(s, xref, nr);
+    if (!obj) return;
+    if (/\/Type\s*\/(?!Annot\b)/.test(obj.dict) || !/\/Subtype\s*\/Ink\b/.test(obj.dict) || /\/AP\b/.test(obj.dict)) return;
+    const ink = pdfWertFinden(obj.dict, "InkList");
+    if (!ink) return;
+    const farbeWert = pdfWertFinden(obj.dict, "C");
+    const rgb = farbeWert && farbeWert.match(/\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/);
+    const farbe = rgb
+      ? rgb.slice(1, 4).map((x) => Math.max(0, Math.min(1, Number(x) || 0)).toFixed(4).replace(/0+$/, "").replace(/\.$/, "") || "0").join(" ") + " RG"
+      : "0 0 0 RG";
+    let breite = 1;
+    let rand = pdfWertFinden(obj.dict, "BS");
+    const randRef = rand && rand.match(/^(\d+)\s+\d+\s+R$/);
+    if (randRef) rand = (pdfObjektHolen(s, xref, parseInt(randRef[1], 10)) || {}).dict;
+    const breiteWert = rand && rand.match(/\/W\s+([-\d.]+)/);
+    if (breiteWert) breite = Math.max(0.1, Math.min(20, Number(breiteWert[1]) || 1));
+    const linien = [];
+    const punktRe = /\[([^\[\]]*)\]/g;
+    let punktListe;
+    while ((punktListe = punktRe.exec(ink))) {
+      const werte = punktListe[1].trim().split(/\s+/).map(Number);
+      if (werte.length < 2 || werte.length % 2 !== 0 || werte.some((n) => !Number.isFinite(n))) continue;
+      linien.push(werte);
+    }
+    if (!linien.length) return;
+    entfernt.push(nr);
+    annots.push("q\n" + farbe + "\n" + breite.toFixed(3) + " w\n1 J\n1 j\n" +
+      linien.map((werte) => {
+        let pfad = werte[0] + " " + werte[1] + " m\n";
+        for (let i = 2; i < werte.length; i += 2) pfad += werte[i] + " " + werte[i + 1] + " l\n";
+        return pfad + "S\n";
+      }).join("") + "Q");
+  });
+  return { inhalt: annots.join("\n"), entfernt };
+}
+function pdfAnnotsOhne(s, xref, seiteDict, entfernt) {
+  if (!entfernt.length) return seiteDict;
+  const wert = pdfWertFinden(seiteDict, "Annots");
+  if (!wert) return seiteDict;
+  let refs = pdfReferenzen(wert);
+  if (/^\d+\s+\d+\s+R$/.test(wert)) {
+    const arrayObj = pdfObjektHolen(s, xref, refs[0]);
+    if (arrayObj && /^\s*\d+\s+\d+\s+obj\s*\[/.test(arrayObj.dict)) refs = pdfReferenzen(arrayObj.dict);
+  }
+  const verbleibend = refs.filter((nr) => entfernt.indexOf(nr) === -1);
+  const ersatz = verbleibend.length ? "/Annots [" + verbleibend.map((nr) => nr + " 0 R").join(" ") + "]" : "";
+  return seiteDict.replace(/\/Annots\b\s*(?:\[[\s\S]*?\]|(?:\d+\s+\d+\s+R))/, ersatz);
+}
 // Zeichenfolge nach einem Schlüssel lesen: runde Klammern mit Escapes und
 // Oktalzahlen oder Hexzeichen <...> mit UTF-16BE-Erkennung
 function pdfZeichenfolge(s, pos) {
@@ -4911,34 +5062,51 @@ function pdfLesezeichen(s, xref) {
   }
   return ergebnis;
 }
-// Einzelne Seite als eigenständige PDF: alle vom Seitenobjekt erreichbaren
-// Objekte (ohne den übergeordneten Seitenbaum) werden mit ihren ursprünglichen
-// Objektnummern übernommen; neuer Seitenbaum, Katalog und Info werden
-// angehängt, die Querverweistabelle erhält Freieinträge für Lücken
+// Einzelne Seite als eigenständige PDF: erreichbare Objekte und geerbte
+// Seiteneigenschaften übernehmen; Ink-Annotationen ohne Erscheinungsbild als
+// Vektorinhalt einbetten, damit Viewer und Vorschau die Handschrift anzeigen
 function pdfSeiteKopieren(s, xref, seiteObj) {
-  const brauchen = new Set([seiteObj]);
-  const pruefen = [seiteObj];
-  while (pruefen.length) {
-    const nr = pruefen.pop();
-    const obj = pdfObjektHolen(s, xref, nr);
-    if (!obj) continue;
-    const re = /\/(\w+)\s+(\d+)\s+0\s+R/g;
-    let m;
-    while ((m = re.exec(obj.dict))) {
-      if (m[1] === "Parent") continue;
-      const ziel = parseInt(m[2], 10);
-      if (!brauchen.has(ziel)) { brauchen.add(ziel); pruefen.push(ziel); }
-    }
-  }
-  let maxNr = 0;
-  brauchen.forEach((nr) => { if (nr > maxNr) maxNr = nr; });
-  const pagesNr = maxNr + 1, katalogNr = maxNr + 2, infoNr = maxNr + 3;
   const seite = pdfObjektHolen(s, xref, seiteObj);
   if (!seite) return null;
+  const seitenDictMitErbung = pdfSeitenErbung(s, xref, seite.dict);
+  const brauchen = new Set([seiteObj]);
+  const pruefen = [{ nr: seiteObj, dict: seitenDictMitErbung }];
+  while (pruefen.length) {
+    const aktuell = pruefen.pop();
+    const nr = aktuell.nr;
+    const obj = aktuell.dict ? aktuell : pdfObjektHolen(s, xref, nr);
+    if (!obj) continue;
+    const parentRef = obj.dict.match(/\/Parent\s+(\d+)\s+\d+\s+R/);
+    const re = /(\d+)\s+\d+\s+R\b/g;
+    let m;
+    while ((m = re.exec(obj.dict))) {
+      if (parentRef && m.index === parentRef.index + parentRef[0].indexOf(parentRef[1])) continue;
+      const ziel = parseInt(m[1], 10);
+      if (!brauchen.has(ziel)) { brauchen.add(ziel); pruefen.push({ nr: ziel }); }
+    }
+  }
+  const ink = pdfInkAnnotationen(s, xref, seitenDictMitErbung);
+  const inkInhalt = ink.inhalt;
+  let maxNr = 0;
+  brauchen.forEach((nr) => { if (nr > maxNr) maxNr = nr; });
+  const inkNr = inkInhalt ? maxNr + 1 : 0;
+  const pagesNr = maxNr + (inkInhalt ? 2 : 1), katalogNr = pagesNr + 1, infoNr = pagesNr + 2;
   // /Parent der Seite auf den neuen Seitenbaum umschreiben
-  const seitenDictKorrekt = seite.dict
+  let seitenDictKorrekt = seitenDictMitErbung
     .replace(/^\d+\s+\d+\s+obj\s*/, "")
     .replace(/\/Parent\s+\d+\s+0\s+R/, "/Parent " + pagesNr + " 0 R");
+  seitenDictKorrekt = pdfAnnotsOhne(s, xref, seitenDictKorrekt, ink.entfernt);
+  if (inkInhalt) {
+    const contents = pdfWertFinden(seitenDictKorrekt, "Contents");
+    const neuerInhalt = contents
+      ? "/Contents [" + contents.replace(/^\[|\]$/g, "").trim() + (contents.trim().endsWith("R") ? " " : "") + inkNr + " 0 R]"
+      : "/Contents [" + inkNr + " 0 R]";
+    if (contents) seitenDictKorrekt = seitenDictKorrekt.replace(/\/Contents\b\s*(?:\[[\s\S]*?\]|(?:\d+\s+\d+\s+R))/, neuerInhalt);
+    else {
+      const ende = seitenDictKorrekt.lastIndexOf(">>");
+      if (ende >= 0) seitenDictKorrekt = seitenDictKorrekt.slice(0, ende) + " " + neuerInhalt + " " + seitenDictKorrekt.slice(ende);
+    }
+  }
   const teile = ["%PDF-1.7\n"];
   const offsets = new Map();
   let laenge = teile[0].length;
@@ -4960,10 +5128,11 @@ function pdfSeiteKopieren(s, xref, seiteObj) {
       if (obj) pushRoh(nr, obj.roh);
     }
   });
+  if (inkInhalt) push(inkNr, "<< /Length " + inkInhalt.length + " >>\nstream\n" + inkInhalt + "\nendstream");
   push(pagesNr, "<< /Type /Pages /Kids [" + seiteObj + " 0 R] /Count 1 >>");
   push(katalogNr, "<< /Type /Catalog /Pages " + pagesNr + " 0 R >>");
   push(infoNr, "<< /Producer (Skriptorium) >>");
-  const size = maxNr + 4;
+  const size = infoNr + 1;
   // Freieinträge verketten: der Kopf (Eintrag 0) zeigt auf die erste freie
   // Nummer, jeder freie Eintrag auf die nächste, der letzte auf 0
   const frei = [];
