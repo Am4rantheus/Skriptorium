@@ -12,6 +12,25 @@ Skriptorium ist eine lokal betriebene Webanwendung zur Verwaltung von Klassen, N
 - **Sicherung und Auswertung:** Schuljahresdaten exportieren und wieder importieren; Notenverläufe und Auswertungen zu Erwartungsbildern anzeigen.
 - **Benutzerkonto:** Anmeldung, Kennwortänderung, automatische Abmeldung und anpassbare Bewertungsraster.
 
+## Vorschau
+
+Die Screenshots zeigen die einzelnen Bereiche mit ausschließlich künstlichen Beispieldaten.
+
+<table>
+  <tr>
+    <td><strong>Klassenverwaltung</strong><br><img src="docs/screenshots/klassenverwaltung.png" width="480" alt="Klassenverwaltung mit Beispielklasse, Fach und Schülerliste"></td>
+    <td><strong>Notenverwaltung</strong><br><img src="docs/screenshots/notenverwaltung.png" width="480" alt="Notentabelle mit Beispielleistungen"></td>
+  </tr>
+  <tr>
+    <td><strong>Epochalnoten</strong><br><img src="docs/screenshots/epochalnoten.png" width="480" alt="Epochalnoten mit Beispielbeobachtung"></td>
+    <td><strong>Prozessnoten</strong><br><img src="docs/screenshots/prozessnoten.png" width="480" alt="Prozessnoten mit Beispielbeobachtung"></td>
+  </tr>
+  <tr>
+    <td><strong>Erwartungsbilder</strong><br><img src="docs/screenshots/erwartungsbilder.png" width="480" alt="Verwaltung eines Beispiel-Erwartungsbilds"></td>
+    <td><strong>Korrektur-Viewer</strong><br><img src="docs/screenshots/korrektur-viewer.png" width="480" alt="Korrektur eines Beispiel-Erwartungsbilds"></td>
+  </tr>
+</table>
+
 ## Betrieb
 
 Skriptorium kann direkt mit Node.js oder als Docker-Container betrieben werden. Es benötigt keine zusätzlichen Node.js-Pakete.
