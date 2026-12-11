@@ -2,6 +2,16 @@
 
 Skriptorium ist eine lokal betriebene Webanwendung zur Verwaltung von Klassen, Noten, Erwartungsbildern, Korrekturen und pädagogischen Notizen. Die Oberfläche läuft im Browser; der Server speichert die Anwendungsdaten als JSON-Dateien im Ordner `data/` und erstellt PDF-Ausgaben.
 
+## Funktionsumfang
+
+- **Klassenverwaltung:** Klassen und Kurse nach Schuljahr verwalten, Fächer und Gewichtungen festlegen sowie Schülerlisten pflegen.
+- **Notenverwaltung:** Leistungen je Fach und Halbjahr erfassen, Noten und Notenpunkte eintragen und gewichtete Durchschnitte und Tendenzen automatisch berechnen lassen.
+- **Erwartungsbilder und Korrekturen:** Erwartungsbilder mit Aufgaben, Kriterien und Bewertungspunkten erstellen und bearbeiten. Schülerarbeiten können anhand dieser Kriterien korrigiert und ausgewertet werden; Korrekturen und Ergebnisse lassen sich als PDF ausgeben.
+- **Epochal- und Prozessnoten:** Beobachtungen je Schülerin oder Schüler mit Notizen, Kriterien, Anhängen und Bewertungen dokumentieren. Prozessnoten und Epochalnoten samt Worturteilen können festgehalten und als Bögen ausgegeben werden.
+- **Kopfnoten:** In Klassen der Sekundarstufe I Beobachtungen zu Mitarbeit, Fleiß, Ordnung und Betragen erfassen und zusammenstellen.
+- **Sicherung und Auswertung:** Schuljahresdaten exportieren und wieder importieren; Notenverläufe und Auswertungen zu Erwartungsbildern anzeigen.
+- **Benutzerkonto:** Anmeldung, Kennwortänderung, automatische Abmeldung und anpassbare Bewertungsraster.
+
 ## Betrieb
 
 Skriptorium kann direkt mit Node.js oder als Docker-Container betrieben werden. Es benötigt keine zusätzlichen Node.js-Pakete.
