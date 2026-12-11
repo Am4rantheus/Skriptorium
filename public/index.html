@@ -36,10 +36,8 @@
   select:focus, input:focus, textarea:focus { outline: 2px solid #111; outline-offset: -1px; }
   textarea { width: 100%; }
   .inhalt { padding: 20px; max-width: 1500px; margin: 0 auto; }
-  /* Einklappbare Hinweise: Lange Erklärtexte bleiben abrufbar, stören aber nicht */
-  details.hinweis-details { margin: 0 0 10px; }
-  details.hinweis-details summary { cursor: pointer; font-size: 12px; color: #595959; user-select: none; }
-  details.hinweis-details summary:hover { color: #111; }
+  .hilfe-knopf { min-width: 38px; padding: 4px 8px; font-size: 18px; line-height: 1.2; }
+  #hilfe-inhalt { white-space: pre-line; }
   /* Auf großen Bildschirmen weniger Rand: Klassenverwaltung, Epochalnotizen
      und Prozessnoten nutzen die volle Breite (Notenverwaltung und Viewer behalten ihr Maß) */
   #inhalt-klassen .inhalt, #inhalt-noten .inhalt, #inhalt-epochalnoten .inhalt, #inhalt-prozessnoten .inhalt, #inhalt-ebs .inhalt { max-width: none; }
@@ -611,6 +609,8 @@
   html.theme-sepia .pn-notiz-kriterium { color: #5c4d36; }
   html.theme-dunkel .pn-notiz-kriterium { color: #b9bfc6; }
   .pn-tab-name { font-weight: bold; }
+  .ep-tabellen-scroll, .pn-tabellen-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+  .ep-tabelle, .pn-tabelle { min-width: 760px; }
 
   /* ---------- Tablet und Mobil: Reiterleiste gleichmäßig umbrechen ---------- */
   /* Die fünf Reiter teilen sich die Breite in einem Raster; der letzte Reiter */
@@ -627,6 +627,11 @@
     .tabs { grid-template-columns: repeat(2, 1fr); }
     .tabbtn { font-size: 12px; gap: 5px; padding: 7px 6px; }
     .tabbtn svg { width: 18px; height: 18px; }
+    .inhalt { padding: 10px; min-width: 0; }
+    .panel, .tab-ihalt { min-width: 0; }
+    .panel { padding: 12px 10px; }
+    .screen-header { padding: 10px; }
+    .panel-titelzeile h2 { font-size: 15px; }
   }
 </style>
 </head>
@@ -635,6 +640,7 @@
   <div class="screen-header">
     <svg width="26" height="26" role="img" aria-label="Skriptorium: Initiale S" style="flex:none" viewBox="0 0 1024 1024" fill="currentColor"><path d="M452.8128 212.48a410.112 410.112 0 0 1 133.5296-2.6624c41.984 6.144 84.992 19.0464 118.272 41.2672a61.44 61.44 0 0 1-68.1984 102.2976c-12.8-8.6016-36.2496-17.408-67.584-21.9136a287.5392 287.5392 0 0 0-92.672 1.536c-29.9008 5.8368-50.176 16.0768-61.2352 26.624-8.3968 7.9872-13.7216 17.92-11.264 36.864 1.536 10.6496 6.144 19.0464 26.9312 28.9792 24.576 11.4688 57.9584 18.2272 102.4 27.136 39.5264 7.9872 90.3168 18.2272 131.2768 40.2432 45.6704 24.576 83.968 66.2528 88.064 133.12 3.8912 62.2592-21.8112 111.3088-64.512 143.4624-39.3216 29.696-89.4976 42.5984-135.5776 47.0016a479.232 479.232 0 0 1-140.288-8.3968c-42.1888-8.8064-85.504-24.064-116.224-47.104a61.44 61.44 0 0 1 73.728-98.304c10.24 7.68 33.5872 18.0224 67.7888 25.1904 32.768 6.8608 69.8368 9.5232 103.3216 6.3488 34.4064-3.2768 59.1872-12.288 73.216-22.8352 10.752-8.192 17.2032-17.92 15.9744-37.5808-1.024-15.0528-6.2464-23.3472-23.552-32.6656-22.1184-11.776-54.0672-19.1488-97.6896-27.9552-38.8096-7.8848-89.2928-17.3056-130.2528-36.5568-44.6464-21.0944-87.6544-58.368-96.256-123.904-7.7824-57.7536 11.264-106.8032 47.9232-141.9264 34.0992-32.768 79.872-49.9712 122.88-58.368z" /></svg>
     <span class="titel">Skriptorium</span>
+    <button class="btn klein-btn hilfe-knopf" onclick="hilfeOeffnen()" aria-label="Hilfe zur aktuellen Seite öffnen" aria-haspopup="dialog" title="Funktionen der aktuellen Seite erklären">❔</button>
     <span class="theme-bereich" id="benutzer-bereich">
       <span class="sitzung-timer" id="sitzung-timer" title="Automatische Abmeldung nach 15 Minuten Inaktivität; jede Aktivität unterbricht den Countdown" style="display:none"></span>
       <button class="btn klein-btn" id="benutzer-knopf" onclick="benutzerMenueToggle(event)" style="display:none" title="Benutzermenü: Kennwort ändern, Benutzernamen ändern, Bewertungsraster, sämtliche Daten löschen, abmelden"><span class="klein" id="benutzer-name"></span> ▾</button>
@@ -666,13 +672,18 @@
   </div>
   <div class="status" id="status"></div>
   <div class="hinweisbox" id="hinweis"></div>
+  <div class="modal-overlay" id="hilfe-overlay" onclick="if (event.target === this) hilfeSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hilfe-titel" style="max-width:680px">
+      <div class="modal-kopf-flex"><h2 id="hilfe-titel">Hilfe</h2><button class="btn modal-close" onclick="hilfeSchliessen()" title="Schließen">X</button></div>
+      <div id="hilfe-inhalt" class="klein" style="font-size:14px;line-height:1.55"></div>
+    </div>
+  </div>
 
   <!-- Klassenverwaltung -->
   <div class="tab-ihalt aktiv" id="inhalt-klassen">
     <div class="inhalt">
       <div class="panel">
         <h2>Schuljahr</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Klassen und Kurse sind nach Schuljahren organisiert: Anlegen und Übersicht beziehen sich stets auf das gewählte Schuljahr. Über „Neues Schuljahr anlegen“ lässt sich ein weiteres Schuljahr festhalten und dafür eine eigene Klassenübersicht führen. „Schuljahr beenden“ erstellt eine Sicherung aller Daten des gewählten Schuljahres (Klassen mit Schülerinnen und Schülern, Fächer und Wichtungen, Notentabellen, Durchschnitte, Korrekturen, sämtliche Erwartungsbilder mit ihrer Kennung sowie die Epochalnotizen mit Text und Tags, ohne PDF-Anhänge) als herunterladbare Datei; „Importieren“ liest eine solche Sicherung wieder ein, stellt die Klassen, Noten, Korrekturen, Erwartungsbilder und Epochalnotizen wieder her und ersetzt die Klassen und Noten dieses Schuljahres.</p></details>
         <div class="zeile">
           Schuljahr: <select id="sj-wahl" onchange="schuljahrWechseln()" title="Gewähltes Schuljahr: Anlegen und Übersicht der Klassen beziehen sich auf dieses Schuljahr"></select>
           <button class="btn" onclick="schuljahrNeuToggle()" title="Ein weiteres Schuljahr anlegen und dafür Klassen und Kurse erfassen">Neues Schuljahr anlegen</button>
@@ -696,7 +707,6 @@
           </select>
           <button class="btn" onclick="neueKlasse()">Anlegen</button>
         </div>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Die Klasse oder der Kurs wird im oben gewählten Schuljahr angelegt. Der Typ legt die Bewertungsebene fest und kann später geändert werden.</p></details>
       </div>
       <div class="panel">
         <h2 id="kl-ueberschrift">Übersicht der Klassen und Kurse</h2>
@@ -710,7 +720,6 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Erwartungsbild hochladen (JSON)</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Eine oder mehrere Dateien werden beim Hochladen geprüft (Aufgaben, Punkte, IDs) und zentral gespeichert; mehrere JSON-Dateien lassen sich gleichzeitig auswählen (Massenimport). Anzahl und Gewichtung der Aufgaben sind frei; fehlende IDs werden ergänzt, der Gesamtwert wird automatisch berechnet, Zusatzaufgaben zählen nicht in das Maximum. Gespeicherte Erwartungsbilder lassen sich anschließend vollständig bearbeiten.</p></details>
         <div class="zeile">
           <input type="file" id="eb-upload" accept=".json,application/json" multiple onchange="ebHochladen(event)" />
           <button class="btn" onclick="vorlageExportieren()" title="Grundlagendatei mit Schema, Regeln und Bewertungsschlüssel herunterladen">Vorlage für die KI-Generierung exportieren</button>
@@ -718,7 +727,6 @@
       </div>
       <div class="panel">
         <h2>Gespeicherte Erwartungsbilder</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Die Liste ist nach Fächern gruppiert und innerhalb eines Fachs sortiert; jede Gruppe lässt sich auf- und zuklappen. Über „PDF hochladen“ lässt sich die Aufgabenstellung der eigentlichen Arbeit hinterlegen; sie erscheint im Skriptorium-Viewer als Box „Arbeit“ neben dem Korrekturschema. Über „Bearbeiten“ lässt sich zusätzlich die Bezeichnung in der Verwaltung ändern, ohne den Titel im Ausdruck zu verändern.</p></details>
         <div class="zeile">
           <input type="text" id="eb-suche" placeholder="Erwartungsbilder durchsuchen (Titel, Fach, Klassenstufe)…" oninput="ebSucheGeaendert(this.value)" style="flex:1;min-width:220px;max-width:420px" />
           <select id="eb-sortierung" onchange="ebSortierungGeaendert(this.value)" title="Sortierung innerhalb des Fachs">
@@ -756,20 +764,18 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Epochalnoten: Beobachtungen und Noten je Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, dauerhafte Schüler-ID, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die ID steht auf der Seite und im PDF-Lesezeichen; beim Einsortieren ordnet das Lesezeichen die Seite eindeutig zu. Der Button „Notiz-PDF“ lädt das Original mit Gliederung direkt herunter. Beim Import werden vektorbasierte PDF-Ink-Handschrift und vorhandene Erscheinungsbilder übernommen; optional kann für jede Seite ein Datum manuell bestätigt werden. Druckdialoge und einfache Scans können PDF-Lesezeichen entfernen und werden nicht automatisch per OCR ausgewertet. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
         <div class="zeile">
           Klasse/Kurs: <select id="ep-klasse" onchange="epochalPanel()"></select>
         </div>
       </div>
       <div class="panel">
         <h2>Notizen und Epochalnoten der Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Über „Notiz“ öffnet sich je Schülerin und Schüler ein Fenster: Dort lassen sich das Datum der Beobachtung festlegen, eine beschriftete Notiz-Seite als PDF anhängen und unten eine eigene Notiz festhalten. Gespeichert erscheint die Notiz als Block in der Spalte „Notizen“; ein Klick darauf zeigt das PDF und die eigene Notiz, wie im Skriptorium-Viewer die Aufgabenstellung. In derselben Tabelle wird je Schülerin und Schüler die Epochalnote erfasst (Enter springt zur nächsten Zeile); jede Änderung wird automatisch gespeichert. Rechts lassen sich der Bogen drucken und das Worturteil erfassen. Der Bogen führt die gesammelten Notizen (eigene und aus den Erwartungsbildern, ohne deren Verweis) mit Datum auf und schließt mit dem Worturteil. Tags sind ein privater Hinweis der Lehrkraft und erscheinen nicht im Bogen.</p></details>
         <div class="zeile" style="margin:8px 0;justify-content:flex-end">
           <button class="btn" onclick="epochalNoteVergebenOeffnen()" title="Epochalnote für die gewählte Klasse vergeben: Noten und Worturteile aus der Tabelle, optional als Leistung in der Notenverwaltung">Epochalnote vergeben …</button>
           <button class="btn" onclick="epochalVerlaufOeffnen()" title="Verlaufsdiagramm der Notizen der gewählten Klasse: Wertungen der Sek I beziehungsweise BE der Sek II über der Zeit, mit Ø-Linie je Beobachtung als Anhaltspunkt für die Epochalnote">Verlauf</button>
           <button class="btn" onclick="epArbeitsBogenDrucken('')" title="Bögen je Schülerin und Schüler über den Druckdialog ausgeben (fester A4-Rand von 15 mm): gesammelte Notizen, Epochalnote und Worturteil aus der Tabelle; Drucktitel Skriptorium_Epochalnote_Tabelle_Klasse_Schuljahr.pdf">Bögen drucken (PDF)</button>
-          <button class="btn" onclick="epochalVorlageHerunterladen()" title="Notiz-PDF mit einer Seite je Schülerin und Schüler inklusive Schüler-ID und PDF-Gliederung herunterladen">Notiz-PDF</button>
-          <button class="btn" onclick="document.getElementById('ep-import-input').click()" title="Ausgefülltes Notiz-PDF anhand der Schüler-ID im Lesezeichen einsortieren; ältere PDFs ohne ID-Lesezeichen werden bei eindeutigem Namen unterstützt">Notiz-PDF einsortieren</button>
+          <button class="btn" onclick="epochalVorlageHerunterladen()">Notiz-PDF</button>
+          <button class="btn" onclick="document.getElementById('ep-import-input').click()">Notiz-PDF einsortieren</button>
           <input type="file" id="ep-import-input" accept="application/pdf" style="display:none" onchange="epNotizPdfImportieren(event)">
         </div>
         <div id="ep-liste"></div>
@@ -784,7 +790,6 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Prozessnoten: Beobachtungsprozesse je Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse lässt sich ein Prozess anlegen (etwa eine Referatsphase oder ein Beobachtungszeitraum): Je Schülerin und Schüler werden Notizen mit Datum, Kriterium (Sehr gut bis Ungenügend), PDF-Anhang und eigenem Text festgehalten; jede Änderung wird automatisch gespeichert. Am Ende erhält jede Schülerin und jeder Schüler eine Prozessnote, und aus den Notizen und Hinweisen lässt sich ein Bogen im Layout der Erwartungsbilder drucken.</p></details>
         <div class="zeile">
           Klasse/Kurs: <select id="pn-klasse" onchange="prozessPanel()"></select>
           <button class="btn" onclick="prozessNeuOeffnen()" title="Neuen Prozess für die gewählte Klasse anlegen: je Schülerin und Schüler ein Beobachtungsbogen">Neuen Prozess anlegen …</button>
@@ -793,6 +798,7 @@
       <div class="panel">
         <h2>Prozesse der Klasse</h2>
         <div id="pn-liste"></div>
+        <input type="file" id="pn-import-input" accept="application/pdf" style="display:none" onchange="prozessNotizPdfImportieren(event)">
       </div>
     </div>
   </div>
@@ -960,7 +966,7 @@
   </div>
   <div class="modal-overlay" id="ep-import-datum-overlay" onclick="if (event.target === this) epImportDatumEntscheiden('abbrechen')">
     <div class="modal" style="max-width:760px">
-      <div class="modal-kopf-flex"><h2 id="ep-import-datum-titel">Notizdatum bestätigen</h2><button class="btn modal-close" onclick="epImportDatumEntscheiden('abbrechen')" title="Import abbrechen">X</button></div>
+      <div class="modal-kopf-flex"><h2 id="ep-import-datum-titel">Beobachtungsdatum bestätigen</h2><button class="btn modal-close" onclick="epImportDatumEntscheiden('abbrechen')" title="Import abbrechen">X</button></div>
       <p class="klein" id="ep-import-datum-info"></p>
       <label for="ep-import-datum">Datum der Beobachtung</label>
       <input type="date" id="ep-import-datum" required />
@@ -1709,6 +1715,20 @@ function tabWechseln(t) {
   if (t === "epochalnoten") epochalPanel();
   if (t === "prozessnoten") prozessPanel();
 }
+const SEITEN_HILFE = {
+  klassen: ["Klassenverwaltung", "Klassen und Kurse werden schuljahresbezogen angelegt. In der Übersicht verwaltest du Schülerinnen und Schüler, Schüler-IDs, Fächer und Wichtungen. Über Export und Import sicherst oder überträgst du die Daten eines Schuljahres; „Schuljahr beenden“ erstellt zuerst eine Sicherung und entfernt danach die Daten dieses Schuljahres."],
+  noten: ["Notenverwaltung", "Wähle eine Klasse oder einen Kurs und ein Fach, um Noten und Leistungen zu verwalten. Leistungsspalten lassen sich nach Halbjahr, Wichtung und Farbe organisieren; Durchschnittswerte und Tendenzen werden berechnet. Verknüpfte Erwartungsbilder und Korrekturen können aus der Tabelle geöffnet werden."],
+  epochalnoten: ["Epochalnoten", "Erfasse pro Schülerin oder Schüler datierte Beobachtungen mit Text, Tags, Wertung und PDF-Anhang. Die Notiz-PDF-Vorlage enthält Schüler-IDs und PDF-Lesezeichen; beim Import wird jede Seite zugeordnet, Handschrift und Annotationen werden übernommen. Optional kannst du jede Seite prüfen und ein Datum bestätigen. Noten und Worturteile werden in der Tabelle gepflegt und als Bogen ausgegeben."],
+  prozessnoten: ["Prozessnoten", "Lege für eine Klasse oder einen Kurs einen benannten Beobachtungsprozess an. Darin speicherst du pro Schülerin oder Schüler datierte Notizen mit Kriterien, Text und PDF-Anhang und trägst die Prozessnote ein. Die Notiz-PDF-Vorlage übernimmt den Prozesstitel und Schüler-IDs; importierte Seiten werden dem passenden Prozess und Kind zugeordnet. Optional prüfst du jede Seite und bestätigst ihr Datum. Prozesse können abgeschlossen, wieder geöffnet und als Bögen ausgegeben werden."],
+  ebs: ["Erwartungsbild-Verwaltung", "Lade Erwartungsbilder als JSON-Dateien hoch, bearbeite sie und hinterlege bei Bedarf die Aufgabenstellung als PDF. Gespeicherte Erwartungsbilder lassen sich nach Fach, Titel oder Klassenstufe durchsuchen, sortieren und im Viewer öffnen."]
+};
+function hilfeOeffnen() {
+  const seite = SEITEN_HILFE[aktiverTab] || SEITEN_HILFE.klassen;
+  document.getElementById("hilfe-titel").textContent = seite[0];
+  document.getElementById("hilfe-inhalt").textContent = seite[1];
+  document.getElementById("hilfe-overlay").classList.add("open");
+}
+function hilfeSchliessen() { document.getElementById("hilfe-overlay").classList.remove("open"); }
 
 // ---------- Klassenverwaltung (Übersicht, auf- und zuklappbar) ----------
 function klasseById(kid) { return klassen.find((k) => k.id === kid) || null; }
@@ -4377,7 +4397,7 @@ function epFachTabelleHtml(k, fachWert, notizenKlasse) {
         tags.map((t) => '<option value="' + esc(t) + '"' + (t === epTagFilter ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
         "</select></label></div>";
   }
-  h += '<table class="tabelle ep-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:110px" /><col />' + (hatTags ? '<col style="width:150px" />' : "") + '<col style="width:90px" /><col style="width:150px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen</th>' + (hatTags ? "<th>Tags</th>" : "") + '<th>Epochalnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
+  h += '<div class="ep-tabellen-scroll"><table class="tabelle ep-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:110px" /><col />' + (hatTags ? '<col style="width:150px" />' : "") + '<col style="width:90px" /><col style="width:150px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen</th>' + (hatTags ? "<th>Tags</th>" : "") + '<th>Epochalnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
   // Sichtbare Zeilen (Tag-Filter blendet Schülerinnen und Schüler ohne
   // passende Notiz aus); die Epochalnote-Eingabe springt mit Enter zur
   // nächsten sichtbaren Zeile
@@ -4412,7 +4432,7 @@ function epFachTabelleHtml(k, fachWert, notizenKlasse) {
       '<td><button class="btn mini" onclick="epArbeitsBogenDrucken(\'' + esc(sc.id) + '\')" title="Bogen für ' + esc(sc.name) + ' als PDF mit festem A4-Rand von 15 mm erstellen: gesammelte Notizen, Epochalnote und Worturteil aus der Tabelle">Bogen</button> <button class="btn mini" onclick="epUrteilDialog(\'' + esc(sc.id) + '\')" title="Worturteil zur Epochalnote (erscheint im Bogen)">Urteil</button></td>' +
       "</tr>";
   });
-  h += "</tbody></table>";
+  h += "</tbody></table></div>";
   const notizenFach = notizenKlasse.filter((n) => fachWert === "ohne" ? !n.fachId : n.fachId === fachWert);
   h += epSammlungHtml(k, notizenFach);
   return h;
@@ -4713,7 +4733,7 @@ function epVorlageBox(d, x, y, b, h, titel, linien) {
 // Eine Seite des Notiz-PDF (119 x 159 mm, E-Ink-Stil) als echte PDF-Seite;
 // das Layout folgt der früheren Druckvorlage: Kopf mit Nummernkasten, Name
 // und Datumlinie, Unterzeile, Kästen Positiv/Negativ und Notizen
-function epVorlagePdfSeite(d, nr, name, schuelerId, klassenName, schuljahr) {
+function epVorlagePdfSeite(d, nr, name, schuelerId, klassenName, schuljahr, seitenTitel) {
   pdfSeiteNeu(d);
   pdfRechteck(d, 0, 0, 119, 159, null, PDF_SCHWARZ, 1.2);
   pdfRechteck(d, 6, 6, 10, 10, null, PDF_SCHWARZ, 1.2);
@@ -4724,11 +4744,20 @@ function epVorlagePdfSeite(d, nr, name, schuelerId, klassenName, schuljahr) {
   pdfText(d, 113 - 27 - datumW - 1.5, 13.2, "Datum:", 10);
   pdfLinie(d, 113 - 27, 13.2, 113, 13.2, PDF_SCHWARZ, 0.7);
   pdfLinie(d, 6, 19, 113, 19, PDF_SCHWARZ, 1.2);
-  pdfText(d, 6, 24.2, "Epochalnote · Beobachtung im Unterricht", 9);
-  var rechts = String(klassenName || "") + (schuljahr ? " · " + schuljahr : "");
-  pdfText(d, 113 - pdfTextBreiteMm(rechts, false, 9), 24.2, rechts, 9);
-  epVorlageBox(d, 6, 27, 51.5, 78, "Positiv", 7);
-  epVorlageBox(d, 61.5, 27, 51.5, 78, "Negativ", 7);
+  if (seitenTitel) {
+    let titelGroesse = 9;
+    while (titelGroesse > 2 && pdfTextBreiteMm(seitenTitel, false, titelGroesse) > 107) titelGroesse -= 0.5;
+    pdfText(d, 6, 24.2, String(seitenTitel), titelGroesse);
+    pdfText(d, 6, 26.8, String(klassenName || "") + (schuljahr ? " · " + schuljahr : ""), 7);
+    epVorlageBox(d, 6, 29, 51.5, 76, "Positiv", 7);
+    epVorlageBox(d, 61.5, 29, 51.5, 76, "Negativ", 7);
+  } else {
+    pdfText(d, 6, 24.2, "Epochalnote · Beobachtung im Unterricht", 9);
+    var rechts = String(klassenName || "") + (schuljahr ? " · " + schuljahr : "");
+    pdfText(d, 113 - pdfTextBreiteMm(rechts, false, 9), 24.2, rechts, 9);
+    epVorlageBox(d, 6, 27, 51.5, 78, "Positiv", 7);
+    epVorlageBox(d, 61.5, 27, 51.5, 78, "Negativ", 7);
+  }
   epVorlageBox(d, 6, 109, 107, 44, "Notizen", 8);
 }
 async function epochalVorlageHerunterladen() {
@@ -4756,13 +4785,37 @@ async function epochalVorlageErstellen() {
   const lesezeichen = k.schueler.map((s, i) => ({ titel: s.name + " | Skriptorium-ID=" + s.id, seite: i }));
   return { bytes: await pdfBauen(d, name, lesezeichen), name };
 }
+async function prozessVorlageHerunterladen(pid) {
+  const p = prozessById(pid);
+  if (!p) { hinweis("Dieser Prozess ist nicht mehr verfügbar."); return; }
+  const schuelerIds = Object.keys(p.schueler || {});
+  if (!schuelerIds.length) { hinweis("Dieser Prozess enthält keine Schülerinnen und Schüler."); return; }
+  const k = klasseById(p.klasseId);
+  const d = pdfDokument({ b: 119, h: 159 });
+  schuelerIds.forEach((sid, i) => {
+    const sch = p.schueler[sid];
+    epVorlagePdfSeite(d, i + 1, sch.name, sid, p.klasseName, k && k.schuljahr || "", p.titel);
+  });
+  const name = pdfSicherName(["Skriptorium", "Prozessnotiz", p.titel, p.klasseName, k && k.schuljahr]);
+  const lesezeichen = schuelerIds.map((sid, i) => ({ titel: p.schueler[sid].name + " | Skriptorium-ID=" + sid, seite: i }));
+  const bytes = await pdfBauen(d, name, lesezeichen);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  hinweis("Prozess-Notiz-PDF mit dem Prozesstitel und Schüler-Gliederung heruntergeladen.");
+}
 
 // ---------- Notiz-PDF einsortieren (Fassung 1.6.9) ----------
 // Ein ausgefülltes Notiz-PDF wird über seine Lesezeichen eingelesen: Neue
 // Lesezeichen tragen Schüler-ID und Namen; ältere Lesezeichen mit eindeutigem
 // Namen bleiben unterstützt. Die Seite wird als eigenständige PDF
-// extrahiert und der erkannten Schülerin bzw. dem Schüler als Epochalnotiz
-// mit PDF-Anhang zugeordnet (nachträglich bearbeitbar). Der Parser kommt
+// extrahiert und der erkannten Schülerin bzw. dem Schüler als Epochal- oder
+// Prozessnotiz mit PDF-Anhang zugeordnet (nachträglich bearbeitbar). Der Parser kommt
 // ohne Fremdpakete aus und versteht klassische Querverweistabellen
 // (xref), wie sie Skriptorium selbst erzeugt
 function pdfTextAusBytes(bytes) {
@@ -5170,10 +5223,10 @@ function epImportDatumAnzeigen(schueler, roh, pdfSeite, position, gesamt, heute)
     const overlay = document.getElementById("ep-import-datum-overlay");
     const datum = document.getElementById("ep-import-datum");
     const pdf = document.getElementById("ep-import-datum-pdf");
-    document.getElementById("ep-import-datum-titel").textContent = "Notizdatum bestätigen: " + schueler.name;
+    document.getElementById("ep-import-datum-titel").textContent = "Beobachtungsdatum bestätigen: " + schueler.name;
     document.getElementById("ep-import-datum-info").textContent =
       "Seite " + position + " von " + gesamt + (pdfSeite === null ? "" : " · PDF-Seite " + (pdfSeite + 1)) +
-      " · Prüfe die zugeordnete Seite und bestätige das Beobachtungsdatum, bevor die Notiz gespeichert wird.";
+      " · Prüfe die zugeordnete PDF-Seite und bestätige das Beobachtungsdatum vor dem Speichern.";
     datum.value = heute;
     epImportDatumUrl = URL.createObjectURL(new Blob([roh], { type: "application/pdf" }));
     pdf.data = epImportDatumUrl;
@@ -5279,6 +5332,117 @@ async function epNotizPdfImportieren(ev) {
     hinweis(meldung + ".");
   } catch (e) {
     hinweis("Das Notiz-PDF konnte nicht eingelesen werden.");
+  }
+}
+let pnImportProzessId = "";
+function prozessNotizPdfImportStart(pid) {
+  const p = prozessById(pid);
+  if (!p) { hinweis("Dieser Prozess ist nicht mehr verfügbar."); return; }
+  if (p.status === "abgeschlossen") { hinweis("Ein abgeschlossener Prozess ist schreibgeschützt. Öffne ihn zuerst wieder."); return; }
+  pnImportProzessId = pid;
+  document.getElementById("pn-import-input").click();
+}
+async function prozessNotizPdfImportieren(ev) {
+  const eingabe = ev.target;
+  const datei = eingabe.files && eingabe.files[0];
+  eingabe.value = "";
+  const pid = pnImportProzessId;
+  pnImportProzessId = "";
+  if (!datei) return;
+  const p = prozessById(pid);
+  if (!p || p.status === "abgeschlossen") { hinweis("Dieser Prozess ist nicht verfügbar oder bereits abgeschlossen."); return; }
+  try {
+    const bytes = new Uint8Array(await datei.arrayBuffer());
+    const s = pdfTextAusBytes(bytes);
+    const xref = pdfXrefLesen(s);
+    if (!xref) { hinweis("Dieses PDF enthält keine klassische Querverweistabelle und lässt sich nicht einsortieren."); return; }
+    const lesezeichen = pdfLesezeichen(s, xref);
+    if (!lesezeichen.length) { hinweis("In diesem PDF wurden keine Lesezeichen mit Schülernamen gefunden."); return; }
+    const schueler = Object.keys(p.schueler || {}).map((sid) => ({ id: sid, ...p.schueler[sid] }));
+    const normal = schuelerNameNormalisieren;
+    const zugeordnet = [];
+    const fehlend = [];
+    const verarbeiteteIds = new Set();
+    for (const l of lesezeichen) {
+      const titel = String(l.titel || "");
+      const marke = titel.match(/\s+\|\s+Skriptorium-ID=([^|]+)$/);
+      const lesezeichenName = marke ? titel.slice(0, marke.index).trim() : titel;
+      let sch = null;
+      if (marke) {
+        const passend = schueler.filter((x) => String(x.id) === marke[1]);
+        if (passend.length === 1) sch = passend[0];
+        else { fehlend.push((lesezeichenName || marke[1]) + " (Schüler-ID gehört nicht eindeutig zu diesem Prozess)"); continue; }
+      } else {
+        const passend = schueler.filter((x) => normal(x.name) === normal(lesezeichenName));
+        if (passend.length === 1) sch = passend[0];
+        else if (passend.length > 1) { fehlend.push(lesezeichenName + " (Name mehrdeutig; Prozess-Notiz-PDF neu erstellen)"); continue; }
+      }
+      if (!sch) { fehlend.push(lesezeichenName + " (keine passende Person im Prozess)"); continue; }
+      if (verarbeiteteIds.has(sch.id)) { fehlend.push(sch.name + " (ID mehrfach im PDF)"); continue; }
+      verarbeiteteIds.add(sch.id);
+      const roh = pdfSeiteKopieren(s, xref, l.seiteObj);
+      if (!roh) { fehlend.push(lesezeichenName + " (PDF-Seite konnte nicht extrahiert werden)"); continue; }
+      zugeordnet.push({ sch, roh, lesezeichenName, pdfSeite: l.seite });
+    }
+    if (!zugeordnet.length) {
+      let meldung = "Es konnte keine Seite diesem Prozess zugeordnet werden";
+      if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+      hinweis(meldung + ".");
+      return;
+    }
+    const manuellesDatum = window.confirm("Soll vor dem Einsortieren für jede zugeordnete Seite ein Datum manuell bestätigt werden? Die Seite wird einzeln angezeigt. Bei „Nein“ wird das heutige Datum verwendet.");
+    const heute = new Date().toISOString().slice(0, 10);
+    let treffer = 0;
+    let abgebrochen = false;
+    const speicherFehler = [];
+    for (let i = 0; i < zugeordnet.length; i++) {
+      const eintrag = zugeordnet[i];
+      let datum = heute;
+      if (manuellesDatum) {
+        const entscheidung = await epImportDatumAnzeigen(eintrag.sch, eintrag.roh, eintrag.pdfSeite, i + 1, zugeordnet.length, heute);
+        if (entscheidung.aktion === "abbrechen") { abgebrochen = true; break; }
+        datum = entscheidung.datum;
+      }
+      const id = "PE" + Math.random().toString(36).slice(2, 10);
+      const notiz = { id, datum, text: "", kriterium: "", be: "", pdf: id + ".pdf" };
+      const schuelerEintraege = p.schueler[eintrag.sch.id].eintraege || (p.schueler[eintrag.sch.id].eintraege = []);
+      clearTimeout(pnSpeicherTimer);
+      schuelerEintraege.push(notiz);
+      try {
+        const gespeichert = await fetch("/api/prozessnoten", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prozesse })
+        });
+        if (!gespeichert.ok) throw new Error("Prozessnotiz konnte nicht gespeichert werden");
+        const hochgeladen = await fetch("/api/prozessnoten/pdf", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eintragId: id, dataBase64: pdfBase64(eintrag.roh) })
+        });
+        if (!hochgeladen.ok) throw new Error("PDF-Anhang konnte nicht gespeichert werden");
+        treffer++;
+      } catch (e) {
+        if (schuelerEintraege[schuelerEintraege.length - 1] === notiz) schuelerEintraege.pop();
+        try {
+          const ruecknahme = await fetch("/api/prozessnoten", {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prozesse })
+          });
+          if (!ruecknahme.ok) throw new Error("Änderung konnte nicht zurückgenommen werden");
+          speicherFehler.push(eintrag.sch.name);
+        } catch (ruecknahmeFehler) {
+          speicherFehler.push(eintrag.sch.name + " (Rücknahme fehlgeschlagen)");
+        }
+      }
+    }
+    prozessListe();
+    let meldung = treffer
+      ? "Es " + (treffer === 1 ? "wurde eine Prozessnotiz" : "wurden " + treffer + " Prozessnotizen") + " eingesortiert"
+      : abgebrochen ? "Der Import wurde abgebrochen; es wurde keine Prozessnotiz gespeichert"
+      : speicherFehler.length ? "Keine Prozessnotiz konnte gespeichert werden"
+      : "Es konnte keine Seite diesem Prozess zugeordnet werden";
+    if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+    if (speicherFehler.length) meldung += "; Speichern fehlgeschlagen für: " + speicherFehler.join(", ");
+    if (abgebrochen) meldung += "; weitere Seiten wurden nicht importiert";
+    hinweis(meldung + ".");
+  } catch (e) {
+    hinweis("Das Prozess-Notiz-PDF konnte nicht eingelesen werden.");
   }
 }
 // Bytes als Base64 (in Blöcken, für große Seiten-Anhänge)
@@ -5778,6 +5942,8 @@ function prozessDetailHtml(p) {
     '<div class="zeile" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
       '<span><strong>' + esc(p.titel) + '</strong> <span class="klein">· ' + esc(p.klasseName) + (p.fachName ? " · Fach: " + esc(p.fachName) : " · ohne Fachzuweisung") + " · angelegt " + epDatumText(p.angelegtAm) + (abgeschlossen ? " · abgeschlossen " + epDatumText(p.abgeschlossenAm) : "") + "</span></span>" +
       '<span style="display:inline-flex;gap:6px;flex-wrap:wrap;">' +
+        '<button class="btn" onclick="prozessVorlageHerunterladen(\'' + esc(p.id) + '\')">Notiz-PDF</button>' +
+        (abgeschlossen ? "" : '<button class="btn" onclick="prozessNotizPdfImportStart(\'' + esc(p.id) + '\')">Notiz-PDF einsortieren</button>') +
         '<button class="btn" onclick="prozessBogenDrucken(\'' + esc(p.id) + '\')" title="Je Schülerin und Schüler einen Bogen über den Druckdialog ausgeben (fester A4-Rand von 15 mm): Beobachtungen mit Kriterien, Worturteil und Prozessnote; Drucktitel Skriptorium_Prozessnote_Titel_Klasse_Schuljahr.pdf">Bögen drucken</button>' +
         '<button class="btn" onclick="prozessVerlaufOeffnen(\'' + esc(p.id) + '\')" title="Verlaufsdiagramm der Beobachtungen dieses Prozesses: Kriterien der Sek I (Sehr gut bis Ungenügend als Noten 1 bis 6) beziehungsweise BE der Sek II über der Zeit, mit Ø-Linie je Beobachtung als Anhaltspunkt für die Prozessnote">Verlauf</button>' +
         (abgeschlossen
@@ -5786,7 +5952,7 @@ function prozessDetailHtml(p) {
         '<button class="btn gefahr" onclick="prozessLoeschen(\'' + esc(p.id) + '\')" title="Prozess mit samt seiner Anhänge entfernen">Prozess entfernen</button>' +
       "</span>" +
     "</div>";
-  let h = '<table class="tabelle pn-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:96px" /><col /><col style="width:84px" /><col style="width:120px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen (Datum, Kriterium, Text, Anhang)</th><th>Prozessnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
+  let h = '<div class="pn-tabellen-scroll"><table class="tabelle pn-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:96px" /><col /><col style="width:84px" /><col style="width:120px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen (Datum, Kriterium, Text, Anhang)</th><th>Prozessnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
   let nr = 0;
   const pnSidListe = Object.keys(p.schueler);
   pnSidListe.forEach((sid, pnIndex) => {
@@ -5807,7 +5973,7 @@ function prozessDetailHtml(p) {
       '<td><button class="btn mini" onclick="prozessBogenDrucken(\'' + esc(p.id) + '\',\'' + esc(sid) + '\')" title="Bogen für ' + esc(sch.name) + ' im Layout der Erwartungsbilder drucken">Bogen</button> <button class="btn mini" onclick="prozessUrteilDialog(\'' + esc(p.id) + '\',\'' + esc(sid) + '\')" title="Worturteil zum Prozess (erscheint im Bogen)">Urteil</button></td>' +
       "</tr>";
   });
-  h += "</tbody></table>";
+  h += "</tbody></table></div>";
   return kopf + h;
 }
 // Enter in der Prozessnote-Eingabe: zur nächsten Zeile springen
