@@ -4,10 +4,10 @@ Skriptorium ist eine lokal betriebene Webanwendung zur Verwaltung von Klassen, N
 
 ## Funktionsumfang
 
-- **Klassenverwaltung:** Klassen und Kurse nach Schuljahr verwalten, Fächer und Gewichtungen festlegen sowie Schülerlisten pflegen.
+- **Klassenverwaltung:** Klassen und Kurse nach Schuljahr verwalten, Fächer und Gewichtungen festlegen sowie Schülerlisten pflegen. Bei Klassen- und Schuljahreswechseln lassen sich vorhandene Schüler-IDs wiederverwenden; der Export enthält einen ID-Index und weist auf mögliche Namensduplikate mit unterschiedlichen IDs hin.
 - **Notenverwaltung:** Leistungen je Fach und Halbjahr erfassen, Noten und Notenpunkte eintragen und gewichtete Durchschnitte und Tendenzen automatisch berechnen lassen.
 - **Erwartungsbilder und Korrekturen:** Erwartungsbilder mit Aufgaben, Kriterien und Bewertungspunkten erstellen und bearbeiten. Schülerarbeiten können anhand dieser Kriterien korrigiert und ausgewertet werden; Korrekturen und Ergebnisse lassen sich als PDF ausgeben.
-- **Epochal- und Prozessnoten:** Beobachtungen je Schülerin oder Schüler mit Notizen, Kriterien, Anhängen und Bewertungen dokumentieren. Prozessnoten und Epochalnoten samt Worturteilen können festgehalten und als Bögen ausgegeben werden.
+- **Epochal- und Prozessnoten:** Beobachtungen je Schülerin oder Schüler mit Notizen, Kriterien, Anhängen und Bewertungen dokumentieren. Notiz-PDFs führen die Schüler-ID sichtbar und als PDF-Lesezeichen; beim Import ordnet die ID Seiten eindeutig zu. Ein einfacher Scan entfernt PDF-Lesezeichen und wird nicht automatisch per OCR ausgewertet. Prozessnoten und Epochalnoten samt Worturteilen können festgehalten und als Bögen ausgegeben werden.
 - **Kopfnoten:** In Klassen der Sekundarstufe I Beobachtungen zu Mitarbeit, Fleiß, Ordnung und Betragen erfassen und zusammenstellen.
 - **Sicherung und Auswertung:** Schuljahresdaten exportieren und wieder importieren; Notenverläufe und Auswertungen zu Erwartungsbildern anzeigen.
 - **Benutzerkonto:** Anmeldung, Kennwortänderung, automatische Abmeldung und anpassbare Bewertungsraster.
