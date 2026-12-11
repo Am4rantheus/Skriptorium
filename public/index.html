@@ -583,7 +583,7 @@
   html.theme-dunkel .ep-viewer-text-titel { color: #b9bfc6; }
   html.theme-sepia .ep-viewer-text { border-color: #4a3b28; background: #f1e8d2; color: #3a3020; }
   html.theme-dunkel .ep-viewer-text { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
-  #epochal-viewer-frame, #pn-viewer-frame, #bogen-viewer-frame { width: 100%; height: 100%; border: 0; display: block; }
+  #epochal-viewer-frame, #pn-viewer-frame, #bogen-viewer-frame, #ep-import-datum-pdf { width: 100%; height: 100%; border: 0; display: block; }
   .ep-seite { width: 119mm; height: 159mm; box-sizing: border-box; border: 1.2pt solid #000; background: #fff; color: #000; padding: 6mm; page-break-after: always; break-after: page; font-family: "Open Sans", Arial, sans-serif; display: flex; flex-direction: column; line-height: 1.25; overflow: hidden; }
   .ep-seite:last-child { page-break-after: auto; break-after: auto; }
   .ep-kopf { flex: none; display: flex; align-items: center; gap: 4mm; border-bottom: 1.2pt solid #000; padding-bottom: 3mm; }
@@ -756,7 +756,7 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Epochalnoten: Beobachtungen und Noten je Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, dauerhafte Schüler-ID, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die ID steht auf der Seite und im PDF-Lesezeichen; beim Einsortieren ordnet das Lesezeichen die Seite eindeutig zu. Beim Import werden vektorbasierte PDF-Ink-Handschrift und vorhandene Erscheinungsbilder übernommen. „Notiz-PDF herunterladen (Importtest)“ speichert das Original mit Gliederung direkt; diese Datei lässt sich unmittelbar über „Notiz-PDF einsortieren“ testen. Druckdialoge und einfache Scans können PDF-Lesezeichen entfernen und werden nicht automatisch per OCR ausgewertet. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
+        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, dauerhafte Schüler-ID, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die ID steht auf der Seite und im PDF-Lesezeichen; beim Einsortieren ordnet das Lesezeichen die Seite eindeutig zu. Der Button „Notiz-PDF“ lädt das Original mit Gliederung direkt herunter. Beim Import werden vektorbasierte PDF-Ink-Handschrift und vorhandene Erscheinungsbilder übernommen; optional kann für jede Seite ein Datum manuell bestätigt werden. Druckdialoge und einfache Scans können PDF-Lesezeichen entfernen und werden nicht automatisch per OCR ausgewertet. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
         <div class="zeile">
           Klasse/Kurs: <select id="ep-klasse" onchange="epochalPanel()"></select>
         </div>
@@ -768,8 +768,7 @@
           <button class="btn" onclick="epochalNoteVergebenOeffnen()" title="Epochalnote für die gewählte Klasse vergeben: Noten und Worturteile aus der Tabelle, optional als Leistung in der Notenverwaltung">Epochalnote vergeben …</button>
           <button class="btn" onclick="epochalVerlaufOeffnen()" title="Verlaufsdiagramm der Notizen der gewählten Klasse: Wertungen der Sek I beziehungsweise BE der Sek II über der Zeit, mit Ø-Linie je Beobachtung als Anhaltspunkt für die Epochalnote">Verlauf</button>
           <button class="btn" onclick="epArbeitsBogenDrucken('')" title="Bögen je Schülerin und Schüler über den Druckdialog ausgeben (fester A4-Rand von 15 mm): gesammelte Notizen, Epochalnote und Worturteil aus der Tabelle; Drucktitel Skriptorium_Epochalnote_Tabelle_Klasse_Schuljahr.pdf">Bögen drucken (PDF)</button>
-          <button class="btn" onclick="epochalVorlageDrucken()" title="Notiz-PDF mit einer Seite je Schülerin und Schüler erstellen; ID steht auf jeder Seite und im Lesezeichen">Notiz-PDF erstellen</button>
-          <button class="btn" onclick="epochalVorlageTestDownload()" title="Original-PDF mit PDF-Gliederung direkt herunterladen, um Lesezeichen und automatisches Einsortieren zu testen">Notiz-PDF herunterladen (Importtest)</button>
+          <button class="btn" onclick="epochalVorlageHerunterladen()" title="Notiz-PDF mit einer Seite je Schülerin und Schüler inklusive Schüler-ID und PDF-Gliederung herunterladen">Notiz-PDF</button>
           <button class="btn" onclick="document.getElementById('ep-import-input').click()" title="Ausgefülltes Notiz-PDF anhand der Schüler-ID im Lesezeichen einsortieren; ältere PDFs ohne ID-Lesezeichen werden bei eindeutigem Namen unterstützt">Notiz-PDF einsortieren</button>
           <input type="file" id="ep-import-input" accept="application/pdf" style="display:none" onchange="epNotizPdfImportieren(event)">
         </div>
@@ -957,6 +956,21 @@
       </div>
       <div class="ep-viewer-rahmen" id="epochal-viewer-rahmen"><object id="epochal-viewer-frame" type="application/pdf" data="" aria-label="Notizblatt (PDF)"></object></div>
       <a id="epochal-viewer-tab" class="ep-viewer-tab" href="" target="_blank">PDF in neuem Tab öffnen</a>
+    </div>
+  </div>
+  <div class="modal-overlay" id="ep-import-datum-overlay" onclick="if (event.target === this) epImportDatumEntscheiden('abbrechen')">
+    <div class="modal" style="max-width:760px">
+      <div class="modal-kopf-flex"><h2 id="ep-import-datum-titel">Notizdatum bestätigen</h2><button class="btn modal-close" onclick="epImportDatumEntscheiden('abbrechen')" title="Import abbrechen">X</button></div>
+      <p class="klein" id="ep-import-datum-info"></p>
+      <label for="ep-import-datum">Datum der Beobachtung</label>
+      <input type="date" id="ep-import-datum" required />
+      <div class="ep-viewer-rahmen" style="height:48vh;margin-top:8px">
+        <object id="ep-import-datum-pdf" type="application/pdf" data="" aria-label="Zugeordnete Notizseite"></object>
+      </div>
+      <div class="ov-knoepfe zwei" style="grid-template-columns:1fr 1fr">
+        <button class="btn" onclick="epImportDatumEntscheiden('speichern')">Datum bestätigen und Notiz speichern</button>
+        <button class="btn" onclick="epImportDatumEntscheiden('abbrechen')" title="Diese und alle weiteren noch nicht gespeicherten Seiten abbrechen">Import abbrechen</button>
+      </div>
     </div>
   </div>
   <div class="modal-overlay" id="pn-viewer-overlay" onclick="if (event.target === this) pnViewerSchliessen()">
@@ -4717,12 +4731,7 @@ function epVorlagePdfSeite(d, nr, name, schuelerId, klassenName, schuljahr) {
   epVorlageBox(d, 61.5, 27, 51.5, 78, "Negativ", 7);
   epVorlageBox(d, 6, 109, 107, 44, "Notizen", 8);
 }
-async function epochalVorlageDrucken() {
-  const vorlage = await epochalVorlageErstellen();
-  if (!vorlage) return;
-  pdfOeffnen(vorlage.bytes, vorlage.name);
-}
-async function epochalVorlageTestDownload() {
+async function epochalVorlageHerunterladen() {
   const vorlage = await epochalVorlageErstellen();
   if (!vorlage) return;
   const url = URL.createObjectURL(new Blob([vorlage.bytes], { type: "application/pdf" }));
@@ -4733,7 +4742,7 @@ async function epochalVorlageTestDownload() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  hinweis("Original-PDF mit Gliederung heruntergeladen. Für den Importtest diese Datei direkt einsortieren; nicht zuvor über einen Druckdialog erneut als PDF speichern.");
+  hinweis("Notiz-PDF mit Gliederung heruntergeladen. Für die automatische Zuordnung die Datei direkt einsortieren; Druckdialoge können die Lesezeichen entfernen.");
 }
 async function epochalVorlageErstellen() {
   const k = klasseById(document.getElementById("ep-klasse").value);
@@ -5154,6 +5163,39 @@ function pdfSeiteKopieren(s, xref, seiteObj) {
   teile.forEach((t) => { for (let i = 0; i < t.length; i++) roh[pos++] = t.charCodeAt(i) & 255; });
   return roh;
 }
+let epImportDatumResolver = null;
+let epImportDatumUrl = "";
+function epImportDatumAnzeigen(schueler, roh, pdfSeite, position, gesamt, heute) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById("ep-import-datum-overlay");
+    const datum = document.getElementById("ep-import-datum");
+    const pdf = document.getElementById("ep-import-datum-pdf");
+    document.getElementById("ep-import-datum-titel").textContent = "Notizdatum bestätigen: " + schueler.name;
+    document.getElementById("ep-import-datum-info").textContent =
+      "Seite " + position + " von " + gesamt + (pdfSeite === null ? "" : " · PDF-Seite " + (pdfSeite + 1)) +
+      " · Prüfe die zugeordnete Seite und bestätige das Beobachtungsdatum, bevor die Notiz gespeichert wird.";
+    datum.value = heute;
+    epImportDatumUrl = URL.createObjectURL(new Blob([roh], { type: "application/pdf" }));
+    pdf.data = epImportDatumUrl;
+    epImportDatumResolver = resolve;
+    overlay.classList.add("open");
+    datum.focus();
+  });
+}
+function epImportDatumEntscheiden(aktion) {
+  if (!epImportDatumResolver) return;
+  const datum = document.getElementById("ep-import-datum");
+  if (aktion === "speichern") {
+    if (!datum.value) { datum.reportValidity(); return; }
+  }
+  const resolve = epImportDatumResolver;
+  epImportDatumResolver = null;
+  document.getElementById("ep-import-datum-overlay").classList.remove("open");
+  document.getElementById("ep-import-datum-pdf").data = "";
+  if (epImportDatumUrl) URL.revokeObjectURL(epImportDatumUrl);
+  epImportDatumUrl = "";
+  resolve({ aktion, datum: aktion === "speichern" ? datum.value : "" });
+}
 async function epNotizPdfImportieren(ev) {
   const eingabe = ev.target;
   const datei = eingabe.files && eingabe.files[0];
@@ -5173,7 +5215,7 @@ async function epNotizPdfImportieren(ev) {
     const normal = schuelerNameNormalisieren;
     const fach = k.faecher[0];
     const heute = new Date().toISOString().slice(0, 10);
-    let treffer = 0;
+    const zugeordnet = [];
     const fehlend = [];
     const verarbeiteteIds = new Set();
     for (const l of lz) {
@@ -5195,17 +5237,45 @@ async function epNotizPdfImportieren(ev) {
       verarbeiteteIds.add(sch.id);
       const roh = pdfSeiteKopieren(s, xref, l.seiteObj);
       if (!roh) { fehlend.push(lesezeichenName); continue; }
-      const r = await fetch("/api/epochalnotiz", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        klasseId: k.id, klasseName: k.name, schuelerId: sch.id, schuelerName: sch.name,
-        datum: heute, notiz: "", tag: "", wertung: "", fachId: fach.id, fachName: fach.name,
-        name: sch.name + ".pdf", dataBase64: pdfBase64(roh)
-      }) });
-      if (r.ok) treffer++; else fehlend.push(lesezeichenName);
+      zugeordnet.push({ sch, roh, lesezeichenName, pdfSeite: l.seite });
+    }
+    if (!zugeordnet.length) {
+      let meldung = "Es konnte keine Notiz zugeordnet werden";
+      if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+      hinweis(meldung + ".");
+      return;
+    }
+    const manuellesDatum = window.confirm("Soll vor dem Einsortieren für jede zugeordnete Seite ein Datum manuell bestätigt werden? Die Seite wird einzeln angezeigt. Bei „Nein“ wird das heutige Datum verwendet.");
+    let treffer = 0;
+    let abgebrochen = false;
+    const speicherFehler = [];
+    for (let i = 0; i < zugeordnet.length; i++) {
+      const eintrag = zugeordnet[i];
+      let datum = heute;
+      if (manuellesDatum) {
+        const entscheidung = await epImportDatumAnzeigen(eintrag.sch, eintrag.roh, eintrag.pdfSeite, i + 1, zugeordnet.length, heute);
+        if (entscheidung.aktion === "abbrechen") { abgebrochen = true; break; }
+        datum = entscheidung.datum;
+      }
+      try {
+        const r = await fetch("/api/epochalnotiz", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          klasseId: k.id, klasseName: k.name, schuelerId: eintrag.sch.id, schuelerName: eintrag.sch.name,
+          datum, notiz: "", tag: "", wertung: "", fachId: fach.id, fachName: fach.name,
+          name: eintrag.sch.name + ".pdf", dataBase64: pdfBase64(eintrag.roh)
+        }) });
+        if (r.ok) treffer++; else speicherFehler.push(eintrag.sch.name);
+      } catch (e) {
+        speicherFehler.push(eintrag.sch.name);
+      }
     }
     await epochalNotizenLaden();
     epochalPanel();
-    let meldung = treffer ? "Es " + (treffer === 1 ? "wurde eine Notiz" : "wurden " + treffer + " Notizen") + " eingesortiert" : "Es konnte keine Notiz zugeordnet werden";
+    let meldung = treffer ? "Es " + (treffer === 1 ? "wurde eine Notiz" : "wurden " + treffer + " Notizen") + " eingesortiert" :
+      abgebrochen ? "Der Import wurde abgebrochen; es wurde keine Notiz gespeichert" :
+      speicherFehler.length ? "Keine Notiz konnte gespeichert werden" : "Es konnte keine Notiz zugeordnet werden";
     if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+    if (speicherFehler.length) meldung += "; Speichern fehlgeschlagen für: " + speicherFehler.join(", ");
+    if (abgebrochen) meldung += "; weitere Seiten wurden nicht importiert";
     hinweis(meldung + ".");
   } catch (e) {
     hinweis("Das Notiz-PDF konnte nicht eingelesen werden.");
