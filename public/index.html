@@ -36,7 +36,8 @@
   select:focus, input:focus, textarea:focus { outline: 2px solid #111; outline-offset: -1px; }
   textarea { width: 100%; }
   .inhalt { padding: 20px; max-width: 1500px; margin: 0 auto; }
-  .hilfe-knopf { min-width: 38px; padding: 4px 8px; font-size: 18px; line-height: 1.2; }
+  .hilfe-knopf { min-width: 38px; padding: 4px 8px; font-size: 18px; line-height: 1.2; background: #111; color: #fff; border: 1px solid transparent; }
+  .hilfe-knopf:hover { background: #111; color: #fff; border-color: #fff; }
   #hilfe-inhalt { white-space: pre-line; }
   /* Auf großen Bildschirmen weniger Rand: Klassenverwaltung, Epochalnotizen
      und Prozessnoten nutzen die volle Breite (Notenverwaltung und Viewer behalten ihr Maß) */
@@ -297,6 +298,8 @@
   html.theme-sepia .ep-notizblock-text { color: #5c4d36; }
   html.theme-sepia #benutzer-knopf, html.theme-sepia .theme-btn { background: #4a3b28; color: #f7f0dd; border-color: #4a3b28; }
   html.theme-sepia #benutzer-knopf:hover, html.theme-sepia .theme-btn:hover { background: #4a3b28; color: #f7f0dd; border-color: #f7f0dd; }
+  html.theme-sepia .hilfe-knopf { background: #111; color: #fff; border-color: transparent; }
+  html.theme-sepia .hilfe-knopf:hover { background: #111; color: #fff; border-color: #fff; }
   html.theme-sepia select, html.theme-sepia input[type="text"], html.theme-sepia input[type="number"], html.theme-sepia input[type="date"], html.theme-sepia textarea { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
   html.theme-sepia select:focus, html.theme-sepia input:focus, html.theme-sepia textarea:focus { outline-color: #4a3b28; }
   html.theme-sepia .panel { background: #f7f0dd; border-color: #4a3b28; }
@@ -363,6 +366,8 @@
   html.theme-dunkel .ep-viewer-text { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
   html.theme-dunkel #benutzer-knopf, html.theme-dunkel .theme-btn { background: #22262a; color: #e6e8ea; border-color: #22262a; }
   html.theme-dunkel #benutzer-knopf:hover, html.theme-dunkel .theme-btn:hover { background: #22262a; color: #e6e8ea; border-color: #e6e8ea; }
+  html.theme-dunkel .hilfe-knopf { background: #111; color: #fff; border-color: transparent; }
+  html.theme-dunkel .hilfe-knopf:hover { background: #111; color: #fff; border-color: #fff; }
   html.theme-dunkel select, html.theme-dunkel input[type="text"], html.theme-dunkel input[type="number"], html.theme-dunkel input[type="date"], html.theme-dunkel textarea { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
   html.theme-dunkel select:focus, html.theme-dunkel input:focus, html.theme-dunkel textarea:focus { outline-color: #e6e8ea; }
   html.theme-dunkel .panel { background: #383e44; border-color: #e6e8ea; }
@@ -3281,11 +3286,23 @@ function kopfnotePdfSeite(d, k, s) {
   var x = PDF_RAND_MM, B = PDF_BLATT_B - 2 * PDF_RAND_MM;
   var y = PDF_RAND_MM;
   var feld = kopfnoteFeld(k, s.id);
-  var titelH = 2.5 + 5.6 + 4.7 + 2.5;
+  var titelH = 25.5;
   pdfRechteck(d, x, y, B, titelH, PDF_GRAU_TITEL, PDF_SCHWARZ, 1.2);
-  pdfText(d, x, y + 6.1, "Kopfnoten · " + s.name, 12.5, true, B);
-  pdfText(d, x, y + 11.3, k.name + (k.schuljahr ? " · Schuljahr " + k.schuljahr : ""), 10.5, true, B);
-  pdfText(d, x, y + 16.0, "Notizen der Bereiche Mitarbeit, Fleiß, Ordnung und Betragen", 10.5, false, B);
+  pdfLinie(d, x, y + 8.5, x + B, y + 8.5, PDF_SCHWARZ, 1);
+  pdfLinie(d, x, y + 16.5, x + B, y + 16.5, PDF_SCHWARZ, 1);
+  pdfText(d, x + 2.5, y + 6.1, "Kopfnoten", 12.5, true);
+  var titelSpalten = [25, B - 25 - 30 - 42, 30, 42];
+  var titelWerte = ["Name:", s.name, "Klasse:", k.name];
+  var titelX = x;
+  titelSpalten.forEach(function (breite, i) {
+    if (i) pdfLinie(d, titelX, y + 8.5, titelX, y + 16.5, PDF_SCHWARZ, 1);
+    pdfUmbruch(titelWerte[i], breite - 4, 9.5, i % 2 === 0).slice(0, 2).forEach(function (zeile, zi) {
+      pdfText(d, titelX + 2, y + 12.3 + zi * 3.8, zeile, 9.5, i % 2 === 0);
+    });
+    titelX += breite;
+  });
+  pdfText(d, x + 2.5, y + 19.8, "Schuljahr: " + (k.schuljahr || "–"), 9, true);
+  pdfText(d, x + 2.5, y + 23.5, "Notizen zu Mitarbeit, Fleiß, Ordnung und Betragen", 8.5);
   y += titelH + 4;
   // Metazeile: Klasse, Kopfnote HJ 1, Kopfnote HJ 2
   var hM = 4.2 + 5;
