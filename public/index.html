@@ -756,7 +756,7 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Epochalnoten: Beobachtungen und Noten je Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, dauerhafte Schüler-ID, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die ID steht auf der Seite und im PDF-Lesezeichen; beim Einsortieren ordnet das Lesezeichen die Seite eindeutig zu. Ein einfacher Scan der Papierseite verliert PDF-Lesezeichen und kann daher nicht automatisch zugeordnet werden. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
+        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, dauerhafte Schüler-ID, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die ID steht auf der Seite und im PDF-Lesezeichen; beim Einsortieren ordnet das Lesezeichen die Seite eindeutig zu. „Notiz-PDF herunterladen (Importtest)“ speichert das Original mit Gliederung direkt; diese Datei lässt sich unmittelbar über „Notiz-PDF einsortieren“ testen. Druckdialoge und einfache Scans können PDF-Lesezeichen entfernen und werden nicht automatisch per OCR ausgewertet. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
         <div class="zeile">
           Klasse/Kurs: <select id="ep-klasse" onchange="epochalPanel()"></select>
         </div>
@@ -769,6 +769,7 @@
           <button class="btn" onclick="epochalVerlaufOeffnen()" title="Verlaufsdiagramm der Notizen der gewählten Klasse: Wertungen der Sek I beziehungsweise BE der Sek II über der Zeit, mit Ø-Linie je Beobachtung als Anhaltspunkt für die Epochalnote">Verlauf</button>
           <button class="btn" onclick="epArbeitsBogenDrucken('')" title="Bögen je Schülerin und Schüler über den Druckdialog ausgeben (fester A4-Rand von 15 mm): gesammelte Notizen, Epochalnote und Worturteil aus der Tabelle; Drucktitel Skriptorium_Epochalnote_Tabelle_Klasse_Schuljahr.pdf">Bögen drucken (PDF)</button>
           <button class="btn" onclick="epochalVorlageDrucken()" title="Notiz-PDF mit einer Seite je Schülerin und Schüler erstellen; ID steht auf jeder Seite und im Lesezeichen">Notiz-PDF erstellen</button>
+          <button class="btn" onclick="epochalVorlageTestDownload()" title="Original-PDF mit PDF-Gliederung direkt herunterladen, um Lesezeichen und automatisches Einsortieren zu testen">Notiz-PDF herunterladen (Importtest)</button>
           <button class="btn" onclick="document.getElementById('ep-import-input').click()" title="Ausgefülltes Notiz-PDF anhand der Schüler-ID im Lesezeichen einsortieren; ältere PDFs ohne ID-Lesezeichen werden bei eindeutigem Namen unterstützt">Notiz-PDF einsortieren</button>
           <input type="file" id="ep-import-input" accept="application/pdf" style="display:none" onchange="epNotizPdfImportieren(event)">
         </div>
@@ -4717,15 +4718,34 @@ function epVorlagePdfSeite(d, nr, name, schuelerId, klassenName, schuljahr) {
   epVorlageBox(d, 6, 109, 107, 44, "Notizen", 8);
 }
 async function epochalVorlageDrucken() {
+  const vorlage = await epochalVorlageErstellen();
+  if (!vorlage) return;
+  pdfOeffnen(vorlage.bytes, vorlage.name);
+}
+async function epochalVorlageTestDownload() {
+  const vorlage = await epochalVorlageErstellen();
+  if (!vorlage) return;
+  const url = URL.createObjectURL(new Blob([vorlage.bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = vorlage.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  hinweis("Original-PDF mit Gliederung heruntergeladen. Für den Importtest diese Datei direkt einsortieren; nicht zuvor über einen Druckdialog erneut als PDF speichern.");
+}
+async function epochalVorlageErstellen() {
   const k = klasseById(document.getElementById("ep-klasse").value);
-  if (!k) { hinweis("Bitte eine Klasse wählen."); return; }
-  if (!k.schueler.length) { hinweis("Diese Klasse hat noch keine Schülerinnen und Schüler."); return; }
+  if (!k) { hinweis("Bitte eine Klasse wählen."); return null; }
+  if (!k.schueler.length) { hinweis("Diese Klasse hat noch keine Schülerinnen und Schüler."); return null; }
   // Jede Seite trägt die dauerhafte Schüler-ID sichtbar im Blatt und im
   // Lesezeichen; der Import ordnet damit auch gleichnamige Personen eindeutig zu.
   const d = pdfDokument({ b: 119, h: 159 });
   k.schueler.forEach((s, i) => epVorlagePdfSeite(d, i + 1, s.name, s.id, k.name, k.schuljahr || ""));
   const name = pdfSicherName(["Skriptorium", "Epochalnotiz", k.name, k.schuljahr]);
-  pdfOeffnen(await pdfBauen(d, name, k.schueler.map((s, i) => ({ titel: s.name + " | Skriptorium-ID=" + s.id, seite: i }))), name);
+  const lesezeichen = k.schueler.map((s, i) => ({ titel: s.name + " | Skriptorium-ID=" + s.id, seite: i }));
+  return { bytes: await pdfBauen(d, name, lesezeichen), name };
 }
 
 // ---------- Notiz-PDF einsortieren (Fassung 1.6.9) ----------
