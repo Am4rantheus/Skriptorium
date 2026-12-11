@@ -4936,7 +4936,9 @@ function pdfSeiteKopieren(s, xref, seiteObj) {
   const seite = pdfObjektHolen(s, xref, seiteObj);
   if (!seite) return null;
   // /Parent der Seite auf den neuen Seitenbaum umschreiben
-  const seitenDictKorrekt = seite.dict.replace(/\/Parent\s+\d+\s+0\s+R/, "/Parent " + pagesNr + " 0 R");
+  const seitenDictKorrekt = seite.dict
+    .replace(/^\d+\s+\d+\s+obj\s*/, "")
+    .replace(/\/Parent\s+\d+\s+0\s+R/, "/Parent " + pagesNr + " 0 R");
   const teile = ["%PDF-1.7\n"];
   const offsets = new Map();
   let laenge = teile[0].length;
