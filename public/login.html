@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%22500%22%20height%3D%22500%22%20rx%3D%2296%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23111111%22%20stroke-width%3D%2212%22%2F%3E%3Cpath%20d%3D%22M%20146%20132%20Q%20146%20116%20162%20116%20L%20350%20116%20Q%20366%20116%20366%20132%20L%20366%20366%20L%20326%20406%20L%20162%20406%20Q%20146%20406%20146%20390%20Z%22%20fill%3D%22%23f0f0f0%22%20stroke%3D%22%23c9c9c9%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M%20366%20366%20L%20326%20406%20L%20326%20366%20Z%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23c9c9c9%22%20stroke-width%3D%225%22%2F%3E%3Crect%20x%3D%22168%22%20y%3D%22160%22%20width%3D%22176%22%20height%3D%22204%22%20fill%3D%22none%22%20stroke%3D%22%23111111%22%20stroke-width%3D%227%22%2F%3E%3Cline%20x1%3D%22316%22%20y1%3D%22208%22%20x2%3D%22368%22%20y2%3D%22166%22%20stroke%3D%22%23111111%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%20362%20172%20C%20376%20132%2C%20408%2096%2C%20474%2064%20C%20458%20110%2C%20424%20150%2C%20362%20172%20Z%22%20fill%3D%22%23111111%22%2F%3E%3Cline%20x1%3D%22372%22%20y1%3D%22164%22%20x2%3D%22464%22%20y2%3D%2276%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22404%22%20y1%3D%22132%22%20x2%3D%22416%22%20y2%3D%22143%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22434%22%20y1%3D%22104%22%20x2%3D%22444%22%20y2%3D%22114%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%20316%20208%20C%20302%20180%2C%20221%20171%2C%20203%20213%20C%20188%20250%2C%20252%20261%2C%20280%20274%20C%20309%20287%2C%20318%20312%2C%20298%20329%20C%20278%20347%2C%20221%20345%2C%20208%20323%22%20fill%3D%22none%22%20stroke%3D%22%23111111%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" />
+<title>Skriptorium: Anmeldung</title>
+<style>
+  * { box-sizing: border-box; }
+  @font-face { font-family: "Open Sans"; src: url("/fonts/OpenSans-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Open Sans"; src: url("/fonts/OpenSans-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+  body { margin: 0; font-family: "Open Sans", "Segoe UI", Arial, Helvetica, sans-serif; background: #e4e4e4; color: #111; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .login-karte { background: #fff; border: 1px solid #111; padding: 28px 32px; width: 360px; max-width: calc(100vw - 32px); }
+  .login-karte h1 { margin: 0 0 6px; font-size: 18px; }
+  .login-karte p { margin: 0 0 18px; font-size: 13px; color: #444; }
+  label { display: block; font-size: 13px; margin-bottom: 4px; font-weight: bold; }
+  input { width: 100%; font-size: 14px; border: 1px solid #111; padding: 7px 8px; margin-bottom: 12px; font-family: inherit; border-radius: 0; }
+  input:focus { outline: 2px solid #111; outline-offset: -1px; }
+  button { width: 100%; border: 1px solid #111; background: #111; color: #fff; padding: 9px 12px; font-size: 14px; cursor: pointer; font-family: inherit; font-weight: bold; }
+  button:hover { background: #fff; color: #111; }
+  .fehler { display: none; background: #fff; border: 1px solid #a00000; border-left: 6px solid #a00000; color: #a00000; font-size: 13px; padding: 8px 10px; margin-bottom: 12px; font-weight: bold; }
+  .klein { font-size: 11px; color: #444; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="login-karte">
+  <div style="text-align:center;margin-bottom:6px;"><svg width="88" height="88" role="img" aria-label="Skriptorium: Initiale S" viewBox="0 0 1024 1024" fill="currentColor"><path d="M452.8128 212.48a410.112 410.112 0 0 1 133.5296-2.6624c41.984 6.144 84.992 19.0464 118.272 41.2672a61.44 61.44 0 0 1-68.1984 102.2976c-12.8-8.6016-36.2496-17.408-67.584-21.9136a287.5392 287.5392 0 0 0-92.672 1.536c-29.9008 5.8368-50.176 16.0768-61.2352 26.624-8.3968 7.9872-13.7216 17.92-11.264 36.864 1.536 10.6496 6.144 19.0464 26.9312 28.9792 24.576 11.4688 57.9584 18.2272 102.4 27.136 39.5264 7.9872 90.3168 18.2272 131.2768 40.2432 45.6704 24.576 83.968 66.2528 88.064 133.12 3.8912 62.2592-21.8112 111.3088-64.512 143.4624-39.3216 29.696-89.4976 42.5984-135.5776 47.0016a479.232 479.232 0 0 1-140.288-8.3968c-42.1888-8.8064-85.504-24.064-116.224-47.104a61.44 61.44 0 0 1 73.728-98.304c10.24 7.68 33.5872 18.0224 67.7888 25.1904 32.768 6.8608 69.8368 9.5232 103.3216 6.3488 34.4064-3.2768 59.1872-12.288 73.216-22.8352 10.752-8.192 17.2032-17.92 15.9744-37.5808-1.024-15.0528-6.2464-23.3472-23.552-32.6656-22.1184-11.776-54.0672-19.1488-97.6896-27.9552-38.8096-7.8848-89.2928-17.3056-130.2528-36.5568-44.6464-21.0944-87.6544-58.368-96.256-123.904-7.7824-57.7536 11.264-106.8032 47.9232-141.9264 34.0992-32.768 79.872-49.9712 122.88-58.368z" /></svg></div>
+  <h1>Skriptorium</h1>
+  <p style="margin:-6px 0 18px;font-size:11px;color:#777;">Fassung 1.6.8</p>
+  <div class="fehler" id="fehler"></div>
+  <form id="login-form" onsubmit="return anmelden(event)">
+    <label for="nutzer">Nutzer</label>
+    <input type="text" id="nutzer" autocomplete="username" autofocus />
+    <label for="kennwort">Kennwort</label>
+    <input type="password" id="kennwort" autocomplete="current-password" />
+    <button type="submit">Anmelden</button>
+  </form>
+</div>
+<script>
+"use strict";
+(async function init() {
+  // Bereits angemeldet? Dann direkt zur Verwaltung.
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    if (d && d.nutzer) { window.location.href = "/"; return; }
+  } catch (e) {}
+})();
+
+async function anmelden(ev) {
+  ev.preventDefault();
+  const fehlerEl = document.getElementById("fehler");
+  fehlerEl.style.display = "none";
+  try {
+    const r = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nutzer: document.getElementById("nutzer").value, kennwort: document.getElementById("kennwort").value })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok) { window.location.href = "/"; return false; }
+    fehlerEl.textContent = (d && d.fehler) || "Anmeldung fehlgeschlagen.";
+    fehlerEl.style.display = "block";
+  } catch (e) {
+    fehlerEl.textContent = "Server nicht erreichbar.";
+    fehlerEl.style.display = "block";
+  }
+  return false;
+}
+</script>
+</body>
+</html>

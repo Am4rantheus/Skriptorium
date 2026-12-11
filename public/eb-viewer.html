@@ -1,0 +1,2996 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%22500%22%20height%3D%22500%22%20rx%3D%2296%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23111111%22%20stroke-width%3D%2212%22%2F%3E%3Cpath%20d%3D%22M%20146%20132%20Q%20146%20116%20162%20116%20L%20350%20116%20Q%20366%20116%20366%20132%20L%20366%20366%20L%20326%20406%20L%20162%20406%20Q%20146%20406%20146%20390%20Z%22%20fill%3D%22%23f0f0f0%22%20stroke%3D%22%23c9c9c9%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M%20366%20366%20L%20326%20406%20L%20326%20366%20Z%22%20fill%3D%22%23ffffff%22%20stroke%3D%22%23c9c9c9%22%20stroke-width%3D%225%22%2F%3E%3Crect%20x%3D%22168%22%20y%3D%22160%22%20width%3D%22176%22%20height%3D%22204%22%20fill%3D%22none%22%20stroke%3D%22%23111111%22%20stroke-width%3D%227%22%2F%3E%3Cline%20x1%3D%22316%22%20y1%3D%22208%22%20x2%3D%22368%22%20y2%3D%22166%22%20stroke%3D%22%23111111%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%20362%20172%20C%20376%20132%2C%20408%2096%2C%20474%2064%20C%20458%20110%2C%20424%20150%2C%20362%20172%20Z%22%20fill%3D%22%23111111%22%2F%3E%3Cline%20x1%3D%22372%22%20y1%3D%22164%22%20x2%3D%22464%22%20y2%3D%2276%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22404%22%20y1%3D%22132%22%20x2%3D%22416%22%20y2%3D%22143%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%22434%22%20y1%3D%22104%22%20x2%3D%22444%22%20y2%3D%22114%22%20stroke%3D%22%23ffffff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%20316%20208%20C%20302%20180%2C%20221%20171%2C%20203%20213%20C%20188%20250%2C%20252%20261%2C%20280%20274%20C%20309%20287%2C%20318%20312%2C%20298%20329%20C%20278%20347%2C%20221%20345%2C%20208%20323%22%20fill%3D%22none%22%20stroke%3D%22%23111111%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E" />
+<title>Skriptorium: Korrektur (Erwartungsbild)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #e5e5e5; color: #1a1a1a; }
+  .app { min-height: 100vh; }
+  .screen-header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #111; border-bottom: none; position: sticky; top: 0; z-index: 30; flex-wrap: wrap; color: #fff; }
+  .screen-header .titel { font-size: 16px; font-weight: bold; flex: 1; color: #fff; letter-spacing: 0.3px; }
+  .screen-header .klein { color: #d8d8d8; }
+  .screen-header .klein-btn { font-size: 12px; padding: 4px 10px; }
+  .modewahl { display: flex; gap: 6px; align-items: center; font-size: 13px; color: #111; font-weight: bold; }
+  .modebtn { border: 1px solid #111; background: #fff; padding: 5px 10px; font-size: 13px; cursor: pointer; font-weight: bold; }
+  .modebtn.aktiv { background: #111; color: #fff; font-weight: bold; }
+  .korrdatum-input { font-size: 13px; border: 1px solid #111; padding: 4px 6px; background: #fff; font-weight: bold; }
+  .toolbar { display: flex; gap: 8px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #111; flex-wrap: wrap; align-items: center; }
+  .btn { border: 1px solid #111; background: #fff; color: #111; padding: 6px 12px; font-size: 13px; cursor: pointer; font-weight: bold; }
+  .btn:hover { background: #111; color: #fff; }
+  .menubtn { margin-left: auto; font-size: 15px; padding: 10px 18px; }
+  /* Toolbar-Buttons vergrößert und in Untermenüs gegliedert (Design unverändert) */
+  .toolbar .btn { font-size: 15px; padding: 10px 18px; }
+  .menu-group { position: relative; display: inline-block; }
+  .menu-group > .btn::after { content: " ▾"; }
+  .dropdown { display: none; position: absolute; top: calc(100% + 5px); left: 0; background: #fff; border: 1px solid #111; box-shadow: none; z-index: 50; min-width: 320px; padding: 8px; }
+  .menu-group.open .dropdown { display: block; }
+  .dropdown .btn { display: block; width: 100%; text-align: left; font-size: 14px; padding: 10px 12px; margin-bottom: 6px; }
+  .dropdown .btn:last-child { margin-bottom: 0; }
+  .dropdown .namenbereich { display: block; }
+  .dropdown .namenbereich textarea { width: 100%; height: 60px; font-size: 13px; margin-bottom: 6px; }
+  /* Kopf: Langer Titel des Erwartungsbilds wird abgeschnitten (…), der
+     Benutzerbereich bleibt auch bei langen Namen in einer Zeile */
+  .screen-header .titel { min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .benutzer-gruppe { display: flex; gap: 12px; align-items: center; white-space: nowrap; flex: none; }
+  /* Zurück-Knopf: groß und deutlich unterlegt (weiß, Sepia bzw. Anthrazit),
+     damit der Weg zum Dashboard sofort erkennbar ist */
+  /* Werkzeugleiste: rechts Datumfelder, Notiz und gespeicherte Korrekturen;
+     Benutzermenü und Farbwelt (Aa) sitzen wieder im schwarzen Kopf (links
+     Dashboard und Menüs, rechts die schwarzen Knöpfe mit weißem Hover-Rand) */
+  .toolbar-rechts { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #zurueck-btn { white-space: nowrap; }
+  #benutzer-knopf { white-space: nowrap; }
+  #benutzer-knopf, .theme-btn { background: #111; color: #fff; border-color: #111; }
+  #benutzer-knopf:hover, .theme-btn:hover { background: #111; color: #fff; border-color: #fff; }
+  .sitzung-timer { font-weight: bold; white-space: nowrap; }
+  /* Menü „Erwartungsbild“ (Klasse und Erwartungsbild) in der Werkzeugleiste */
+  .dropdown-kopf { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 2px 4px; color: #444; }
+  .dropdown select { display: block; width: 100%; font-size: 14px; padding: 8px; margin-bottom: 8px; border: 1px solid #111; background: #fff; }
+  html.theme-sepia .dropdown-kopf { color: #5c4d36; }
+  html.theme-sepia .dropdown select { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-dunkel .dropdown-kopf { color: #b9bfc6; }
+  html.theme-dunkel .dropdown select { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  .namenbereich { display: flex; gap: 6px; align-items: center; }
+  .namenbereich textarea { width: 260px; height: 30px; font-size: 12px; font-family: inherit; border: 1px solid #8c8c8c; padding: 3px 6px; }
+  .hinweis { font-size: 12px; color: #595959; padding: 0 16px 8px; }
+  .status { position: fixed; right: 16px; bottom: 16px; max-width: 380px; font-size: 12px; color: #111; background: #fff; border: 1px solid #111; border-left: 6px solid #111; padding: 8px 12px; z-index: 80; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .status:empty { display: none; }
+  .hinweis:empty { display: none; }
+  /* Startbereich, wenn noch kein Erwartungsbild geladen ist */
+  .start-panel { background: #fff; border: 1px solid #111; padding: 24px; max-width: 620px; }
+  .start-panel h2 { margin: 0 0 8px; font-size: 17px; }
+  .start-panel p { font-size: 13px; color: #404040; margin: 0 0 14px; line-height: 1.5; }
+  .start-panel .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* Browser-Anzeige insgesamt vergrößert (Design unverändert) */
+  .screen-main { display: flex; justify-content: center; gap: 16px; padding: 20px 12px 60px; zoom: 1.25; }
+  .worturteil-box { width: 250px; min-width: 220px; min-height: 120px; resize: both; overflow: auto; flex: none; align-self: flex-start; position: sticky; top: 130px; background: #fff; border: 1px solid #111; padding: 10px 12px; font-size: 13px; box-shadow: none; }
+  .worturteil-box h3 { margin: 0 0 6px; font-size: 13px; }
+  .wu-head-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .wu-head-row h3 { margin: 0; }
+  .gm-toggle { font-size: 11px; padding: 3px 8px; }
+  /* Gradmesser-Box: wird über die Taste "Gradmesser" rechts neben dem Worturteil angezeigt */
+  .gradmesser-box { display: none; width: 270px; min-width: 230px; max-height: 75vh; overflow: auto; flex: none; align-self: flex-start; position: sticky; top: 130px; background: #fff; border: 1px solid #111; padding: 10px 12px; font-size: 13px; box-shadow: none; }
+  .gradmesser-box.open { display: block; }
+  .gradmesser-box h3 { margin: 0 0 4px; font-size: 13px; }
+  /* Worturteil-Feld am Dokumentende (ersetzt das frühere Gesamtergebnis) */
+  .eb-worturteil-input { display: block; width: 100%; min-height: 96px; border: 1px solid #111; background: #fff; padding: 8px 10px; font-family: inherit; font-size: 14px; line-height: 1.5; box-sizing: border-box; resize: vertical; }
+  .eb-worturteil-text { min-height: 96px; border: 1px solid #111; padding: 8px 10px; font-size: 14px; line-height: 1.5; white-space: pre-line; }
+  .eb-worturteil-leer { min-height: 96px; border: 1px solid #111; }
+  /* Arbeit (PDF der Aufgabenstellung): wird über die Taste „Arbeit“ in der
+     Werkzeugleiste auf- und zugeklappt, schwingt von links ein und bleibt in
+     der Größe veränderbar; die PDF erscheint in fester Standardgröße ohne
+     Leiste und ohne Seitenverwaltung des eingebetteten Betrachters */
+  .arbeit-box { display: none; width: 340px; min-width: 240px; flex: none; align-self: flex-start; position: sticky; top: 130px; background: #fff; border: 1px solid #111; padding: 10px 12px; font-size: 13px; box-shadow: none; resize: both; overflow: hidden; max-width: 90vw; }
+  .arbeit-box.offen { display: block; animation: arbeitAuf 0.22s ease-out; }
+  @keyframes arbeitAuf { from { transform: translateX(-26px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .arbeit-box h3 { margin: 0; font-size: 13px; }
+  .arbeit-inhalt { margin-top: 8px; }
+  .arbeit-rahmen { overflow: hidden; height: 58vh; min-height: 240px; border: 1px solid #111; background: #fff; }
+  #arbeit-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  /* Firefox blendet die Leiste seines Betrachters nicht aus: sie wird oben
+     abgeschnitten, sodass nur die PDF-Seite in Standardgröße sichtbar bleibt */
+  .arbeit-rahmen.ff #arbeit-frame { height: calc(100% + 42px); margin-top: -42px; }
+  .arbeit-tab { display: block; font-size: 11px; margin-top: 4px; }
+  /* Fortsetzungszeile auf Folgeseiten eines langen Erwartungsbilds im PDF-Export */
+  .kl-fortsetzung { font-size: 9pt; font-weight: bold; border-bottom: 1pt solid #000; padding-bottom: 1.5mm; margin-bottom: 3mm; }
+  .gm-band { border-top: 1px solid #bfbfbf; padding-top: 6px; margin-bottom: 6px; }
+  .gm-band:first-of-type { border-top: none; }
+  .gm-label { font-weight: bold; font-size: 12px; margin-bottom: 2px; }
+  .gm-words { font-size: 11.5px; line-height: 1.4; }
+  .gm-adv { font-size: 11px; color: #595959; margin-top: 2px; }
+  .gm-hinweis { font-size: 11px; color: #595959; border-top: 1px solid #bfbfbf; padding-top: 6px; margin-top: 4px; }
+  .worturteil-label { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+  .worturteil-text { line-height: 1.45; font-weight: bold; }
+  .worturteil-hinweis { margin-top: 6px; font-size: 11px; color: #808080; }
+  .wu-block { border-top: 1px solid #bfbfbf; margin-top: 8px; padding-top: 6px; }
+  .wu-head { font-weight: bold; font-size: 12.5px; margin-bottom: 4px; }
+  .wu-sub { font-size: 11.5px; font-weight: bold; color: #404040; margin-top: 4px; }
+  .wu-block ul { margin: 2px 0 4px; padding-left: 16px; font-size: 11.5px; line-height: 1.35; }
+  .wu-none { font-size: 11.5px; color: #808080; }
+  .wu-komm { font-weight: bold; }
+  .eb-paper { background: #fff; width: 210mm; max-width: 100%; padding: 20mm 20mm 14mm; border: 1px solid #111; box-shadow: none; }
+  .kl-kopf { margin-bottom: 5mm; }
+  .kl-titelbox { background: #c9c9c9; border: 1.2pt solid #000; text-align: center; font-weight: bold; font-size: 12.5pt; padding: 2.5mm 2mm; }
+  .kl-titel-input { width: 96%; font: inherit; font-weight: bold; text-align: center; border: none; background: transparent; color: #1a1a1a; }
+  .kl-meta { width: 100%; border-collapse: collapse; border: 1.2pt solid #000; margin-top: -1.2pt; }
+  .kl-meta td { border: 1pt solid #000; padding: 2.5mm 2.5mm; font-size: 10.5pt; vertical-align: middle; }
+  .kl-meta td.kl-label { font-weight: bold; white-space: nowrap; }
+  .kl-meta td.kl-noright { border-right: none; }
+  .kl-meta td.kl-val { border-left: none; }
+  .kl-meta input { font: inherit; border: none; background: transparent; width: 100%; color: #1a1a1a; }
+  .kl-korrdatum { font-size: 8pt; color: #595959; margin-top: 1mm; }
+  .eb-block { margin-bottom: 4mm; }
+  .eb-blockheader { background: #d1d1d1; border: 0.6pt solid #8c8c8c; padding: 1.6mm 2mm; font-size: 10.5pt; font-weight: bold; }
+  .eb-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .col-teil { width: 58%; }
+  .col-gegeb { width: 15%; }
+  .col-err { width: 15%; }
+  .col-mark { width: 12%; }
+  .eb-mark { text-align: center; white-space: normal; }
+  .mark-btn { display: inline-block; border: 0.8pt solid #111; background: #fff; cursor: pointer; font-size: 8.5pt; line-height: 1.1; padding: 0.6mm 1.2mm; margin: 0 0.3mm; color: #111; font-weight: bold; }
+  .mark-btn.aktiv { background: #111; color: #fff; }
+  .komm-input { display: block; width: 100%; box-sizing: border-box; border: none; border-bottom: 0.6pt dotted #8c8c8c; background: transparent; font-size: 7.5pt; padding: 0.4mm 0.5mm; margin-top: 0.6mm; color: #1a1a1a; }
+  .eb-table th { background: #e6e6e6; color: #111; font-size: 8.5pt; font-weight: bold; border: 0.6pt solid #8c8c8c; padding: 1.5mm 1mm; text-align: center; overflow-wrap: anywhere; word-break: break-word; }
+  .eb-table td { border: 0.6pt solid #8c8c8c; padding: 1.2mm 1.5mm; font-size: 8.5pt; vertical-align: middle; }
+  .eb-table td.eb-text { overflow-wrap: anywhere; word-break: break-word; }
+  .eb-aufgabe td.eb-text { font-weight: bold; }
+  .eb-table td.eb-num { text-align: center; }
+  .eb-input { width: 90%; max-width: 18mm; border: 0.8pt solid #111; background: #fff; font-size: 8.5pt; text-align: center; padding: 0.8mm 1mm; }
+  .eb-wert { font-size: 8.5pt; }
+  .eb-gesamt td { background: #f0f0f0; font-weight: bold; }
+  .eb-gesamtlabel { font-size: 9pt; }
+  .eb-zwsum td { background: #e2e2e2; font-weight: bold; }
+  .sidebar { position: fixed; top: 0; right: 0; height: 100vh; width: 320px; background: #fff; border-left: 1px solid #111; z-index: 40; transform: translateX(100%); transition: transform 0.2s ease; display: flex; flex-direction: column; }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-kopf { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid #111; font-weight: bold; font-size: 14px; }
+  .sidebar-liste { overflow-y: auto; flex: 1; padding: 8px; }
+  .sidebar-eintrag { border: 1px solid #111; background: #fff; padding: 8px; margin-bottom: 8px; font-size: 12px; }
+  .sidebar-eintrag .ename { font-weight: bold; }
+  .sidebar-eintrag .edatum { color: #666; font-size: 11px; }
+  .sidebar-eintrag .esumme { margin: 4px 0; }
+  .sidebar-eintrag .row { display: flex; gap: 6px; }
+  .sidebar-eintrag .btn { padding: 3px 8px; font-size: 11px; flex: 1; }
+  .sidebar-leer { color: #666; font-size: 12px; padding: 8px; }
+  .sidebar-kurs { border-bottom: 1px solid #111; padding: 8px; background: #f0f0f0; }
+  .sidebar-kurs-kopf { font-size: 12px; font-weight: bold; margin-bottom: 6px; }
+  .sidebar-kurs-link { display: block; font-size: 12px; color: #111; text-decoration: none; border: 1px solid #111; background: #fff; padding: 5px 8px; margin-bottom: 4px; cursor: pointer; font-weight: bold; }
+  .sidebar-kurs-link:hover { background: #111; color: #fff; }
+  /* Werkzeugleiste der Seitenleiste: Suche und Sortierung */
+  .sidebar-tools { padding: 8px 8px 4px; border-bottom: 1px solid #bfbfbf; display: flex; flex-direction: column; gap: 6px; }
+  .sidebar-tools input[type="text"], .sidebar-tools select { font-size: 12px; padding: 4px 6px; border: 1px solid #111; background: #fff; font-family: inherit; }
+  .sidebar-eintrag .echeck { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #404040; margin-bottom: 4px; cursor: pointer; }
+  /* Notenübersicht: blendet von links ein (analog zur rechten Korrektur-Seitenleiste) */
+  .sidebar-links { position: fixed; top: 0; left: 0; height: 100vh; width: 420px; background: #fff; border-right: 1px solid #111; z-index: 40; transform: translateX(-100%); transition: transform 0.2s ease; display: flex; flex-direction: column; }
+  .sidebar-links.open { transform: translateX(0); }
+  .nts-fach { padding: 8px; }
+  .nts-fach-kopf { font-size: 12px; font-weight: bold; margin-bottom: 6px; }
+  .nts-scroll { overflow-x: auto; }
+  .nts-tab { width: auto; border-collapse: collapse; font-size: 11px; }
+  .nts-tab th, .nts-tab td { border: 1px solid #111; padding: 2px 4px; text-align: center; white-space: nowrap; }
+  .nts-tab th { background: #f0f0f0; font-size: 10px; }
+  .nts-tab td.nts-name, .nts-tab th.nts-name { text-align: left; white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  /* Hervorgehobene Zeile: ein halbtransparenter Schleier über jeder Zelle, damit
+     die Kennfarben der Leistungsspalten in der markierten Zeile sichtbar bleiben */
+  .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(0,0,0,0.14), rgba(0,0,0,0.14)); font-weight: bold; }
+  .everlauf { margin-top: 6px; border-top: 1px dashed #bfbfbf; padding-top: 6px; }
+  .everlauf-eintrag { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: #404040; margin-bottom: 4px; }
+  .everlauf-eintrag .btn { padding: 2px 6px; font-size: 10.5px; flex: none; }
+  /* Modal für die Auswertung (Klassenübersicht, Kriterienanalyse) */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 60; display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border: 1px solid #111; box-shadow: none; max-width: 1000px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 16px 20px 20px; }
+  .modal h2 { margin: 0 0 6px; font-size: 18px; }
+  .modal h3 { margin: 18px 0 6px; font-size: 14px; border-bottom: 2px solid #111; padding-bottom: 4px; }
+  .modal-close { float: right; min-width: 36px; padding: 6px 0; text-align: center; }
+  /* Epochalnotiz-Dialog: Titel mit deutlichem Abstand zum X (Schließen), */
+  /* wie bei den übrigen Eingabemasken                                     */
+  #notiz-overlay h2 { margin: 0 0 12px; padding-right: 48px; }
+  /* Epochalnotiz-Dialog: Eingabefelder im Dokumentstil des Viewers */
+  #notiz-overlay input[type="date"], #notiz-overlay input[type="text"], #notiz-overlay textarea, #notiz-overlay select { font-size: 13px; border: 1px solid #111; padding: 5px 8px; background: #fff; color: #111; font-family: inherit; border-radius: 0; box-sizing: border-box; }
+  .ov-form { display: grid; grid-template-columns: 150px 1fr; gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+  .ov-form label { font-size: 12px; font-weight: bold; }
+  .ov-form input[type="text"], .ov-form input[type="date"], .ov-form select { width: 100%; box-sizing: border-box; }
+  .ov-voll { grid-column: 2 / 3; }
+  .ov-check { grid-column: 1 / 3; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .ov-knoepfe { display: grid; gap: 8px; margin-top: 12px; }
+  .ov-knoepfe .btn { width: 100%; box-sizing: border-box; }
+  .stat-hinweis { font-size: 12px; color: #444; margin: 4px 0 8px; }
+  .stat-leer { font-size: 13px; color: #444; }
+  .stat-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 12px; }
+  .stat-table th, .stat-table td { border: 1px solid #111; padding: 5px 10px; text-align: left; vertical-align: top; line-height: 1.45; }
+  .stat-table th { background: #111; color: #fff; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .stat-table td.num { text-align: right; white-space: nowrap; }
+  /* Kriterienanalyse: Kriterientexte vollständig und gut lesbar (keine Kürzung) */
+  .stat-table td.stat-krit { overflow-wrap: anywhere; word-break: break-word; }
+  .stat-table td.stat-mangel { font-weight: bold; }
+  /* ---------- Farbwelten (Aa-Menü): nur Rahmen und Seitenleisten, niemals das ---------- */
+  /* Erwartungsbild selbst (Dokument in #main, Druck) bleibt in jeder Farbwelt   */
+  /* unverändert weiß; die Farbwelt betrifft Kopf, Werkzeugleiste, Seitenleiste, */
+  /* Worturteil- und Gradmesser-Box sowie Auswertung.                             */
+  .theme-bereich { position: relative; }
+  .theme-btn { font-family: Georgia, "Times New Roman", serif; line-height: 1; }
+  .theme-menue { display: none; position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid #111; z-index: 70; min-width: 215px; padding: 6px; }
+  .theme-bereich.open .theme-menue { display: block; }
+  .theme-menue-kopf { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 8px 6px; color: #444; }
+  .theme-eintrag { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: #fff; border: 1px solid transparent; color: #111; padding: 7px 8px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  .theme-eintrag:hover { background: #efefef; }
+  .theme-eintrag.aktiv { border-color: #111; font-weight: bold; }
+  .theme-eintrag.aktiv::after { content: "✓"; margin-left: auto; }
+  .theme-swatch { width: 18px; height: 18px; border: 1px solid #111; display: inline-block; flex: none; }
+  /* Sepia: warmes Papier im Dokumentcharakter */
+  html.theme-sepia body { background: #e9ddc0; color: #3a3020; }
+  html.theme-sepia .screen-header { background: #4a3b28; }
+  html.theme-sepia .screen-header .titel { color: #f7f0dd; }
+  html.theme-sepia .screen-header .klein { color: #d8c7a2; }
+  html.theme-sepia .modewahl { color: #3a3020; }
+  html.theme-sepia .modebtn { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .modebtn.aktiv { background: #4a3b28; color: #f7f0dd; }
+  html.theme-sepia .korrdatum-input { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia #benutzer-knopf, html.theme-sepia .theme-btn { background: #4a3b28; color: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia #benutzer-knopf:hover, html.theme-sepia .theme-btn:hover { background: #4a3b28; color: #f7f0dd; border-color: #f7f0dd; }
+  html.theme-sepia .toolbar { background: #f7f0dd; border-bottom-color: #4a3b28; }
+  html.theme-sepia .btn { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .btn:hover { background: #4a3b28; color: #f7f0dd; }
+  html.theme-sepia .dropdown { background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia .namenbereich textarea { border-color: #97865f; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .hinweis { color: #5c4d36; }
+  html.theme-sepia .status { color: #3a3020; background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia .start-panel { background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia .start-panel p { color: #5c4d36; }
+  html.theme-sepia .worturteil-box { background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia .gradmesser-box { background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia .gm-band { border-top-color: #cdbb95; }
+  html.theme-sepia .gm-adv, html.theme-sepia .gm-hinweis { color: #5c4d36; }
+  html.theme-sepia .gm-hinweis { border-top-color: #cdbb95; }
+  html.theme-sepia .worturteil-hinweis { color: #97865f; }
+  html.theme-sepia .wu-sub { color: #5c4d36; }
+  html.theme-sepia .wu-block { border-top-color: #cdbb95; }
+  html.theme-sepia .wu-none { color: #97865f; }
+  html.theme-sepia .arbeit-box { background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia .arbeit-tab { color: #5c4d36; }
+  html.theme-sepia .sidebar { background: #f7f0dd; border-left-color: #4a3b28; }
+  html.theme-sepia .sidebar-kopf { border-bottom-color: #4a3b28; }
+  html.theme-sepia .sidebar-eintrag { border-color: #4a3b28; background: #f7f0dd; }
+  html.theme-sepia .sidebar-eintrag .edatum { color: #97865f; }
+  html.theme-sepia .sidebar-leer { color: #97865f; }
+  html.theme-sepia .sidebar-kurs { border-bottom-color: #4a3b28; background: #f1e8d2; }
+  html.theme-sepia .sidebar-kurs-link { color: #3a3020; border-color: #4a3b28; background: #f7f0dd; }
+  html.theme-sepia .sidebar-kurs-link:hover { background: #4a3b28; color: #f7f0dd; }
+  html.theme-sepia .sidebar-tools { border-bottom-color: #cdbb95; }
+  html.theme-sepia .sidebar-tools input[type="text"], html.theme-sepia .sidebar-tools select { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .sidebar-eintrag .echeck { color: #5c4d36; }
+  html.theme-sepia .sidebar-links { background: #f7f0dd; border-right-color: #4a3b28; }
+  html.theme-sepia .nts-tab th, html.theme-sepia .nts-tab td { border-color: #4a3b28; }
+  html.theme-sepia .nts-tab th { background: #f1e8d2; color: #3a3020; }
+  html.theme-sepia .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(74,59,40,0.16), rgba(74,59,40,0.16)); }
+  /* Farbkennzeichnung der Leistungsspalten: sepia-angepasste Töne wie in der Notenverwaltung */
+  html.theme-sepia .nts-tab td[style*="#dbe5f4"] { background-color: #b0c0dc !important; }
+  html.theme-sepia .nts-tab th[style*="#dbe5f4"] { background-color: #8fa2c2 !important; }
+  html.theme-sepia .nts-tab td[style*="#d9ead7"] { background-color: #b5d1a0 !important; }
+  html.theme-sepia .nts-tab th[style*="#d9ead7"] { background-color: #84a86a !important; }
+  html.theme-sepia .nts-tab td[style*="#fdf1c9"] { background-color: #ecd89b !important; }
+  html.theme-sepia .nts-tab th[style*="#fdf1c9"] { background-color: #c4a349 !important; }
+  html.theme-sepia .nts-tab td[style*="#f7dbe4"] { background-color: #eabcc9 !important; }
+  html.theme-sepia .nts-tab th[style*="#f7dbe4"] { background-color: #cb8ea4 !important; }
+  html.theme-sepia .nts-tab td[style*="#e6ddf0"] { background-color: #cdbbe4 !important; }
+  html.theme-sepia .nts-tab th[style*="#e6ddf0"] { background-color: #a792c9 !important; }
+  html.theme-sepia .nts-tab td[style*="#fae4d2"] { background-color: #eec5a2 !important; }
+  html.theme-sepia .nts-tab th[style*="#fae4d2"] { background-color: #cb9a5e !important; }
+  html.theme-sepia .everlauf { border-top-color: #cdbb95; }
+  html.theme-sepia .everlauf-eintrag { color: #5c4d36; }
+  html.theme-sepia .modal { background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia #notiz-overlay input[type="date"], html.theme-sepia #notiz-overlay input[type="text"], html.theme-sepia #notiz-overlay textarea, html.theme-sepia #notiz-overlay select { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .modal h3 { border-bottom-color: #4a3b28; }
+  html.theme-sepia .stat-hinweis, html.theme-sepia .stat-leer { color: #5c4d36; }
+  html.theme-sepia .stat-table th, html.theme-sepia .stat-table td { border-color: #4a3b28; }
+  html.theme-sepia .stat-table th { background: #4a3b28; color: #f7f0dd; }
+  html.theme-sepia .theme-menue { background: #f7f0dd; border-color: #4a3b28; }
+  html.theme-sepia .theme-menue-kopf { color: #5c4d36; }
+  html.theme-sepia .theme-eintrag { background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .theme-eintrag:hover { background: #eee3ca; }
+  html.theme-sepia .theme-eintrag.aktiv { border-color: #4a3b28; }
+  html.theme-sepia .theme-swatch { border-color: #4a3b28; }
+  /* Dunkel: Anthrazit, kein reines Schwarz */
+  html.theme-dunkel { color-scheme: dark; }
+  html.theme-dunkel body { background: #2b2f33; color: #e6e8ea; }
+  html.theme-dunkel .screen-header { background: #22262a; }
+  html.theme-dunkel .screen-header .titel { color: #e6e8ea; }
+  html.theme-dunkel .screen-header .klein { color: #b9bfc6; }
+  html.theme-dunkel .modewahl { color: #e6e8ea; }
+  html.theme-dunkel .modebtn { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .modebtn.aktiv { background: #e6e8ea; color: #22262a; }
+  html.theme-dunkel .korrdatum-input { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel #benutzer-knopf, html.theme-dunkel .theme-btn { background: #22262a; color: #e6e8ea; border-color: #22262a; }
+  html.theme-dunkel #benutzer-knopf:hover, html.theme-dunkel .theme-btn:hover { background: #22262a; color: #e6e8ea; border-color: #e6e8ea; }
+  html.theme-dunkel .toolbar { background: #383e44; border-bottom-color: #e6e8ea; }
+  html.theme-dunkel .btn { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .btn:hover { background: #e6e8ea; color: #22262a; }
+  html.theme-dunkel .dropdown { background: #383e44; border-color: #e6e8ea; }
+  html.theme-dunkel .namenbereich textarea { border-color: #8f979e; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .hinweis { color: #b9bfc6; }
+  html.theme-dunkel .status { color: #e6e8ea; background: #383e44; border-color: #e6e8ea; }
+  html.theme-dunkel .start-panel { background: #383e44; border-color: #e6e8ea; }
+  html.theme-dunkel .start-panel p { color: #b9bfc6; }
+  html.theme-dunkel .worturteil-box { background: #383e44; border-color: #e6e8ea; }
+  html.theme-dunkel .gradmesser-box { background: #383e44; border-color: #e6e8ea; }
+  html.theme-dunkel .gm-band { border-top-color: #6a727a; }
+  html.theme-dunkel .gm-adv, html.theme-dunkel .gm-hinweis { color: #b9bfc6; }
+  html.theme-dunkel .gm-hinweis { border-top-color: #6a727a; }
+  html.theme-dunkel .worturteil-hinweis { color: #8f979e; }
+  html.theme-dunkel .wu-sub { color: #b9bfc6; }
+  html.theme-dunkel .wu-block { border-top-color: #6a727a; }
+  html.theme-dunkel .wu-none { color: #8f979e; }
+  html.theme-dunkel .arbeit-box { background: #383e44; border-color: #e6e8ea; }
+  html.theme-dunkel .arbeit-tab { color: #b9bfc6; }
+  html.theme-dunkel .sidebar { background: #383e44; border-left-color: #e6e8ea; }
+  html.theme-dunkel .sidebar-kopf { border-bottom-color: #e6e8ea; }
+  html.theme-dunkel .sidebar-eintrag { border-color: #e6e8ea; background: #383e44; }
+  html.theme-dunkel .sidebar-eintrag .edatum { color: #8f979e; }
+  html.theme-dunkel .sidebar-leer { color: #8f979e; }
+  html.theme-dunkel .sidebar-kurs { border-bottom-color: #e6e8ea; background: #414850; }
+  html.theme-dunkel .sidebar-kurs-link { color: #e6e8ea; border-color: #e6e8ea; background: #383e44; }
+  html.theme-dunkel .sidebar-kurs-link:hover { background: #e6e8ea; color: #22262a; }
+  html.theme-dunkel .sidebar-tools { border-bottom-color: #6a727a; }
+  html.theme-dunkel .sidebar-tools input[type="text"], html.theme-dunkel .sidebar-tools select { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .sidebar-links { background: #383e44; border-right-color: #e6e8ea; }
+  html.theme-dunkel .nts-fach-kopf { color: #e6e8ea; }
+  html.theme-dunkel .nts-tab th, html.theme-dunkel .nts-tab td { border-color: #e6e8ea; color: #e6e8ea; }
+  html.theme-dunkel .nts-tab th { background: #414850; }
+  /* Farbkennzeichnung der Leistungsspalten: dunkel-angepasste Töne wie in der Notenverwaltung */
+  html.theme-dunkel .nts-tab td[style*="#dbe5f4"] { background-color: #4a6b99 !important; }
+  html.theme-dunkel .nts-tab th[style*="#dbe5f4"] { background-color: #293c54 !important; }
+  html.theme-dunkel .nts-tab td[style*="#d9ead7"] { background-color: #3f7346 !important; }
+  html.theme-dunkel .nts-tab th[style*="#d9ead7"] { background-color: #223c28 !important; }
+  html.theme-dunkel .nts-tab td[style*="#fdf1c9"] { background-color: #7f6a2c !important; }
+  html.theme-dunkel .nts-tab th[style*="#fdf1c9"] { background-color: #463817 !important; }
+  html.theme-dunkel .nts-tab td[style*="#f7dbe4"] { background-color: #94486a !important; }
+  html.theme-dunkel .nts-tab th[style*="#f7dbe4"] { background-color: #54263c !important; }
+  html.theme-dunkel .nts-tab td[style*="#e6ddf0"] { background-color: #6b4f9d !important; }
+  html.theme-dunkel .nts-tab th[style*="#e6ddf0"] { background-color: #3a2b58 !important; }
+  html.theme-dunkel .nts-tab td[style*="#fae4d2"] { background-color: #93542a !important; }
+  html.theme-dunkel .nts-tab th[style*="#fae4d2"] { background-color: #4e2e15 !important; }
+  html.theme-dunkel .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(255,255,255,0.12), rgba(255,255,255,0.12)); }
+  html.theme-dunkel .sidebar-eintrag .echeck { color: #b9bfc6; }
+  html.theme-dunkel .everlauf { border-top-color: #6a727a; }
+  html.theme-dunkel .everlauf-eintrag { color: #b9bfc6; }
+  html.theme-dunkel .modal { background: #383e44; border-color: #e6e8ea; color: #e6e8ea; }
+  html.theme-dunkel #notiz-overlay input[type="date"], html.theme-dunkel #notiz-overlay input[type="text"], html.theme-dunkel #notiz-overlay textarea, html.theme-dunkel #notiz-overlay select { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .modal h3 { border-bottom-color: #e6e8ea; }
+  html.theme-dunkel .stat-hinweis, html.theme-dunkel .stat-leer { color: #b9bfc6; }
+  html.theme-dunkel .stat-table th, html.theme-dunkel .stat-table td { border-color: #e6e8ea; }
+  html.theme-dunkel .stat-table th { background: #22262a; color: #e6e8ea; }
+  html.theme-dunkel .theme-menue { background: #383e44; border-color: #e6e8ea; }
+  html.theme-dunkel .theme-menue-kopf { color: #b9bfc6; }
+  html.theme-dunkel .theme-eintrag { background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .theme-eintrag:hover { background: #414850; }
+  html.theme-dunkel .theme-eintrag.aktiv { border-color: #e6e8ea; }
+  html.theme-dunkel .theme-swatch { border-color: #e6e8ea; }
+  /* Das Erwartungsbild bleibt ein Dokument: weißes Blatt, schwarze Schrift,
+     unabhängig von der gewählten Farbwelt (Bildschirm und Druck) */
+  html.theme-sepia .eb-paper, html.theme-dunkel .eb-paper { background: #fff; color: #1a1a1a; border-color: #111; }
+  html.theme-sepia .eb-paper input, html.theme-sepia .eb-paper select, html.theme-sepia .eb-paper textarea,
+  html.theme-dunkel .eb-paper input, html.theme-dunkel .eb-paper select, html.theme-dunkel .eb-paper textarea { border-color: #111; background: #fff; color: #1a1a1a; }
+  /* Anzeigefehler beheben: Titel- und Metazeile des Dokuments bleiben wie ein
+     Dokument (transparenter Hintergrund), auch in Sepia und Dunkel; nur die
+     Bewertungsfelder behalten ihren weißen Grund */
+  html.theme-sepia .eb-paper .kl-titel-input, html.theme-dunkel .eb-paper .kl-titel-input { border: none; background: transparent; color: #1a1a1a; }
+  html.theme-sepia .eb-paper .kl-meta input, html.theme-sepia .eb-paper .kl-meta select,
+  html.theme-dunkel .eb-paper .kl-meta input, html.theme-dunkel .eb-paper .kl-meta select { border: none; background: transparent; color: #1a1a1a; }
+  .print-only { display: none; }
+  .print-content { width: 190mm; transform-origin: top left; }
+  /* ---------- Tablet und Mobil: Fokus auf das Erwartungsbild ---------- */
+  /* Die Seitenspalten (Arbeit, Worturteil, Gradmesser) wandern unter das    */
+  /* Dokument; der Gradmesser bleibt zugeklappt, bis er aufgerufen wird.     */
+  /* Werkzeugleiste, Seitenleisten und Meldungen passen sich an schmale       */
+  /* Bildschirme an (Hochkant: Knöpfe gleichmäßig über die Breite verteilt)   */
+  @media (max-width: 1100px) {
+    .screen-main { zoom: 1; flex-direction: column; align-items: center; padding: 12px 8px 48px; }
+    #main { width: 100%; max-width: 210mm; }
+    .eb-paper { width: 100%; max-width: 210mm; }
+    .worturteil-box, .gradmesser-box, .arbeit-box { position: static; width: 100%; max-width: 210mm; min-width: 0; }
+  }
+  @media (max-width: 760px) {
+    .screen-header { padding: 8px 10px; gap: 8px; }
+    .screen-header .titel { font-size: 14px; min-width: 0; }
+    .toolbar { padding: 6px 8px; gap: 6px; }
+    .toolbar > .btn { flex: 1 1 calc(50% - 6px); font-size: 13px; padding: 8px 10px; }
+    .toolbar .btn { font-size: 13px; padding: 8px 10px; }
+    .menubtn { margin-left: 0; }
+    .toolbar-rechts { margin-left: 0; width: 100%; }
+    .toolbar-rechts .btn { flex: 1 1 100%; }
+    .dropdown { min-width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+    .eb-paper { padding: 10mm 6mm 8mm; }
+    .worturteil-box, .gradmesser-box, .arbeit-box { max-width: none; }
+    .sidebar, .sidebar-links { width: 100vw; max-width: none; }
+    .modal-overlay { padding: 12px 8px; }
+    .modal { max-height: 92vh; }
+    .status { right: 8px; bottom: 8px; max-width: calc(100vw - 16px); font-size: 11px; padding: 6px 8px; }
+    .hinweis { font-size: 11px; padding: 0 8px 6px; }
+  }
+  @media print {
+    @page { size: A4; margin: 0; }
+    html, body { background: #fff !important; }
+    html.theme-sepia body, html.theme-dunkel body { background: #fff !important; color: #1a1a1a !important; }
+    html.theme-sepia *, html.theme-dunkel * { color: #1a1a1a !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .screen { display: none !important; }
+    .sidebar { display: none !important; }
+    /* Geöffnete Seitenleisten (Notenübersicht) und Overlays (Auswertung) werden
+       beim Druck und PDF-Export vollständig ausgeblendet; sie liegen sonst als
+       feste Elemente über dem Exportdokument */
+    .sidebar-links { display: none !important; }
+    .modal-overlay { display: none !important; }
+    .app { min-height: 0; }
+    html, body { height: auto; }
+    .print-only { display: block !important; filter: grayscale(100%); }
+    .screen-main { zoom: 1; }
+    .eb-paper { box-shadow: none; border: none; width: auto; max-width: none; padding: 0; }
+    .kl-kopf { margin-bottom: 2.5mm; }
+    .kl-titelbox { font-size: 10.5pt; padding: 1.5mm; }
+    .kl-meta td { font-size: 8.5pt; padding: 1.2mm 1.8mm; }
+    .kl-korrdatum { font-size: 7pt; margin-top: 0.5mm; }
+    .eb-block { margin-bottom: 2mm; page-break-inside: avoid; }
+    .eb-blockheader { font-size: 8.5pt; padding: 1mm 2mm; border: 0.6pt solid #8c8c8c !important; }
+    /* Tabellenlinien einfach und lueckenlos (auch unter den Teilaufgaben):
+       die Tabelle zeichnet den linken Rand, jede Zelle rechten + unteren Rand */
+    .eb-table { font-size: 7.5pt; border-collapse: separate; border-spacing: 0; border-left: 0.6pt solid #8c8c8c; }
+    .eb-table td, .eb-table th { padding: 0.9mm 1.2mm; border: none; border-right: 0.6pt solid #8c8c8c; border-bottom: 0.6pt solid #8c8c8c; }
+    /* Der Kopf (kl-meta) bleibt bei border-collapse: collapse, damit dessen Linien nicht doppelt gezeichnet werden */
+    .print-page { width: 210mm; height: 297mm; box-sizing: border-box; padding: 10mm; overflow: hidden; page-break-inside: avoid; }
+    .print-content { width: 190mm; transform-origin: top left; }
+    .print-page + .print-page { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="screen">
+    <div class="screen-header">
+      <svg width="26" height="26" role="img" aria-label="Skriptorium: Initiale S" style="flex:none" viewBox="0 0 1024 1024" fill="currentColor"><path d="M452.8128 212.48a410.112 410.112 0 0 1 133.5296-2.6624c41.984 6.144 84.992 19.0464 118.272 41.2672a61.44 61.44 0 0 1-68.1984 102.2976c-12.8-8.6016-36.2496-17.408-67.584-21.9136a287.5392 287.5392 0 0 0-92.672 1.536c-29.9008 5.8368-50.176 16.0768-61.2352 26.624-8.3968 7.9872-13.7216 17.92-11.264 36.864 1.536 10.6496 6.144 19.0464 26.9312 28.9792 24.576 11.4688 57.9584 18.2272 102.4 27.136 39.5264 7.9872 90.3168 18.2272 131.2768 40.2432 45.6704 24.576 83.968 66.2528 88.064 133.12 3.8912 62.2592-21.8112 111.3088-64.512 143.4624-39.3216 29.696-89.4976 42.5984-135.5776 47.0016a479.232 479.232 0 0 1-140.288-8.3968c-42.1888-8.8064-85.504-24.064-116.224-47.104a61.44 61.44 0 0 1 73.728-98.304c10.24 7.68 33.5872 18.0224 67.7888 25.1904 32.768 6.8608 69.8368 9.5232 103.3216 6.3488 34.4064-3.2768 59.1872-12.288 73.216-22.8352 10.752-8.192 17.2032-17.92 15.9744-37.5808-1.024-15.0528-6.2464-23.3472-23.552-32.6656-22.1184-11.776-54.0672-19.1488-97.6896-27.9552-38.8096-7.8848-89.2928-17.3056-130.2528-36.5568-44.6464-21.0944-87.6544-58.368-96.256-123.904-7.7824-57.7536 11.264-106.8032 47.9232-141.9264 34.0992-32.768 79.872-49.9712 122.88-58.368z" /></svg>
+      <span class="titel" id="eb-titel">Leistungsbewertung</span>
+      <span class="theme-bereich" id="benutzer-bereich">
+      <span class="sitzung-timer" id="sitzung-timer" title="Automatische Abmeldung nach 15 Minuten Inaktivität; jede Aktivität unterbricht den Countdown" style="display:none"></span>
+      <button class="btn klein-btn" id="benutzer-knopf" onclick="benutzerMenueToggle(event)" style="display:none" title="Benutzermenü: Kennwort ändern, Benutzernamen ändern, Bewertungsraster, abmelden"><span class="klein" id="benutzer-name"></span> ▾</button>
+      <div class="theme-menue" id="benutzer-menue">
+      <div class="theme-menue-kopf">Benutzerkonto</div>
+      <button class="theme-eintrag" onclick="benutzerMenue(false); kennwortAendern()">Kennwort ändern</button>
+      <button class="theme-eintrag" onclick="benutzerMenue(false); benutzernameAendern()">Benutzernamen ändern</button>
+      <button class="theme-eintrag" onclick="benutzerMenue(false); bewertungDialogOeffnen()">Bewertungsraster …</button>
+      <button class="theme-eintrag" onclick="benutzerMenue(false); abmelden()">Abmelden</button>
+      </div>
+      </span>
+      <div class="theme-bereich" id="theme-bereich">
+      <button class="btn klein-btn theme-btn" onclick="themeMenueToggle(event)" title="Farbwelt wählen: Weiß (Standard), Sepia oder Dunkel (Anthrazit); gilt für den gesamten Nutzer, das Erwartungsbild selbst bleibt unverändert">Aa</button>
+      <div class="theme-menue" id="theme-menue">
+      <div class="theme-menue-kopf">Farbwelt</div>
+      <button class="theme-eintrag" data-theme="supernote" onclick="themeWaehlen('supernote')"><span class="theme-swatch" style="background:#fff"></span>Weiß</button>
+      <button class="theme-eintrag" data-theme="sepia" onclick="themeWaehlen('sepia')"><span class="theme-swatch" style="background:#efe3c8"></span>Sepia</button>
+      <button class="theme-eintrag" data-theme="dunkel" onclick="themeWaehlen('dunkel')"><span class="theme-swatch" style="background:#2b2f33"></span>Dunkel (Anthrazit)</button>
+      </div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <a class="btn" id="zurueck-btn" href="/" style="display:none" title="Zum Dashboard (Klassenverwaltung, Notenverwaltung, Erwartungsbilder); der Knopf führt immer dorthin, unabhängig von den gewählten Klassen und Erwartungsbildern"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 1024 1024" fill="currentColor"><path d="M560.341333 98.432a181.333333 181.333333 0 0 0-96.682666 0c-16.384 4.522667-33.109333 12.970667-55.893334 28.586667-23.125333 15.872-50.602667 37.802667-89.002666 68.565333l-85.333334 68.266667c-48.426667 38.741333-67.797333 54.570667-81.578666 73.6a181.333333 181.333333 0 0 0-27.989334 58.24c-6.272 22.698667-6.528 47.658667-6.528 109.696V725.333333A181.333333 181.333333 0 0 0 298.666667 906.666667c29.44 0 53.333333-23.893333 53.333333-53.333334v-170.666666a160 160 0 0 1 320 0v170.666666c0 29.44 23.893333 53.333333 53.333333 53.333334A181.333333 181.333333 0 0 0 906.666667 725.333333v-219.946666c0-62.037333-0.256-87.04-6.528-109.653334a181.333333 181.333333 0 0 0-27.989334-58.282666c-13.781333-19.029333-33.152-34.858667-81.578666-73.6l-85.333334-68.266667c-38.4-30.72-65.877333-52.693333-89.002666-68.565333-22.784-15.616-39.509333-24.064-55.893334-28.586667zM446.592 36.736a245.333333 245.333333 0 0 1 130.816 0c25.856 7.168 49.237333 19.797333 75.050667 37.546667 25.258667 17.322667 54.570667 40.746667 91.776 70.528l0.981333 0.768 85.333333 68.266666 3.84 3.072c43.392 34.688 70.058667 56.064 89.6 82.944 17.237333 23.808 30.037333 50.517333 37.888 78.848 8.789333 32 8.789333 66.218667 8.789334 121.770667V725.333333A245.333333 245.333333 0 0 1 725.333333 970.666667 117.333333 117.333333 0 0 1 608 853.333333v-170.666666a96 96 0 0 0-192 0v170.666666A117.333333 117.333333 0 0 1 298.666667 970.666667 245.333333 245.333333 0 0 1 53.333333 725.333333v-219.946666-4.906667c0-55.552 0-89.728 8.789334-121.770667a245.333333 245.333333 0 0 1 37.888-78.848c19.498667-26.88 46.208-48.213333 89.6-82.944l3.84-3.072 85.333333-68.266666 0.981333-0.768c37.205333-29.781333 66.517333-53.205333 91.776-70.570667 25.813333-17.706667 49.194667-30.336 75.050667-37.504z" /></svg> Dashboard</a>
+      <div class="menu-group" id="menu-auswahl" style="display:none">
+        <button class="btn" onclick="toggleMenu('menu-auswahl', event)" title="Klasse und Erwartungsbild wählen">Erwartungsbild</button>
+        <div class="dropdown">
+          <div class="dropdown-kopf">Klasse</div>
+          <select id="klasse-wahl" onchange="klasseGewaehlt()"></select>
+          <div class="dropdown-kopf">Erwartungsbild</div>
+          <select id="eb-wahl" onchange="ebGewaehlt()"></select>
+        </div>
+      </div>
+      <div class="menu-group" id="menu-export">
+        <button class="btn" onclick="toggleMenu('menu-export', event)">Export</button>
+        <div class="dropdown">
+          <button class="btn" onclick="exportSingle(); closeMenus()">Dieses Erwartungsbild exportieren (PDF)</button>
+          <button class="btn" onclick="exportAll(); closeMenus()">Alle Erwartungsbilder exportieren (PDF)</button>
+          <button class="btn" onclick="exportMarkierte(); closeMenus()">Markierte Erwartungsbilder exportieren (PDF)</button>
+        </div>
+      </div>
+      <div class="menu-group" id="menu-auswertung">
+        <button class="btn" onclick="toggleMenu('menu-auswertung', event)">Auswertung</button>
+        <div class="dropdown">
+          <button class="btn" onclick="openAuswertung(); closeMenus()">Klassenübersicht und Kriterienanalyse</button>
+          <button class="btn" onclick="exportAuswertungCsv(); closeMenus()">Auswertung exportieren (CSV)</button>
+        </div>
+      </div>
+      <button class="btn" id="notenuebersicht-btn" onclick="toggleNotenSidebar(true)" title="Notenübersicht der gewählten Klasse von links einblenden" style="display:none">Notenübersicht</button>
+      <button class="btn" id="arbeit-btn" onclick="toggleArbeit()" title="Arbeit (PDF der Aufgabenstellung) ein- und ausblenden" style="display:none">Arbeit</button>
+      <span class="toolbar-rechts">
+        <span class="modewahl" style="display:flex;gap:6px;align-items:center;font-size:13px;">
+          Datum (Arbeit):
+          <input type="date" id="schreibdatum" class="korrdatum-input" onchange="setSchreibDatum(this.value)" title="Datum der Arbeit (Schreibdatum); erscheint als einziges Datum im Kopf des Dokuments und im PDF-Export" />
+          Korrekturdatum:
+          <input type="date" id="korrdatum" class="korrdatum-input" onchange="setKorrDatum(this.value)" title="Datum der Korrektur; erscheint im Kopf der gespeicherten Korrektur, nicht im Ausdruck des Erwartungsbilds" />
+        </span>
+      <button class="btn" id="notiz-btn" onclick="notizDialogOeffnen()" title="Epochalnotiz für die geladene Schülerin oder den geladenen Schüler anlegen; erscheint auch in der Epochalnoten-Übersicht der Verwaltung" style="display:none">Notiz</button>
+      <button class="btn" onclick="toggleSidebar(true)" title="Gespeicherte Korrekturen öffnen">Gespeicherte Korrekturen ☰</button>
+      </span>
+    </div>
+    <div class="hinweis" id="hinweis"></div>
+    <div class="screen-main"><div class="arbeit-box" id="arbeit-box"><div class="wu-head-row"><h3>Arbeit</h3></div><div class="arbeit-inhalt" id="arbeit-inhalt"><div class="arbeit-rahmen" id="arbeit-rahmen"><object id="arbeit-frame" type="application/pdf" data="" aria-label="Arbeit (PDF der Aufgabenstellung)"></object></div><a id="arbeit-tab" class="arbeit-tab" href="" target="_blank">PDF der Arbeit in neuem Tab öffnen</a></div></div><div id="main"></div><div class="worturteil-box" id="worturteil"></div><div class="gradmesser-box" id="gradmesser"></div></div>
+  </div>
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-kopf">
+      <span>Gespeicherte Korrekturen</span>
+      <button class="btn" onclick="toggleSidebar(false)">✕</button>
+    </div>
+    <div class="sidebar-tools">
+      <input type="text" id="suche" placeholder="Suchen (Name)…" oninput="renderSidebar()" />
+      <select id="sortierung" onchange="renderSidebar()">
+        <option value="neu">Sortierung: Neueste zuerst</option>
+        <option value="name">Sortierung: Name (A–Z)</option>
+        <option value="punkte">Sortierung: Punktzahl (absteigend)</option>
+        <option value="ergebnis">Sortierung: Ergebnis (beste zuerst)</option>
+      </select>
+    </div>
+    <div class="sidebar-liste" id="sidebar-liste"></div>
+  </div>
+
+  <div class="sidebar-links" id="noten-sidebar">
+    <div class="sidebar-kopf">
+      <span>Notenübersicht</span>
+      <button class="btn" onclick="toggleNotenSidebar(false)">✕</button>
+    </div>
+    <div class="sidebar-liste" id="noten-sidebar-liste"></div>
+  </div>
+
+  <div class="modal-overlay" id="auswertung-overlay" onclick="if (event.target === this) closeAuswertung()">
+    <div class="modal">
+      <button class="btn modal-close" onclick="closeAuswertung()" title="Schließen">X</button>
+      <h2>Auswertung</h2>
+      <div class="row" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px">
+        <span class="stat-hinweis" style="margin:0">Darstellung:</span>
+        <select id="auswertung-darstellung" onchange="renderAuswertung()" title="Ergebnisse als Tabelle oder als Diagramm anzeigen">
+          <option value="tabelle">Tabelle</option>
+          <option value="diagramm">Diagramm</option>
+        </select>
+      </div>
+      <div id="auswertung-inhalt"></div>
+      <div class="row" style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn" onclick="exportAuswertungCsv()">Als CSV exportieren</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Epochalnotiz: Beobachtung zur geladenen Schülerin oder zum geladenen Schüler,
+       direkt im Viewer anlegbar; landet in der Epochalnoten-Übersicht der Verwaltung -->
+  <div class="modal-overlay" id="notiz-overlay" onclick="if (event.target === this) notizDialogSchliessen()">
+    <div class="modal" style="max-width:640px">
+      <button class="btn modal-close" onclick="notizDialogSchliessen()" title="Abbrechen">X</button>
+      <h2 id="notiz-titel">Epochalnotiz</h2>
+      <div class="ov-form">
+        <label for="notiz-datum">Datum</label><input type="date" id="notiz-datum" title="Datum der Beobachtung" />
+        <label for="notiz-fach">Fach</label><select id="notiz-fach" class="ov-voll" title="Fach, dem diese Epochalnotiz zugeordnet wird (erforderlich; erscheint in der Epochalnoten-Übersicht der Verwaltung und ist Grundlage des Verlaufsdiagramms)"></select>
+        <label for="notiz-tag">Tag</label><input type="text" id="notiz-tag" maxlength="120" placeholder="mehrere Tags mit Komma trennen, z. B. Mündlich, 🔴" title="Ein oder mehrere Tags, durch Komma getrennt; erscheinen in der Epochalnoten-Übersicht der Verwaltung" />
+        <label class="ov-check" title="Das Worturteil der laufenden Korrektur in das Notizfeld übernehmen"><input type="checkbox" id="notiz-worturteil" onchange="notizWorturteilUebernehmen(this.checked)" /> Worturteil der laufenden Korrektur als Notiz übernehmen</label>
+        <label class="ov-check" title="Automatisch eine PDF des ausgefüllten Erwartungsbilds (aktueller Korrekturstand) als Anhang der Notiz hinterlegen"><input type="checkbox" id="notiz-pdf" checked /> Ausgefülltes Erwartungsbild als PDF anhängen</label>
+      </div>
+      <textarea id="notiz-text" rows="4" placeholder="Eigene Notiz zu dieser Beobachtung …" title="Eigene Notiz; erscheint in der Epochalnoten-Übersicht der Verwaltung" style="width:100%; box-sizing:border-box; resize:vertical;"></textarea>
+      <div class="ov-knoepfe">
+        <button class="btn" onclick="notizSpeichern()" title="Epochalnotiz speichern; erscheint in der Epochalnoten-Übersicht der Verwaltung">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bewertungsraster (Notenschlüssel) je Schule: Standard anzeigen,
+       Vorlage als JSON exportieren, eigenes Raster importieren, zurücksetzen -->
+  <div class="modal-overlay" id="bewertung-overlay" onclick="if (event.target === this) bewertungDialogSchliessen()">
+    <div class="modal" style="max-width:640px">
+      <button class="btn modal-close" onclick="bewertungDialogSchliessen()" title="Schließen">X</button>
+      <h2>Bewertungsraster</h2>
+      <p class="klein" style="margin:4px 0 10px">Notenschlüssel der Bildungsstufen. Das Standard-Raster ist fest implementiert; über die Vorlage lässt sich ein eigenes Raster der Schule als JSON-Datei anpassen und importieren. Ein importiertes Raster gilt global (Verwaltung und Korrektur) und überlagert die Standard-Schlüssel.</p>
+      <div id="bewertung-inhalt"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="btn" onclick="bewertungVorlageExport()" title="Standard-Raster als JSON-Vorlage herunterladen (Orientierung für ein eigenes Raster der Schule)">Vorlage exportieren (JSON)</button>
+        <label class="btn" style="cursor:pointer" title="Eigenes Bewertungsraster (JSON) einlesen und übernehmen">Importieren (JSON)<input type="file" id="bewertung-datei" accept=".json,application/json" style="display:none" onchange="bewertungImport(event)" /></label>
+        <button class="btn" onclick="bewertungZuruecksetzen()" title="Eigenes Raster löschen und zum Standard-Raster zurückkehren">Auf Standard zurücksetzen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="print-only" id="print-only"></div>
+</div>
+
+<script>
+// Bewertungsschlüssel als prozentuale Untergrenzen (Sek II: NP 15..0, Sek I: Note 1..6)
+// Bewertungsschlüssel: Standard-Raster; lässt sich über die Optionen
+// (Bewertungsraster, je Schule) durch ein importiertes Raster überlagern
+let SCHLUESSEL_SEK2 = [[15,95],[14,90],[13,85],[12,80],[11,75],[10,70],[9,65],[8,60],[7,55],[6,50],[5,45],[4,40],[3,33],[2,28],[1,20]];
+let SCHLUESSEL_SEK1 = [[1,95],[2,80],[3,60],[4,45],[5,26]];
+
+// Bei abgelaufener oder fehlender Anmeldung zur Anmeldeseite umleiten
+(function () {
+  const orig = window.fetch;
+  window.fetch = async function () {
+    const r = await orig.apply(this, arguments);
+    if (r && r.status === 401) { window.location.href = "/login.html"; throw new Error("Nicht angemeldet."); }
+    return r;
+  };
+})();
+
+function ergebnisAusProzent(pct, schluessel, fallback) {
+  for (const [wert, ab] of schluessel) if (pct >= ab) return wert;
+  return fallback;
+}
+
+// Sek I: Note mit Tendenz (+/ohne/−) aus dem Bewertungsschlüssel.
+// Jede Notenstufe wird gedrittelt: oberes Drittel „+“, mittleres ohne Zusatz,
+// unteres „−“ (Beispiel bei 20 Punkten: 19 Punkte = 1−, 18,5 Punkte = 2+).
+function noteMitTendenz(pct) {
+  const grenzen = SCHLUESSEL_SEK1;
+  for (let i = 0; i < grenzen.length; i++) {
+    const note = grenzen[i][0], von = grenzen[i][1];
+    const bis = i === 0 ? 100 : grenzen[i - 1][1];
+    if (pct >= von) {
+      // Unterste Stufe (ab 0 Prozent) ohne Tendenz: „6+“ gibt es nicht
+      if (von <= 0) return String(note);
+      const drittel = (bis - pct) / (bis - von); // 0 = obere Kante, 1 = untere Kante
+      return note + (drittel < 1 / 3 ? "+" : drittel < 2 / 3 ? "" : "-");
+    }
+  }
+  return "6";
+}
+
+// Gradmesser zur Leistungsbewertung:
+// Orientierungsvokabular je Notenstufe, angezeigt in der Gradmesser-Box
+const GRADMESSER = {
+  sehrGut:      { label: "Sehr gut",     adv: "besonders, sehr", wörter: ["vertieft", "umfassend", "(besonders) tiefgründig", "souverän", "überzeugend", "vollständig", "sehr stringent / logisch", "außergewöhnlich", "ausgezeichnet", "in besonderem Maße", "multiperspektivisch"], hinweis: "Zudem: Originalität, Kreativität, Tiefenschärfe, Authentizität." },
+  gut:          { label: "Gut",          adv: "",                wörter: ["fundiert", "umfangreich", "komplexe Gedankengänge / in seiner Komplexität erfasst", "relevant", "selbstständig", "hoch / hohes", "differenziert", "klar", "sicher", "reflektiert", "zentral", "präzise", "prägnant", "profound", "mehrperspektivisch", "folgerichtig", "schlüssig / stimmig", "stringent / logisch", "strukturiert", "genau / exakt", "richtig / korrekt", "begründet", "zielführend / zielleitend", "systematisch", "detailliert", "abgewogen", "aspektreich / nuancenreich"], hinweis: "Achtung: gefordert sind eine Vielzahl selbstständiger Bezüge und eigenständiger Ansätze." },
+  befriedigend: { label: "Befriedigend", adv: "im Allgemeinen, im Wesentlichen", wörter: ["(sach-)angemessen / sachgemäß", "(zu-)treffend", "solide", "im Wesentlichen", "im Allgemeinen", "verständlich", "einleuchtend / nachvollziehbar", "(pragmatisch) knapp", "weitgehend selbstständig", "elementar"] },
+  ausreichend:  { label: "Ausreichend",  adv: "",                wörter: ["eingeschränkt", "lückenhaft", "oberflächlich", "nur partiell", "gering", "wenig ergiebig", "vordergründig", "wenig begründet", "im Ganzen", "in Grundzügen", "mit Problemen", "insgesamt", "ansatzweise / in Ansätzen", "im Kern", "im Grundsatz", "hinreichend", "noch kenntlich / erkennbar", "in einzelnen Aspekten", "nur einfache Zusammenhänge erkennen", "lediglich additive Reihung"] },
+  mangelhaft:   { label: "Mangelhaft",   adv: "ohne, sehr",      wörter: ["stark eingeschränkt", "schwerwiegende Mängel / (Wissens-)Lücken", "erhebliche Mängel", "sehr eingeschränkt", "fehlend / mangelnd", "sehr gering", "kaum", "kein (z. B. Problembewusstsein)", "fragwürdig", "nicht substantiell"] },
+  ungenuegend:  { label: "Ungenügend",   adv: "",                wörter: ["indiskutabel", "substanzlos", "sehr fragwürdig", "gravierende Schwierigkeiten mit …", "zusammenhangslos"] }
+};
+// Bewertungssätze nach Notenstufen: Grundlage für die Generierung des Worturteils
+const BEWERTUNGSSAETZE = {
+  sehrGut: [
+    "Die Schülerin oder der Schüler verfügt über ein vertieftes und umfassendes Fachwissen, das souverän angewendet wird.",
+    "Die Argumentation ist vollständig, stringent und in besonderem Maße logisch strukturiert.",
+    "Die Ergebnisse werden überzeugend begründet und in ihren Zusammenhängen vollständig erfasst.",
+    "Die Arbeit zeichnet sich durch Originalität, Kreativität und Tiefenschärfe aus.",
+    "Der Gegenstand wird besonders tiefgründig erfasst und multiperspektivisch beleuchtet.",
+    "Die Darstellung ist außergewöhnlich präzise und spiegelt ein ausgezeichnetes Sprachvermögen wider.",
+    "Die Aufgabe wird in besonderem Maße eigenständig und mit erkennbarer Authentizität gelöst.",
+    "Fachliche Zusammenhänge werden souverän hergestellt und überzeugend verknüpft."
+  ],
+  gut: [
+    "Die Schülerin oder der Schüler verfügt über ein fundiertes und umfangreiches Fachwissen.",
+    "Komplexe Gedankengänge werden in ihrer Komplexität erfasst und differenziert entfaltet.",
+    "Die Argumentation ist folgerichtig, schlüssig und in sich stimmig.",
+    "Die Arbeit ist klar strukturiert, systematisch aufgebaut und zielführend gegliedert.",
+    "Zentrale Sachverhalte werden präzise und prägnant herausgearbeitet.",
+    "Die Ergebnisse sind richtig und nachvollziehbar begründet.",
+    "Die Leistung ist selbstständig erbracht und bezeugt eine hohe methodische Sicherheit.",
+    "Die Darstellung ist aspektreich und berücksichtigt die Thematik mehrperspektivisch.",
+    "Relevante Aspekte werden erkannt und reflektiert in die Bearbeitung einbezogen."
+  ],
+  befriedigend: [
+    "Die Schülerin oder der Schüler verfügt über ein solides und sachangemessenes Grundwissen.",
+    "Die Darstellung ist im Wesentlichen verständlich und sachgemäß.",
+    "Die Zusammenhänge werden im Allgemeinen zutreffend erfasst.",
+    "Die Arbeit ist einleuchtend, jedoch pragmatisch knapp gehalten.",
+    "Die Aufgabe wird weitgehend selbstständig gelöst, bleibt in Teilen jedoch elementar.",
+    "Zentrale Aussagen sind nachvollziehbar und im Wesentlichen richtig dargestellt.",
+    "Die Bearbeitung entspricht im Allgemeinen den Anforderungen, ohne über diese hinauszugehen."
+  ],
+  ausreichend: [
+    "Die Schülerin oder der Schüler verfügt über ein lückenhaftes Fachwissen und erkennt lediglich einfache Zusammenhänge.",
+    "Die Darstellung bleibt oberflächlich und stellt Zusammenhänge nur in Grundzügen her.",
+    "Die Argumentation ist nur ansatzweise erkennbar und bleibt im Ganzen wenig begründet.",
+    "Die Aufgabe wird mit Problemen und nur in einzelnen Aspekten zutreffend bearbeitet.",
+    "Im Kern ist die Leistung hinreichend, insgesamt bleibt die Bearbeitung jedoch additiv.",
+    "Die Ausführungen sind im Grundsatz noch erkennbar, bleiben jedoch vordergründig und wenig ergiebig.",
+    "Die selbstständige Leistung ist gering; zentrale Anforderungen werden nur partiell erfüllt."
+  ],
+  mangelhaft: [
+    "Die Schülerin oder der Schüler weist schwerwiegende Wissenslücken auf.",
+    "Die Bearbeitung zeigt erhebliche Mängel und ist in ihrer Aussagekraft stark eingeschränkt.",
+    "Die Argumentation ist fragwürdig und nicht substantiell.",
+    "Ein Problembewusstsein ist nicht erkennbar.",
+    "Fachliche Anforderungen werden nur in sehr eingeschränktem Maße erfüllt.",
+    "Die Zusammenhänge werden kaum hergestellt; der Beitrag zum Aufgabenzusammenhang bleibt sehr gering."
+  ],
+  ungenuegend: [
+    "Die Arbeit ist substanzlos und zusammenhangslos.",
+    "Die Leistung ist indiskutabel und lässt eine Auseinandersetzung mit der Aufgabenstellung nicht erkennen.",
+    "Es zeigen sich gravierende Schwierigkeiten im Umgang mit der Aufgabenstellung.",
+    "Die Darstellung ist sehr fragwürdig und ohne erkennbaren fachlichen Bezug.",
+    "Die Anforderungen werden in keinem Bereich hinreichend erfüllt."
+  ]
+};
+// Band anhand des Ergebnisses (NP bzw. Note) bestimmen
+function bandKey(mode, erg) {
+  if (mode === "sek2") {
+    return erg >= 13 ? "sehrGut" : erg >= 10 ? "gut" : erg >= 7 ? "befriedigend" : erg >= 4 ? "ausreichend" : erg >= 1 ? "mangelhaft" : "ungenuegend";
+  }
+  return erg === 1 ? "sehrGut" : erg === 2 ? "gut" : erg === 3 ? "befriedigend" : erg === 4 ? "ausreichend" : erg === 5 ? "mangelhaft" : "ungenuegend";
+}
+// Band anhand eines Prozentwerts (für Teilaufgaben)
+function bandKeyPct(pct) {
+  return pct >= 85 ? "sehrGut" : pct >= 70 ? "gut" : pct >= 55 ? "befriedigend" : pct >= 40 ? "ausreichend" : pct >= 20 ? "mangelhaft" : "ungenuegend";
+}
+// Variierendes Worturteil: je Band zwei Bewertungssätze, rotierend nach Prozentwert,
+// sodass bei unterschiedlichen Leistungen unterschiedliche Formulierungen entstehen
+function worturteilSaetze(key, pct) {
+  const saetze = BEWERTUNGSSAETZE[key];
+  const start = Math.abs(Math.round(pct)) % saetze.length;
+  const zweiter = (start + 2 + Math.floor(Math.abs(pct) / 10)) % saetze.length;
+  return [saetze[start], saetze[zweiter]];
+}
+// Gradmesser-Box rechts neben dem Worturteil ein-/ausblenden und füllen
+function toggleGradmesser() {
+  const el = document.getElementById("gradmesser");
+  if (!el) return;
+  if (!el.classList.contains("open")) renderGradmesser();
+  el.classList.toggle("open");
+}
+function renderGradmesser() {
+  const el = document.getElementById("gradmesser");
+  if (!el) return;
+  let h = "<h3>Gradmesser</h3>";
+  Object.keys(GRADMESSER).forEach((k) => {
+    const b = GRADMESSER[k];
+    h += '<div class="gm-band"><div class="gm-label">' + esc(b.label) + '</div>' +
+      '<div class="gm-words">' + esc(b.wörter.join(", ")) + "</div>" +
+      (b.adv ? '<div class="gm-adv">Abstufungen: ' + esc(b.adv) + "</div>" : "") +
+      (b.hinweis ? '<div class="gm-adv">' + esc(b.hinweis) + "</div>" : "") +
+      "</div>";
+  });
+  el.innerHTML = h;
+}
+// Analyse einer Teilaufgabe: Band, Stärken (voll erreichte Kriterien), Schwächen
+function blockAnalyse(block, w) {
+  const sum = sumBlock(block, w);
+  const max = block.rows.reduce((s, r) => s + (istZA(r) ? 0 : (r.err || 0)), 0);
+  const pct = max ? (sum / max) * 100 : 0;
+  const rows = block.rows.filter((r) => r.id).map((r) => ({ text: r.text, err: r.err, got: parseFloat(w[r.id]) || 0 }));
+  // Erfüllungsgrad je Kriterium nach dem Gradmesser-Prinzip: Die Stufe sagt,
+  // wie viel an der Teilbewertung noch gearbeitet werden muss
+  const stufeVon = (r) => {
+    if (r.got >= r.err) return "Vollständig erfüllt";
+    if (r.got <= 0) return "Nicht bearbeitet";
+    const p = (r.got / (r.err || 1)) * 100;
+    if (p >= 75) return "Weitgehend erfüllt";
+    if (p >= 50) return "Überwiegend erfüllt";
+    if (p >= 25) return "Teilweise erfüllt";
+    return "In Ansätzen erfüllt";
+  };
+  // Stärken: vollständig erfüllte Kriterien (Kriteriumstext, ohne Hinweis)
+  const staerken = rows.filter((r) => r.got >= r.err).map((r) => ({ stufe: "Vollständig erfüllt", text: r.text }));
+  // Schwächen: nicht vollständig erfüllte Kriterien nach Erfüllungsgrad,
+  // am dringendsten zuerst; die Hinweise stehen nun an den Teilbewertungen
+  const schwaechen = rows
+    .filter((r) => r.got < r.err)
+    .sort((a, b) => (a.got / (a.err || 1)) - (b.got / (b.err || 1)))
+    .map((r) => ({
+      stufe: stufeVon(r) + " (" + r.got + "/" + r.err + " " + unit() + ")",
+      text: r.text
+    }));
+  return { sum, max, pct, band: bandKeyPct(pct), staerken, schwaechen };
+}
+function kurz(t, n) { t = String(t); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+function renderWorturteil() {
+  const el = document.getElementById("worturteil");
+  if (!el) return;
+  const g = sumAll(werte);
+  const pct = (g / (EB.gesamtMax || 1)) * 100;
+  const erg = mode === "sek2" ? ergebnisAusProzent(pct, SCHLUESSEL_SEK2, 0) : ergebnisAusProzent(pct, SCHLUESSEL_SEK1, 6);
+  const key = bandKey(mode, erg);
+  let h = '<div class="wu-head-row"><h3>Mögliches Worturteil</h3>' +
+    '<button type="button" class="btn gm-toggle" onclick="toggleGradmesser()" title="Gradmesser zur Orientierung ein-/ausblenden">Gradmesser</button></div>' +
+    "<div class='worturteil-label'>" + esc(GRADMESSER[key].label) + " (" + g + "/" + EB.gesamtMax + " " + unit() + ")</div>" +
+    "<div class='worturteil-text'>" + worturteilSaetze(key, pct).map((s) => "<div>" + esc(s) + "</div>").join("") + "</div>";
+  EB.blocks.forEach((block, bi) => {
+    const a = blockAnalyse(block, werte);
+    h += "<div class='wu-block'><div class='wu-head'>" + esc(block.header.replace(/ \(\d+ BE\)/, "")) + ": " + a.sum + "/" + a.max + " " + unit() + " – " + esc(GRADMESSER[a.band].label) + "</div>";
+    h += "<div class='wu-sub'>Stärken:</div>";
+    h += a.staerken.length ? "<ul>" + a.staerken.map((s) => "<li>" + esc(s.stufe) + ": " + esc(kurz(s.text, 80)) + "</li>").join("") + "</ul>" : "<div class='wu-none'>–</div>";
+    h += "<div class='wu-sub'>Schwächen:</div>";
+    h += a.schwaechen.length ? "<ul>" + a.schwaechen.map((s) => "<li>" + esc(s.stufe) + ": " + esc(kurz(s.text, 80)) + "</li>").join("") + "</ul>" : "<div class='wu-none'>–</div>";
+    const komms = block.rows.filter((r) => r.id && kommentare[r.id] && String(kommentare[r.id]).trim()).map((r) => ({ t: r.text, k: kommentare[r.id] }));
+    if (komms.length) {
+      h += "<div class='wu-sub'>Eigene Anmerkungen (nur Anzeige, nicht im Druck):</div><ul class='wu-komm'>" +
+        komms.map((c) => "<li>" + esc(kurz(c.t, 60)) + ": " + esc(c.k) + "</li>").join("") + "</ul>";
+    }
+    h += "</div>";
+  });
+  h += "<div class='worturteil-hinweis'>Nur Anzeige, wird nicht gedruckt.</div>";
+  el.innerHTML = h;
+}
+
+// Inhalt des Erwartungsbilds
+// Hinweis: Bei neuen Erwartungsbildern die Teilaufgaben und Kriteriums-Texte
+// immer wörtlich aus der jeweiligen Vorlagen-PDF übernehmen (Konsistenz) und zu
+// jedem Kriterium (Zeile mit id) einen kurzen operationalen "hint" ergänzen;
+// er erscheint als Hinweis, wenn die Maus über der Teilbewertung ruht, und
+// wird nicht mitgedruckt.
+// Inhalt des Erwartungsbilds; wird über den JSON-Import gesetzt (kein fest
+// eingebettetes EB mehr). EB_GELADEN markiert, ob bereits ein EB aktiv ist.
+let EB = {
+  blocks: [],
+  gesamtMax: 0
+};
+let EB_GELADEN = false;
+let EB_DATEI = "";
+
+const META_DEFAULT = {
+  titel: "",
+  thema: "",
+  teil: "",
+  name: "",
+  datum: ""
+};
+
+// Speicherschlüssel: je geladenem Erwartungsbild eigener Bereich, damit die
+// Korrekturen verschiedener Erwartungsbilder sich nicht vermischen
+let LS_LISTE = "ebKorrekturen_vorlage_v2";
+let LS_ENTWURF = "ebEntwurf_vorlage";
+let LS_KORR_DATUM = "ebKorrDatum_vorlage";
+
+let mode = "sek2";
+let meta = { ...META_DEFAULT };
+let werte = {};
+let marks = {};      // Markierung je Zeile: "x" (−− nicht gute Passage) oder "p" (++ besonders gute Passage)
+let kommentare = {}; // eigene Kommentare je Zeile (nur Anzeige/Worturteil, nie im Druck)
+let worturteil = ""; // eigenes Worturteil zur laufenden Korrektur (erscheint im Ausdruck)
+let liste = [];
+let geladenId = null;
+let korrDatum = ""; // Korrekturdatum aus der Kopfzeile
+let schreibDatum = ""; // Datum, an dem die Arbeit geschrieben wurde (kein Korrekturdatum)
+let exportAuswahl = new Set(); // per Checkbox markierte Korrekturen für den Auswahl-Export
+
+function unit() { return mode === "sek2" ? "BE" : "Punkte"; }
+function npLabel() { return mode === "sek2" ? "Notenpunkte" : "Note"; }
+function sumBlock(block, w) { return block.rows.reduce((s, r) => r.id ? s + (parseFloat(w[r.id]) || 0) : s, 0); }
+function sumAll(w) { return EB.blocks.reduce((s, b) => s + sumBlock(b, w), 0); }
+// Teilaufgaben mit "sub" (z. B. 1a, 1b) bilden Gruppen; nach jeder Gruppe wird
+// eine Zwischensummen-Zeile berechnet ("Zwischensumme 1a" usw.)
+function subGroups(block) {
+  const groups = [];
+  let cur = null;
+  block.rows.forEach((r) => {
+    if (r.aufgabe && r.sub) { cur = { label: r.sub, ids: [] }; groups.push(cur); }
+    else if (cur && r.id) cur.ids.push(r.id);
+  });
+  return groups;
+}
+function subSum(block, label, w) {
+  const g = subGroups(block).find((x) => x.label === label);
+  return g ? g.ids.reduce((s, id) => s + (parseFloat(w[id]) || 0), 0) : 0;
+}
+function subMax(block, label) {
+  const g = subGroups(block).find((x) => x.label === label);
+  return g ? g.ids.reduce((s, id) => { const r = block.rows.find((x) => x.id === id); return s + (r && !istZA(r) ? r.err || 0 : 0); }, 0) : 0;
+}
+// Anzeigezeilen inkl. Zwischensummen-Zeilen an den Gruppengrenzen
+function blockDisplayRows(block) {
+  const out = [];
+  let cur = null;
+  block.rows.forEach((r) => {
+    if (r.aufgabe && r.sub) {
+      if (cur) out.push({ subtotal: cur });
+      cur = r.sub;
+      out.push(r);
+    } else out.push(r);
+  });
+  if (cur) out.push({ subtotal: cur });
+  return out;
+}
+function gesamtErgebnis() {
+  const pct = (sumAll(werte) / (EB.gesamtMax || 1)) * 100;
+  return mode === "sek2" ? ergebnisAusProzent(pct, SCHLUESSEL_SEK2, 0) : noteMitTendenz(pct);
+}
+function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function neueId() { return (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(36).slice(2)); }
+function setKorrDatum(v) {
+  korrDatum = v;
+  try { localStorage.setItem(LS_KORR_DATUM, v); } catch (e) {}
+  autoSpeichernVerzoegert();
+}
+// Schreibdatum (Datum der Arbeit, nicht das Korrekturdatum): im Server-Modus
+// wird es im Erwartungsbild selbst gespeichert, sonst im lokalen Speicher
+function setSchreibDatum(v) {
+  schreibDatum = v || "";
+  meta.schreibdatum = schreibDatum;
+  autoSpeichernVerzoegert();
+  const kopfFeld = document.getElementById("schreibdatum");
+  if (kopfFeld) kopfFeld.value = schreibDatum;
+  try { localStorage.setItem("ebSchreibDatum_" + EB_ID_AKTUELL, schreibDatum); } catch (e) {}
+  if (SERVER_MODE && EB_ID_AKTUELL) {
+    fetch("/api/ebs/schreibdatum", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: EB_ID_AKTUELL, datum: schreibDatum }) }).catch(() => {});
+  }
+  const kopf = document.querySelector("#main .kl-kopf");
+  if (kopf) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = kopfHtml(true, sumAll(werte), gesamtErgebnis());
+    kopf.replaceWith(tmp.firstChild);
+    bindInputs();
+  }
+}
+
+// Klausurkopf: Zeile 1 Name und Datum (das Datum der Arbeit, also das
+// Schreibdatum, im Druck in deutscher Schreibweise); Zeile 2 Erreichte BE
+// (links) und Notenpunkte (rechts). Das Korrekturdatum erscheint bewusst
+// nicht im Dokument: Es bleibt allein in der Korrekturverwaltung sichtbar.
+function kopfHtml(editable, gesamt, ergebnis, korrDatumText) {
+  const u = unit();
+  const feld = (f, cls) => editable
+    ? '<input class="kl-input ' + (cls || "") + '" data-feld="' + f + '" value="' + esc(meta[f]) + '" />'
+    : '<span class="' + (cls || "") + '">' + esc(meta[f]) + "</span>";
+  const datum = druckDatum(schreibDatum);
+  return '<div class="kl-kopf">' +
+    '<div class="kl-titelbox">' +
+      '<div>' + feld("titel", "kl-titel-input") + '</div>' +
+      '<div>' + feld("thema", "kl-titel-input") + '</div>' +
+      '<div>' + feld("teil", "kl-titel-input") + '</div>' +
+    '</div>' +
+    '<table class="kl-meta"><tbody>' +
+      // Der Name wird nicht mehr von Hand eingetragen: Er ergibt sich aus der
+      // gewählten Klasse und der geöffneten Korrektur (Schülerliste)
+      '<tr><td class="kl-label kl-noright">Name:</td><td class="kl-val">' + esc(String(meta.name || "").trim() || "–") + '</td>' +
+          '<td class="kl-label kl-noright">Datum:</td><td class="kl-val">' + (editable
+            ? '<input class="kl-input" type="date" value="' + esc(schreibDatum) + '" onchange="setSchreibDatum(this.value)" title="Datum, an dem die Arbeit geschrieben wurde" />'
+            : esc(datum)) + '</td></tr>' +
+      '<tr><td colspan="2"><span class="kl-label">Erreichte ' + u + ':</span> <strong>' + gesamt + '</strong> / ' + EB.gesamtMax + ' ' + u + '</td>' +
+          '<td colspan="2"><span class="kl-label">' + npLabel() + ':</span> <strong>' + ergebnis + '</strong></td></tr>' +
+    '</tbody></table>' +
+    (korrDatumText ? '<div class="kl-korrdatum">Korrekturdatum: ' + esc(korrDatumText) + '</div>' : '') +
+  '</div>';
+}
+
+function ebTableHtml(editable, w, korrDatumText, wuText) {
+  const u = unit();
+  const gesamt = sumAll(w);
+  const pct = (gesamt / (EB.gesamtMax || 1)) * 100;
+  const erg = mode === "sek2" ? ergebnisAusProzent(pct, SCHLUESSEL_SEK2, 0) : noteMitTendenz(pct);
+  const wu = wuText !== undefined ? wuText : worturteil;
+  // Das Korrekturdatum erscheint bewusst nicht: es ist nicht für Schülerinnen
+  // und Schüler bestimmt und bleibt allein in der Korrekturverwaltung sichtbar
+  let h = '<div class="eb-paper">' + kopfHtml(editable, gesamt, erg, null);
+  EB.blocks.forEach((block, bi) => {
+    const sum = sumBlock(block, w);
+    const max = block.rows.reduce((s, r) => s + (istZA(r) ? 0 : (r.err || 0)), 0);
+    h += '<div class="eb-block"><div class="eb-blockheader">' + esc(block.header) + '</div>' +
+      '<table class="eb-table"><colgroup><col class="col-teil" /><col class="col-gegeb" /><col class="col-err" /><col class="col-mark" /></colgroup>' +
+      '<thead><tr><th>Teilbewertung</th><th>Gegebene ' + u + '</th><th>Erreichbare ' + u + '</th><th>++/−−</th></tr></thead><tbody>';
+    blockDisplayRows(block).forEach((r) => {
+      if (r.subtotal) {
+        h += '<tr class="eb-zwsum"><td class="eb-text">Zwischensumme ' + esc(r.subtotal) + '</td>' +
+          '<td class="eb-num" data-subsum="' + bi + ':' + esc(r.subtotal) + '">' + (editable ? "<strong>" + subSum(block, r.subtotal, w) + "</strong>" : subSum(block, r.subtotal, w)) + '</td>' +
+          '<td class="eb-num">' + subMax(block, r.subtotal) + '</td><td class="eb-mark"></td></tr>';
+        return;
+      }
+      h += '<tr class="' + (r.aufgabe ? "eb-aufgabe" : "") + '"><td class="eb-text"' + (editable && r.id && r.hint ? ' title="' + esc(r.hint) + '" style="cursor:help"' : "") + '>' + ebMarkupHtml(zeilenText(r)) + '</td><td class="eb-num">';
+      if (r.id) {
+        h += editable
+          ? '<input type="number" min="0" max="' + r.err + '" step="0.5" class="eb-input" data-id="' + r.id + '" value="' + esc(w[r.id] ?? "") + '" />'
+          : '<span class="eb-wert">' + esc(w[r.id] || "") + '</span>';
+      }
+      h += '</td><td class="eb-num">' + (r.err ?? "") + '</td><td class="eb-mark">';
+      if (r.id) {
+        if (editable) {
+          // Bildschirm: Umschalter −−/++ plus Kommentarfeld (Kommentar wird nie gedruckt)
+          h += '<button type="button" class="mark-btn' + (marks[r.id] === "x" ? " aktiv" : "") + '" onclick="setMark(\'' + r.id + '\',\'x\')" title="nicht gute Passage">−−</button>' +
+               '<button type="button" class="mark-btn' + (marks[r.id] === "p" ? " aktiv" : "") + '" onclick="setMark(\'' + r.id + '\',\'p\')" title="besonders gute Passage">++</button>' +
+               '<input class="komm-input" data-komm="' + r.id + '" value="' + esc(kommentare[r.id] || "") + '" placeholder="Kommentar (nur Anzeige)" />';
+        } else {
+          // Druck: nur gesetzte Markierung, sonst leer
+          h += marks[r.id] === "x" ? "−−" : marks[r.id] === "p" ? "++" : "";
+        }
+      }
+      h += '</td></tr>';
+    });
+    h += '<tr class="eb-gesamt"><td class="eb-text">Gesamt ' + u + ' Teilaufgabe ' + (bi + 1) + '</td>' +
+      '<td class="eb-num" data-sum="block' + bi + '">' + (editable ? "<strong>" + sum + "</strong>" : sum) + '</td>' +
+      '<td class="eb-num">' + max + '</td><td class="eb-mark"></td></tr></tbody></table></div>';
+  });
+  // Worturteil: freies Feld am Dokumentende (ersetzt das frühere Gesamtergebnis;
+  // die erreichten Punkte stehen bereits im Kopf des Dokuments)
+  h += '<div class="eb-block"><div class="eb-blockheader">Worturteil</div>';
+  if (editable) {
+    h += '<textarea class="eb-worturteil-input" data-worturteil="1" rows="4" placeholder="Eigenes Worturteil zu dieser Korrektur (erscheint im Ausdruck)">' + esc(wu || "") + "</textarea>";
+  } else {
+    h += String(wu || "").trim()
+      ? '<div class="eb-worturteil-text">' + esc(wu) + "</div>"
+      : '<div class="eb-worturteil-leer"></div>';
+  }
+  h += "</div></div>";
+  return h;
+}
+
+function renderMain() {
+  if (!EB.blocks.length) { renderStartPanel(); return; }
+  document.getElementById("main").innerHTML = ebTableHtml(true, werte);
+  bindInputs();
+  updateSums();
+  renderWorturteil();
+}
+
+// Startbereich, solange kein Erwartungsbild geladen ist
+function renderStartPanel() {
+  document.getElementById("main").innerHTML = '<div class="start-panel">' +
+    '<h2>Kein Erwartungsbild geladen</h2>' +
+    '<p>Bitte in der Werkzeugleiste über das Menü „Erwartungsbild“ eine Klasse oder einen Kurs sowie ein Erwartungsbild wählen. ' +
+    'Erwartungsbilder werden in der Erwartungsbild-Verwaltung der Startseite hochgeladen, ' +
+    'bearbeitet und einer Klassenstufe zugeordnet.</p>' +
+    '</div>';
+  document.getElementById("worturteil").innerHTML = "";
+}
+
+function bindInputs() {
+  document.querySelectorAll("#main .eb-input").forEach((inp) => {
+    if (inp.dataset.bound) return;
+    inp.dataset.bound = "1";
+    inp.addEventListener("input", (e) => { werte[e.target.dataset.id] = e.target.value; saveDraft(); updateSums(); autoSpeichernVerzoegert(); });
+    // Tastaturnavigation: Eingabetaste springt ins nächste Punktfeld
+    inp.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const felder = Array.prototype.slice.call(document.querySelectorAll("#main .eb-input"));
+      const i = felder.indexOf(e.target);
+      if (i !== -1 && felder[i + 1]) { felder[i + 1].focus(); felder[i + 1].select(); e.preventDefault(); }
+    });
+  });
+  document.querySelectorAll("#main .kl-input").forEach((inp) => {
+    if (inp.dataset.bound) return;
+    inp.dataset.bound = "1";
+    inp.addEventListener("input", (e) => { meta[e.target.dataset.feld] = e.target.value; saveDraft(); autoSpeichernVerzoegert(); });
+  });
+  document.querySelectorAll("#main .komm-input").forEach((inp) => {
+    if (inp.dataset.bound) return;
+    inp.dataset.bound = "1";
+    inp.addEventListener("input", (e) => {
+      kommentare[e.target.dataset.komm] = e.target.value;
+      saveDraft();
+      renderWorturteil(); // Kommentar fließt in das mögliche Worturteil ein
+      autoSpeichernVerzoegert();
+    });
+  });
+  document.querySelectorAll("#main .eb-worturteil-input").forEach((t) => {
+    if (t.dataset.bound) return;
+    t.dataset.bound = "1";
+    t.addEventListener("input", (e) => { worturteil = e.target.value; saveDraft(); autoSpeichernVerzoegert(); });
+  });
+}
+
+// Markierung −−/++ umschalten; erneutes Klicken auf das aktive Zeichen hebt sie auf
+function setMark(id, v) {
+  marks[id] = marks[id] === v ? "" : v;
+  saveDraft();
+  renderMain();
+  autoSpeichernVerzoegert();
+}
+
+// Live-Summen und Kopfwerte aktualisieren, ohne Eingaben neu zu rendern
+function updateSums() {
+  const g = sumAll(werte);
+  EB.blocks.forEach((b, bi) => {
+    const el = document.querySelector('[data-sum="block' + bi + '"]');
+    if (el) el.innerHTML = "<strong>" + sumBlock(b, werte) + "</strong>";
+    subGroups(b).forEach((g) => {
+      const sub = document.querySelector('[data-subsum="' + bi + ':' + g.label + '"]');
+      if (sub) sub.innerHTML = "<strong>" + g.ids.reduce((s2, id) => s2 + (parseFloat(werte[id]) || 0), 0) + "</strong>";
+    });
+  });
+  const el = document.querySelector('[data-sum="gesamt"]');
+  if (el) el.innerHTML = "<strong>" + g + "</strong>";
+  const kopf = document.querySelector("#main .kl-kopf");
+  if (kopf) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = kopfHtml(true, g, gesamtErgebnis());
+    kopf.replaceWith(tmp.firstChild);
+    bindInputs();
+  }
+  renderWorturteil();
+}
+
+// Speichern: im Server-Modus verzögert an den Server (ein Datenblob je EB und Klasse),
+// im Standalone-Modus im lokalen Browser-Speicher
+let SERVER_MODE = false;
+let EB_ID_AKTUELL = "";
+let AKTIVE_KLASSE = ""; // gewählte Klasse/Kurs; jede Klasse führt eigene Korrekturen
+let speicherTimer = null;
+// Schlüssel der Korrekturdaten: je Erwartungsbild und Klasse ein eigener Satz
+// (z. B. ka1__9a getrennt von ka1__9b); ohne Klassenkontext wie bisher je EB
+function korrKey() {
+  if (!EB_ID_AKTUELL) return "";
+  if (!AKTIVE_KLASSE) return EB_ID_AKTUELL;
+  return EB_ID_AKTUELL + "__" + AKTIVE_KLASSE.replace(/[^A-Za-z0-9_\-]/g, "_");
+}
+function speicherGeplant() {
+  if (!SERVER_MODE) return;
+  clearTimeout(speicherTimer);
+  speicherTimer = setTimeout(speicherAufServer, 700);
+}
+async function speicherAufServer() {
+  if (!SERVER_MODE || !EB_GELADEN || !EB_ID_AKTUELL) return;
+  try {
+    await fetch("/api/korrekturen/" + encodeURIComponent(korrKey()), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ version: 1, korrDatum, liste, entwurf: { mode, meta, werte, marks, kommentare, worturteil } })
+    });
+  } catch (e) {}
+}
+function saveDraft() {
+  if (SERVER_MODE) { speicherGeplant(); return; }
+  try { localStorage.setItem(LS_ENTWURF, JSON.stringify({ mode, meta, werte, marks, kommentare, worturteil })); } catch (e) {}
+}
+function saveListe() {
+  if (SERVER_MODE) { speicherGeplant(); return; }
+  try { localStorage.setItem(LS_LISTE, JSON.stringify(liste)); } catch (e) {}
+  pruefeSpeicher();
+}
+
+// Hinweis bei stark belegtem lokalem Browser-Speicher (localStorage ist begrenzt,
+// üblicherweise rund 5 MB; die Daten werden nicht geräteübergreifend synchronisiert)
+let speicherGewarnt = false;
+const SPEICHER_GRENZE = 4000000; // Zeichen: rund 80 % der üblichen Quote
+function pruefeSpeicher() {
+  try {
+    let zeichen = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      zeichen += (k || "").length + (localStorage.getItem(k) || "").length;
+    }
+    if (zeichen > SPEICHER_GRENZE) {
+      if (!speicherGewarnt) {
+        speicherGewarnt = true;
+        updateHinweis("Warnung: Der lokale Browser-Speicher ist stark belegt. Bitte die Daten als JSON exportieren und nicht mehr benötigte Korrekturen löschen.");
+      }
+    } else {
+      speicherGewarnt = false;
+    }
+  } catch (e) {}
+}
+
+// Ergebnis einer gespeicherten Korrektur automatisch in die Notentabelle übernehmen.
+// Der Server sucht die verknüpfte Leistungsspalte; fehlt sie, legt er sie in der
+// passenden Klasse/Fach-Tabelle neu an. Voraussetzung: Korrektur einer Schülerin
+// oder eines Schülers aus der Klassenverwaltung (aktiver Schülerkontext).
+async function notenUebertragen(eintrag) {
+  if (!SERVER_MODE || !EB_GELADEN || !EB_ID_AKTUELL) return;
+  const sid = eintrag.schuelerId || (offenerSchueler ? offenerSchueler.id : null);
+  if (!sid) return;
+  if (!eintrag.werte || !Object.keys(eintrag.werte).length) return; // leere Vorlage: kein Ergebnis
+  const g = sumAll(eintrag.werte);
+  const pct = (g / (EB.gesamtMax || 1)) * 100;
+  const wert = eintrag.mode === "sek2" ? ergebnisAusProzent(pct, SCHLUESSEL_SEK2, 0) : noteMitTendenz(pct);
+  try {
+    const r = await fetch("/api/noten/ergebnis", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ebId: EB_ID_AKTUELL, schuelerId: sid, wert, klasse: AKTIVE_KLASSE })
+    });
+    const a = await r.json().catch(() => null);
+    if (r.ok && a && a.ok) {
+      updateHinweis((eintrag.mode === "sek2" ? "Notenpunkte " + wert : "Note " + wert) + " automatisch in die Notentabelle übernommen (" + [a.klasse, a.fach, a.leistung].filter(Boolean).join(" · ") + ").");
+      // Geöffnete Notenübersicht zeigt die übernommene Note sofort
+      if (document.getElementById("noten-sidebar").classList.contains("open")) renderNotenSidebar();
+    } else if (a && a.fehler) {
+      updateHinweis("Ergebnis wurde nicht in die Notentabelle übernommen: " + a.fehler);
+    }
+  } catch (e) {}
+}
+
+// ---------- Automatisches Speichern (ab v28) ----------
+// Korrekturen werden ohne Knopfdruck gesichert: verzögert nach jeder Eingabe
+// sowie sofort beim Wechsel auf eine andere Korrektur. Ein frisch begonnenes
+// Korrekturblatt wird automatisch als neuer Eintrag angelegt und verknüpft.
+let autoSpeicherTimer = null;
+
+// TRUE, wenn das laufende Korrekturblatt irgendeinen Inhalt hat
+function korrekturHatInhalt() {
+  return !!(Object.keys(werte).length ||
+    Object.keys(marks).some((k) => marks[k]) ||
+    Object.keys(kommentare).some((k) => String(kommentare[k] || "").trim()) ||
+    String(worturteil || "").trim() ||
+    String((meta && meta.name) || "").trim());
+}
+
+// Laufenden Stand in die Liste übernehmen; ohne geladenen Eintrag wird automatisch
+// ein neuer angelegt. still = TRUE unterdrückt den Hinweis (z. B. beim Wechsel).
+function autoSpeichernJetzt(still) {
+  if (!ebGeladen() || !korrekturHatInhalt()) return false;
+  const e = geladenId ? liste.find((x) => x.id === geladenId) : null;
+  if (e) {
+    e.mode = mode;
+    e.meta = { ...meta };
+    e.werte = { ...werte };
+    e.marks = { ...marks };
+    e.kommentare = { ...kommentare };
+    e.worturteil = worturteil;
+    e.korrDatum = korrDatum;
+    e.gespeichertAm = new Date().toLocaleString("de-DE");
+    saveListe();
+    renderSidebar();
+    notenUebertragen(e);
+    if (!still) updateHinweis("Korrektur automatisch gespeichert: " + (e.meta?.name || "Ohne Namen") + ".");
+    return true;
+  }
+  const eintrag = { id: neueId(), mode, meta: { ...meta }, werte: { ...werte }, marks: { ...marks }, kommentare: { ...kommentare }, worturteil, korrDatum, gespeichertAm: new Date().toLocaleString("de-DE") };
+  if (offenerSchueler) { eintrag.schuelerId = offenerSchueler.id; if (!eintrag.meta.name) eintrag.meta.name = offenerSchueler.name; }
+  liste.unshift(eintrag);
+  geladenId = eintrag.id;
+  saveListe();
+  renderSidebar();
+  notenUebertragen(eintrag);
+  if (!still) updateHinweis("Neue Korrektur automatisch gespeichert: " + (eintrag.meta?.name || "Ohne Namen") + ".");
+  return true;
+}
+
+// Nach Eingaben kurz abwarten und dann automatisch speichern
+function autoSpeichernVerzoegert() {
+  if (autoSpeicherTimer) clearTimeout(autoSpeicherTimer);
+  autoSpeicherTimer = setTimeout(() => { autoSpeicherTimer = null; autoSpeichernJetzt(false); }, 1500);
+}
+
+
+
+function lade(id) {
+  const e = liste.find((x) => x.id === id);
+  if (!e) return;
+  // Vor dem Wechsel: anstehendes automatisches Speichern sofort ausführen,
+  // damit keine Punktvergabe des bisherigen Schülers verloren geht
+  if (autoSpeicherTimer) { clearTimeout(autoSpeicherTimer); autoSpeicherTimer = null; }
+  if (id !== geladenId) autoSpeichernJetzt(true);
+  mode = e.mode;
+  meta = { ...META_DEFAULT, ...e.meta };
+  werte = { ...e.werte };
+  marks = { ...(e.marks || {}) };
+  kommentare = { ...(e.kommentare || {}) };
+  worturteil = e.worturteil || "";
+  geladenId = id;
+  if (e.korrDatum) { korrDatum = e.korrDatum; document.getElementById("korrdatum").value = e.korrDatum; }
+  saveDraft();
+  renderMain();
+  renderSidebar();
+  toggleSidebar(false);
+  updateHinweis();
+  // Geöffnete Notenübersicht folgt dem Schülerwechsel (Markierung und Noten)
+  if (document.getElementById("noten-sidebar").classList.contains("open")) renderNotenSidebar();
+}
+
+function loesche(id) {
+  const e = liste.find((x) => x.id === id);
+  if (!e) return;
+  if (!confirm("Diese Korrektur („" + (e.meta?.name || "Ohne Namen") + "“) wirklich löschen? Der Eintrag kann anschließend nicht wiederhergestellt werden.")) return;
+  liste = liste.filter((x) => x.id !== id);
+  exportAuswahl.delete(id);
+  if (geladenId === id) geladenId = null;
+  saveListe();
+  renderSidebar();
+  updateHinweis();
+}
+
+// Korrektur duplizieren (z. B. gleiche Aufgabe für eine weitere Lerngruppe)
+function dupliziere(id) {
+  const idx = liste.findIndex((x) => x.id === id);
+  if (idx === -1) return;
+  const e = liste[idx];
+  const kopie = {
+    ...e,
+    id: neueId(),
+    meta: { ...e.meta, name: (e.meta?.name || "Ohne Namen") + " (Kopie)" },
+    werte: { ...e.werte }, marks: { ...(e.marks || {}) }, kommentare: { ...(e.kommentare || {}) },
+    historie: [],
+    gespeichertAm: new Date().toLocaleString("de-DE")
+  };
+  liste.splice(idx + 1, 0, kopie);
+  saveListe();
+  renderSidebar();
+  updateHinweis("Kopie erstellt: " + (kopie.meta?.name || "Ohne Namen") + ".");
+}
+
+// Versionsverlauf eines Eintrags ein-/ausklappen
+function toggleVerlauf(id) {
+  const el = document.getElementById("verlauf-" + id);
+  if (el) el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+// Archivierten Stand wiederherstellen; der aktuelle Stand wird zuvor ebenfalls archiviert
+function stelleWieder(id, idx) {
+  const e = liste.find((x) => x.id === id);
+  if (!e || !Array.isArray(e.historie) || !e.historie[idx]) return;
+  const s = e.historie[idx];
+  if (!Array.isArray(e.historie)) e.historie = [];
+  e.historie.splice(idx, 1);
+  e.historie.unshift({
+    stand: e.gespeichertAm,
+    archiviertAm: new Date().toLocaleString("de-DE"),
+    mode: e.mode, meta: { ...e.meta }, werte: { ...e.werte },
+    marks: { ...(e.marks || {}) }, kommentare: { ...(e.kommentare || {}) }, worturteil: e.worturteil || "", korrDatum: e.korrDatum
+  });
+  if (e.historie.length > 10) e.historie.length = 10;
+  e.mode = s.mode;
+  e.meta = { ...s.meta };
+  e.werte = { ...s.werte };
+  e.marks = { ...(s.marks || {}) };
+  e.kommentare = { ...(s.kommentare || {}) };
+  e.worturteil = s.worturteil !== undefined ? s.worturteil : (e.worturteil || "");
+  e.korrDatum = s.korrDatum;
+  e.gespeichertAm = new Date().toLocaleString("de-DE");
+  saveListe();
+  renderSidebar();
+  updateHinweis("Älterer Stand wiederhergestellt: " + (e.meta?.name || "Ohne Namen") + ".");
+  // Ist der wiederhergestellte Eintrag aktuell geladen, das Korrekturblatt
+  // mit dem wiederhergestellten Stand aktualisieren (sonst würde das nächste
+  // automatische Speichern den alten Live-Stand zurück schreiben)
+  if (geladenId === id) {
+    mode = e.mode;
+    meta = { ...META_DEFAULT, ...e.meta };
+    werte = { ...e.werte };
+    marks = { ...(e.marks || {}) };
+    kommentare = { ...(e.kommentare || {}) };
+    worturteil = e.worturteil || "";
+    if (e.korrDatum) { korrDatum = e.korrDatum; document.getElementById("korrdatum").value = e.korrDatum; }
+    saveDraft();
+    renderMain();
+    if (document.getElementById("noten-sidebar").classList.contains("open")) renderNotenSidebar();
+  }
+}
+
+// Auswahl für den Serienexport (Checkbox je Eintrag in der Seitenleiste)
+function toggleExportAuswahl(id, checked) {
+  if (checked) exportAuswahl.add(id); else exportAuswahl.delete(id);
+}
+
+function toggleSidebar(open) { document.getElementById("sidebar").classList.toggle("open", open); }
+
+// ---------- Notenübersicht: Seitenleiste von links (Klasse des geladenen EB) ----------
+function toggleNotenSidebar(open) {
+  document.getElementById("noten-sidebar").classList.toggle("open", open);
+  if (open) renderNotenSidebar();
+}
+function ntsParseNote(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const s = String(v).trim().replace(",", ".");
+  // Eine Note ist eine Note: Tendenz (2+, 3-) zählt als Grundnote (wie in der Notenverwaltung)
+  const m = s.match(/^([1-6])([+-])$/);
+  if (m) return parseInt(m[1], 10);
+  const n = parseFloat(s);
+  return isFinite(n) ? n : null;
+}
+function ntsHalbjahr(l) { return String(l && l.halbjahr) === "2" ? 2 : 1; }
+// Farbkennzeichnung der Leistungsspalten wie in der Notenverwaltung
+const NTS_FARBEN = { blau: "#dbe5f4", gruen: "#d9ead7", gelb: "#fdf1c9", rosa: "#f7dbe4", lila: "#e6ddf0", orange: "#fae4d2" };
+function ntsFarbe(l) { return l && l.farbe && NTS_FARBEN[l.farbe] ? ' style="background-color:' + NTS_FARBEN[l.farbe] + '"' : ""; }
+// Manuell festgelegte Halbjahresnote wie in der Notenverwaltung (t.halbjahre)
+function ntsHalbjahrNote(t, sid, feld) {
+  if (!t.halbjahre || !t.halbjahre[sid]) return "";
+  return t.halbjahre[sid][feld] ?? "";
+}
+// Tendenz nach Schreibdatum wie in der Notenverwaltung: datierte Leistungen
+// der Schülerin oder des Schülers zeitlich ordnen, späte gegen frühe Hälfte
+// mitteln; null bei weniger als zwei datierten Leistungen mit Noten
+function ntsTendenzWerte(t, sid) {
+  const w = [];
+  (t.leistungen || []).forEach((l) => {
+    if (!l.datum) return;
+    const n = ntsParseNote(((t.werte || {})[sid] || {})[l.id]);
+    if (n !== null) w.push({ d: String(l.datum), n });
+  });
+  if (w.length < 2) return null;
+  w.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  const halb = Math.floor(w.length / 2);
+  const mittel = (arr) => arr.reduce((s, x) => s + x.n, 0) / arr.length;
+  return { frueher: mittel(w.slice(0, halb)), spaeter: mittel(w.slice(halb)) };
+}
+// Gewichteter Mittelwert wie in der Notenverwaltung (je Kategorie Mittelwert,
+// dann Zusammenführung nach Wichtung)
+function ntsGesamt(t, sid, f, hj, kumulativ) {
+  let gewichtet = 0, gewichte = 0;
+  (f.kategorien || []).forEach((kat) => {
+    const w = (t.leistungen || []).filter((l) => l.kategorieId === kat.id && (kumulativ || ntsHalbjahr(l) === hj))
+      .map((l) => ntsParseNote(((t.werte || {})[sid] || {})[l.id])).filter((x) => x !== null);
+    if (!w.length) return;
+    gewichtet += (w.reduce((a, b) => a + b, 0) / w.length) * (parseFloat(kat.gewicht) || 0);
+    gewichte += parseFloat(kat.gewicht) || 0;
+  });
+  return gewichte > 0 ? gewichtet / gewichte : null;
+}
+// Zuletzt geladene Noten der Notenübersicht; die Echtzeit-Aktualisierung vergleicht
+// damit und rendert nur bei Änderungen neu
+let ntsLetzteNoten = "";
+async function renderNotenSidebar() {
+  const el = document.getElementById("noten-sidebar-liste");
+  const klasseName = AKTIVE_KLASSE || (document.getElementById("klasse-wahl") ? document.getElementById("klasse-wahl").value : "");
+  const k = ALLE_KLASSEN.find((x) => x.name === klasseName);
+  if (!k) { el.innerHTML = '<div class="sidebar-leer">Keine Klasse gewählt: Bitte im Menü „Erwartungsbild“ eine Klasse wählen.</div>'; return; }
+  let tabellen = {};
+  try {
+    const r = await fetch("/api/noten");
+    if (r.ok) { const d = await r.json(); tabellen = (d && d.tabellen) || {}; ntsLetzteNoten = JSON.stringify(d); }
+  } catch (e) {}
+  const kumulativ = k.typ !== "kurs";
+  const sek2 = k.stufe === "sek2";
+  let h = '<div class="sidebar-kurs"><div class="sidebar-kurs-kopf">' + esc(k.name) + ": Notenübersicht</div></div>";
+  let vorhanden = false;
+  (k.faecher || []).forEach((f) => {
+    const t = tabellen[k.id + "|" + f.id];
+    if (!t || !(t.leistungen || []).length) return;
+    vorhanden = true;
+    // Alle Spalten der Notenverwaltung: Nummer, Name, Leistungsspalten,
+    // Ø und Note je Halbjahr, Tendenz; ausgeblendete Halbjahre entfallen
+    const hj1Da = !t.hj1Aus, hj2Da = !t.hj2Aus;
+    const sichtbar = (t.leistungen || []).filter((l) => (ntsHalbjahr(l) === 1 ? hj1Da : hj2Da));
+    h += '<div class="nts-fach"><div class="nts-fach-kopf">' + esc(f.name) + '</div><div class="nts-scroll"><table class="nts-tab"><thead><tr><th>#</th><th class="nts-name">Name</th>';
+    sichtbar.forEach((l) => { h += "<th" + ntsFarbe(l) + ">" + esc(l.bezeichnung) + "</th>"; });
+    if (hj1Da) h += "<th>Ø HJ 1</th><th>Note HJ 1</th>";
+    if (hj2Da) h += "<th>" + (kumulativ ? "Ø Jahr" : "Ø HJ 2") + '</th><th>Note HJ 2</th><th title="Vergleich der späteren mit den früheren Leistungen">Tend.</th>';
+    h += "</tr></thead><tbody>";
+    (k.schueler || []).forEach((s, si) => {
+      const aktiv = (offenerSchueler && offenerSchueler.id === s.id) || (!!meta.name && meta.name === s.name);
+      h += "<tr" + (aktiv ? ' class="nts-aktiv"' : "") + "><td>" + (si + 1) + '</td><td class="nts-name">' + esc(s.name) + "</td>";
+      sichtbar.forEach((l) => {
+        const w = (((t.werte || {})[s.id]) || {})[l.id];
+        h += "<td" + ntsFarbe(l) + ">" + (w === undefined || w === null || w === "" ? "–" : esc(w)) + "</td>";
+      });
+      const g1 = ntsGesamt(t, s.id, f, 1, false);
+      const g2 = ntsGesamt(t, s.id, f, 2, kumulativ);
+      if (hj1Da) h += "<td>" + (g1 === null ? "–" : g1.toFixed(2).replace(".", ",")) + "</td>" + "<td>" + esc(ntsHalbjahrNote(t, s.id, "hj1") || "–") + "</td>";
+      if (hj2Da) {
+        h += "<td>" + (g2 === null ? "–" : g2.toFixed(2).replace(".", ",")) + "</td>" + "<td>" + esc(ntsHalbjahrNote(t, s.id, "hj2") || "–") + "</td>";
+        // Tendenz: bevorzugt nach Schreibdatum, sonst Ø HJ 1 gegen Ø HJ 2
+        const tw = ntsTendenzWerte(t, s.id);
+        const t1 = tw ? tw.frueher : g1;
+        const t2 = tw ? tw.spaeter : g2;
+        h += "<td>";
+        if (t1 !== null && t2 !== null) {
+          const d = t2 - t1;
+          const schwelle = sek2 ? 0.5 : 0.25;
+          const besser = sek2 ? d >= schwelle : d <= -schwelle;
+          const schlechter = sek2 ? d <= -schwelle : d >= schwelle;
+          h += besser ? "▲" : schlechter ? "▼" : "◆";
+        } else h += "–";
+        h += "</td>";
+      }
+      h += "</tr>";
+    });
+    h += "</tbody></table></div></div>";
+  });
+  if (!vorhanden) h += '<div class="sidebar-leer">Noch keine Leistung in dieser Klasse erfasst (siehe Notenverwaltung).</div>';
+  el.innerHTML = h;
+}
+// Notenübersicht aktuell halten: Geänderte Noten (aus der Notenverwaltung oder
+// aus gespeicherten Korrekturen) erscheinen automatisch, ohne die Seitenleiste
+// schließen und erneut öffnen zu müssen
+async function notenSidebarAktualisieren() {
+  const sb = document.getElementById("noten-sidebar");
+  if (!sb || !sb.classList.contains("open")) return;
+  try {
+    const r = await fetch("/api/noten");
+    if (!r.ok) return;
+    const d = await r.json();
+    const text = JSON.stringify(d);
+    if (text === ntsLetzteNoten) return;
+    ntsLetzteNoten = text;
+    renderNotenSidebar();
+  } catch (e) {}
+}
+setInterval(notenSidebarAktualisieren, 4000);
+
+// ---------- Epochalnotiz: Beobachtung zur laufenden Korrektur direkt im Viewer ----------
+// Die Notiz wird über dieselbe Schnittstelle wie in der Verwaltung gespeichert
+// (/api/epochalnotiz) und erscheint daher unmittelbar in der Epochalnoten-
+// Übersicht des Dashboards; ein angehängtes PDF ist hier nicht nötig.
+function notizSchueler() {
+  // Schulkontext der laufenden Korrektur: geladener Eintrag oder
+  // Schülerkontext aus der Notenverwaltung (?schueler=...)
+  let sid = null, name = "";
+  const e = geladenId ? liste.find((x) => x.id === geladenId) : null;
+  if (e && e.schuelerId) sid = e.schuelerId;
+  if (!sid && offenerSchueler) sid = offenerSchueler.id;
+  if (!sid) return null;
+  if (offenerSchueler && offenerSchueler.id === sid) name = offenerSchueler.name || "";
+  if (!name && e && e.meta && e.meta.name) name = e.meta.name;
+  if (!name && meta && meta.name && e && e.schuelerId) name = meta.name;
+  return { id: sid, name: name || "" };
+}
+function notizDialogOeffnen() {
+  const s = notizSchueler();
+  if (!s) { updateHinweis("Keine Schülerin und kein Schüler geladen: Bitte zuerst eine Korrektur laden, bevor eine Epochalnotiz angelegt wird."); return; }
+  document.getElementById("notiz-titel").textContent = "Epochalnotiz · " + (s.name || "Schülerin oder Schüler");
+  document.getElementById("notiz-datum").value = new Date().toISOString().slice(0, 10);
+  // Fachzuweisung ist erforderlich (Fassung 1.6.2): Fächer der gewählten
+  // Klasse anbieten, das erste Fach ist vorgewählt
+  const nKlasse = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
+  const fachSel = document.getElementById("notiz-fach");
+  fachSel.innerHTML = (nKlasse && (nKlasse.faecher || []).length)
+    ? nKlasse.faecher.map((f) => '<option value="' + esc(f.id) + '">' + esc(f.name) + "</option>").join("")
+    : '<option value="">– kein Fach angelegt –</option>';
+  if (nKlasse && (nKlasse.faecher || []).length) fachSel.value = nKlasse.faecher[0].id;
+  document.getElementById("notiz-tag").value = "";
+  document.getElementById("notiz-worturteil").checked = false;
+  document.getElementById("notiz-pdf").checked = true;
+  document.getElementById("notiz-text").value = "";
+  document.getElementById("notiz-overlay").classList.add("open");
+}
+function notizDialogSchliessen() {
+  document.getElementById("notiz-overlay").classList.remove("open");
+}
+// Haken im Dialog: Worturteil der laufenden Korrektur als Notiztext übernehmen
+function notizWorturteilUebernehmen(angekreuzt) {
+  if (angekreuzt) {
+    const text = String(worturteil || "").trim();
+    document.getElementById("notiz-text").value = text;
+    if (!text) updateHinweis("Die laufende Korrektur enthält noch kein Worturteil: Bitte das Worturteil unten am Dokument festhalten oder eine eigene Notiz schreiben.");
+  }
+}
+async function notizSpeichern() {
+  const s = notizSchueler();
+  if (!s) { notizDialogSchliessen(); updateHinweis("Keine Schülerin und kein Schüler geladen: Die Epochalnotiz wurde nicht gespeichert."); return; }
+  const text = document.getElementById("notiz-text").value.trim();
+  if (!text) { updateHinweis("Bitte eine eigene Notiz festhalten oder das Worturteil per Haken übernehmen."); return; }
+  // Fachzuweisung ist erforderlich (Fassung 1.6.2)
+  const fachId = document.getElementById("notiz-fach").value || "";
+  const nKlasse2 = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
+  const nFach = nKlasse2 ? (nKlasse2.faecher || []).find((f) => f.id === fachId) : null;
+  if (!fachId || !nFach) { updateHinweis("Epochalnotizen erfordern eine Fachzuweisung: Bitte ein Fach wählen (Fächer werden in der Klassenverwaltung angelegt)."); return; }
+  // Herkunft der Notiz vermerken: aus welchem Erwartungsbild sie stammt
+  const ebTitel = String(meta.titel || EB_DATEI || "").trim();
+  const ebThema = String(meta.thema || "").trim();
+  const herkunft = "Erwartungsbild: " + (ebTitel || "ohne Titel") + (ebThema ? " – " + ebThema : "");
+  const notizText = text + "\n\n(" + herkunft + ")";
+  // PDF des ausgefüllten Erwartungsbilds (aktueller Korrekturstand) als Anhang;
+  // eine zusätzlich hochgeladene PDF ist dadurch nicht mehr nötig
+  let dataBase64 = "";
+  if (document.getElementById("notiz-pdf").checked && ebGeladen()) {
+    try { dataBase64 = await korrekturPdfBase64(); } catch (e) { dataBase64 = ""; }
+  }
+  const k = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
+  try {
+    const r = await fetch("/api/epochalnotiz", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        klasseId: k ? k.id : "",
+        klasseName: AKTIVE_KLASSE || "",
+        schuelerId: s.id,
+        schuelerName: s.name,
+        datum: document.getElementById("notiz-datum").value,
+        notiz: notizText,
+        tag: document.getElementById("notiz-tag").value,
+        fachId: fachId,
+        fachName: nFach ? nFach.name : "",
+        dataBase64: dataBase64
+      })
+    });
+    const a = await r.json().catch(() => null);
+    if (r.ok && a && a.ok) {
+      notizDialogSchliessen();
+      updateHinweis("Epochalnotiz für " + (s.name || "diese Schülerin / diesen Schüler") + " gespeichert und in der Epochalnoten-Übersicht der Verwaltung hinterlegt" + (dataBase64 ? " (inklusive PDF des ausgefüllten Erwartungsbilds)" : "") + ".");
+    } else {
+      updateHinweis("Epochalnotiz konnte nicht gespeichert werden: " + ((a && a.fehler) || "unbekannter Fehler") + ".");
+    }
+  } catch (e) {
+    updateHinweis("Epochalnotiz konnte nicht gespeichert werden: Server nicht erreichbar.");
+  }
+}
+
+// Minimaler PDF-Writer (reine Bordmittel, Helvetica als Standard-Schrift ohne
+// Einbettung, A4): erzeugt aus der laufenden Korrektur eine PDF und liefert sie
+// als Base64; sie dient als Anhang der Epochalnotiz
+function pdfEsc(s) {
+  // WinAnsi-Kodierung: Zeichen ab 128 werden auf ihre CP1252-Position abgebildet
+  // (deutsche Umlaute liegen bereits bei 0xE4 ff., Anführungsstriche und
+  // Gedankenstriche folgen der Tabelle); alles andere wird zum Fragezeichen
+  const sonder = { 8364: 128, 8218: 130, 402: 131, 8222: 132, 8230: 133, 8224: 134, 8225: 135, 710: 136, 8240: 137, 352: 138, 8249: 139, 338: 140, 381: 142, 8216: 145, 8217: 146, 8220: 147, 8221: 148, 8226: 149, 8211: 150, 8212: 151, 732: 152, 8482: 153, 353: 154, 8250: 155, 339: 156, 382: 158, 376: 159 };
+  let out = "";
+  String(s === null || s === undefined ? "" : s).split("").forEach((c) => {
+    const code = c.charCodeAt(0);
+    let b;
+    if (code === 10 || code === 13) b = 32;
+    else if (code < 32) b = 63;
+    else if (code <= 255) b = code;
+    else if (sonder[code] !== undefined) b = sonder[code];
+    else b = 63;
+    const z = String.fromCharCode(b);
+    out += (z === "(" || z === ")" || z === "\\") ? "\\" + z : z;
+  });
+  return out;
+}
+function pdfUmbruch(text, maxZe) {
+  const worte = String(text || "").split(" ");
+  const out = [];
+  let aktuell = "";
+  worte.forEach((w) => {
+    if (!aktuell) aktuell = w;
+    else if ((aktuell + " " + w).length <= maxZe) aktuell += " " + w;
+    else { out.push(aktuell); aktuell = w; }
+    while (aktuell.length > maxZe) { out.push(aktuell.slice(0, maxZe)); aktuell = aktuell.slice(maxZe); }
+  });
+  if (aktuell) out.push(aktuell);
+  return out.length ? out : [""];
+}
+// Zeichnet das ausgefüllte Erwartungsbild im Layout des Drucks als PDF:
+// Titelkasten und Metatabelle im Kopf, je Aufgabe eine Tabelle mit
+// Teilbewertungen, Gegebene/Erreichbare BE und Markierungen, Zwischensummen
+// und Gesamtzeile, am Ende der Bereich Worturteil (mehrseitig, A4)
+// Zeichnet das ausgefüllte Erwartungsbild als durchsuchbare Tabelle in einen
+// PDF-Inhaltsstrom (Fassung 1.6.3): Der Inhalt wird ohne Seitenumbruch in einem
+// Zug gezeichnet und anschließend als Ganzes so skaliert, dass er garantiert
+// auf genau eine A4-Seite passt (Verkleinerung bei langen Inhalten, kurze
+// Inhalte werden bis 115 % vergrößert) – nie mehr als eine Seite, keine
+// eingebetteten Bilder, nur echter Text.
+function korrekturPdfStrom() {
+  const u = unit();
+  const gesamt = sumAll(werte);
+  const pct = (gesamt / (EB.gesamtMax || 1)) * 100;
+  const erg = mode === "sek2" ? String(ergebnisAusProzent(pct, SCHLUESSEL_SEK2, 0)) : noteMitTendenz(pct);
+  const BREITE = 595, HOEHE = 842, RAND = 40, INHALT = BREITE - 2 * RAND;
+  const SCHWARZ = [0.07, 0.07, 0.07], GRAU = [0.55, 0.55, 0.55];
+  // Durchlaufender Modus: keine Seitenumbrüche; platz() bleibt als Aufruf-
+  // stellen erhalten, ist aber bewusst wirkungslos (Ein-Seiten-Garantie)
+  const ops = [];
+  let y = HOEHE - RAND;
+  function platz() {}
+  function rechteck(x, oben, b, h, rand, fuell, staerke) {
+    let s = "";
+    if (fuell) s += fuell.join(" ") + " rg ";
+    if (rand) s += rand.join(" ") + " RG " + (staerke || 1) + " w ";
+    s += x.toFixed(1) + " " + (oben - h).toFixed(1) + " " + b.toFixed(1) + " " + h.toFixed(1) + " re ";
+    s += fuell && rand ? "B" : fuell ? "f" : "S";
+    ops.push(s);
+  }
+  function linie(x1, y1, x2, y2, farbe, staerke) {
+    ops.push(farbe.join(" ") + " RG " + (staerke || 0.8) + " w " + x1.toFixed(1) + " " + y1.toFixed(1) + " m " + x2.toFixed(1) + " " + y2.toFixed(1) + " l S");
+  }
+  function text(t, x, unten, gr, fett, boxB, kursiv) {
+    t = String(t === null || t === undefined ? "" : t);
+    if (!t) return;
+    let xx = x;
+    if (boxB) {
+      const w = t.length * gr * (fett ? 0.56 : 0.5);
+      xx = x + Math.max(0, (boxB - w) / 2);
+    }
+    // Füllfarbe vor jedem Text auf Schwarz zurücksetzen: Die Zellhintergründe
+    // (Titel, Block- und Spaltenköpfe, Summenzeilen) setzen rg-Grautöne, ohne
+    // Rücksetzung erschiene der Text in der Farbe seiner eigenen Fläche
+    // Td setzt die Textposition (die Matrix zuvor war unvollständig, was
+    // PDF-Viewer verwerfen: der Text erschien in der Blattecke)
+    // Schriften: F1 Helvetica, F2 Helvetica-Bold, F3 Helvetica-Oblique,
+    // F4 Helvetica-BoldOblique (Kursiv aus der Markup-Darstellung)
+    const font = fett && kursiv ? "F4" : fett ? "F2" : kursiv ? "F3" : "F1";
+    ops.push(SCHWARZ.join(" ") + " rg BT /" + font + " " + gr + " Tf " + xx.toFixed(1) + " " + unten.toFixed(1) + " Td (" + pdfEsc(t) + ") Tj ET");
+  }
+  // Senkrechte Zentrierung: Grundlinie so berechnen, dass der Text mit
+  // Ober- und Unterlängen (0,72 beziehungsweise 0,21 der Schriftgröße)
+  // mittig in einer Zelle der Höhe h sitzt, deren Oberkante „oben“ liegt
+  function grundlinie(oben, h, gr) {
+    return oben - (h - 0.93 * gr) / 2 - 0.72 * gr;
+  }
+  // Titelkasten des Dokumentkopfs (grau hinterlegt, schwarzer Rand, zentriert)
+  function titelkasten(zeilen) {
+    const sumH = zeilen.reduce((s, z) => s + z.gr * 1.35, 0);
+    const h = 12 + sumH;
+    platz(h);
+    const oben = y;
+    rechteck(RAND, oben, INHALT, h, SCHWARZ, [0.79, 0.79, 0.79], 1.2);
+    // Zeilengruppe senkrecht mittig setzen (Ober-/Unterlängen eingerechnet)
+    let yy = oben - (h - sumH) / 2;
+    zeilen.forEach((z) => { yy -= z.gr * 1.35; text(z.t, RAND, yy + z.gr * 0.42, z.gr, z.fett, INHALT); });
+    y = oben - h;
+  }
+  // Metatabelle im Kopf: zwei Zeilen, vier beziehungsweise zwei Zellen,
+  // schwarze Gitterlinien wie im Druck (Name/Datum, Ergebnis)
+  function metatabelle() {
+    const h = 20, halb = INHALT / 2, lw = 72;
+    platz(h * 2);
+    const oben = y;
+    // obere Zeile: Name | Wert | Datum | Wert
+    rechteck(RAND, oben, lw, h, SCHWARZ, null, 1);
+    rechteck(RAND + lw, oben, halb - lw, h, SCHWARZ, null, 1);
+    rechteck(RAND + halb, oben, lw, h, SCHWARZ, null, 1);
+    rechteck(RAND + halb + lw, oben, halb - lw, h, SCHWARZ, null, 1);
+    text("Name:", RAND + 5, grundlinie(oben, h, 9), 9, true);
+    text(String(meta.name || "").trim() || "unbenannt", RAND + lw + 5, grundlinie(oben, h, 9.5), 9.5, false);
+    text("Datum:", RAND + halb + 5, grundlinie(oben, h, 9), 9, true);
+    text(druckDatum(schreibDatum), RAND + halb + lw + 5, grundlinie(oben, h, 9.5), 9.5, false);
+    // untere Zeile: erreichte BE | Ergebnis
+    rechteck(RAND, oben - h, halb, h, SCHWARZ, null, 1);
+    rechteck(RAND + halb, oben - h, halb, h, SCHWARZ, null, 1);
+    text("Erreichte " + u + ": " + gesamt + " / " + EB.gesamtMax, RAND + 5, grundlinie(oben - h, h, 9), 9, true);
+    text((mode === "sek2" ? "Notenpunkte" : "Note") + ": " + erg, RAND + halb + 5, grundlinie(oben - h, h, 9), 9, true);
+    y = oben - h * 2;
+  }
+  // Spalten der Aufgabentabelle (wie im Druck: 58/15/15/12 Prozent)
+  // Spaltenverhältnisse (Fassung 1.6.8): Die drei rechten Spalten (Gegebene,
+  // Erreichbare, ++/--) tragen nur kleine Zahlen und sind schmal gehalten,
+  // damit die Teilbewertung breiter ausfällt: Texte mit Umbrüchen fassen
+  // mehr Zeichen je Zeile, die Zeilen bleiben niedrig und das Worturteil
+  // passt weiterhin auf die eine Seite des Ausdrucks
+  const spalten = [0.66, 0.12, 0.12, 0.10].map((a) => a * INHALT);
+  const xSpalten = [RAND, RAND + spalten[0], RAND + spalten[0] + spalten[1], RAND + spalten[0] + spalten[1] + spalten[2]];
+  // Eine Zeile der Aufgabentabelle (Text umgebrochen, Werte mittig). Der Text
+  // kann Formatierung tragen (**fett**, __unterstrichen__, \n für Umbrüche):
+  // Je Zeile werden die Abschnitte nacheinander gesetzt, unterstrichene
+  // Abschnitte erhalten eine Linie knapp unter der Grundlinie
+  function tabellenZeile(z) {
+    const maxZe = Math.floor((spalten[0] - 12) / (8.5 * 0.5));
+    const zeilen = markupZeilen(z.text, maxZe);
+    const h = Math.max(13, zeilen.length * 10.5 + 5);
+    platz(h);
+    const oben = y;
+    rechteck(RAND, oben, INHALT, h, GRAU, z.fuell || null, 0.8);
+    xSpalten.slice(1).forEach((xx) => linie(xx, oben, xx, oben - h, GRAU, 0.8));
+    // Textblock (eine oder mehrere Zeilen) senkrecht mittig setzen
+    const blockH = (zeilen.length - 1) * 10.5 + 0.93 * 8.5;
+    let yy = oben - Math.max(2, (h - blockH) / 2) - 0.72 * 8.5;
+    zeilen.forEach((segs) => {
+      let xx = RAND + 6;
+      segs.forEach((sg) => {
+        if (!sg.t) return;
+        const breite = sg.t.length * 8.5 * ((z.fett || sg.fett) ? 0.56 : 0.5);
+        text(sg.t, xx, yy, 8.5, z.fett || sg.fett, null, sg.kursiv);
+        if (sg.unter) linie(xx, yy - 1.6, xx + breite, yy - 1.6, SCHWARZ, 0.5);
+        xx += breite;
+      });
+      yy -= 10.5;
+    });
+    const mitte = grundlinie(oben, h, 8.5);
+    text(z.wert, xSpalten[1], mitte, 8.5, z.fett, spalten[1]);
+    text(z.max, xSpalten[2], mitte, 8.5, z.fett, spalten[2]);
+    text(z.mark, xSpalten[3], mitte, 8.5, z.fett, spalten[3]);
+    y = oben - h;
+  }
+  // Kopf: Titelkasten, Metatabelle, dann die Aufgabenblöcke
+  const titelZeilen = [];
+  if (String(meta.titel || "").trim() || EB_DATEI) titelZeilen.push({ t: String(meta.titel || "").trim() || EB_DATEI, gr: 12, fett: true });
+  if (String(meta.thema || "").trim()) titelZeilen.push({ t: String(meta.thema).trim(), gr: 10, fett: false });
+  if (String(meta.teil || "").trim()) titelZeilen.push({ t: String(meta.teil).trim(), gr: 10, fett: false });
+  titelkasten(titelZeilen.length ? titelZeilen : [{ t: "Erwartungsbild", gr: 12, fett: true }]);
+  metatabelle();
+  y -= 12;
+  EB.blocks.forEach((block, bi) => {
+    platz(16 + 13 + 13);
+    rechteck(RAND, y, INHALT, 16, GRAU, [0.82, 0.82, 0.82], 0.8);
+    text(block.header, RAND + 5, grundlinie(y, 16, 9.5), 9.5, true);
+    y -= 16;
+    rechteck(RAND, y, INHALT, 13, GRAU, [0.9, 0.9, 0.9], 0.8);
+    ["Teilbewertung", "Gegebene " + u, "Erreichbare " + u, "++/--"].forEach((t, i) => text(t, xSpalten[i], grundlinie(y, 13, 7.5), 7.5, true, spalten[i]));
+    y -= 13;
+    blockDisplayRows(block).forEach((r) => {
+      if (r.subtotal) {
+        tabellenZeile({ text: "Zwischensumme " + r.subtotal, wert: String(subSum(block, r.subtotal, werte)), max: String(subMax(block, r.subtotal)), mark: "", fett: true, fuell: [0.886, 0.886, 0.886] });
+        return;
+      }
+      if (!r.id) {
+        tabellenZeile({ text: zeilenText(r), wert: "", max: "", mark: "", fett: true });
+        return;
+      }
+      tabellenZeile({
+        text: zeilenText(r),
+        wert: (werte[r.id] !== undefined && werte[r.id] !== "") ? String(werte[r.id]) : "",
+        max: istZA(r) ? "(" + (r.err ?? "?") + ")" : String(r.err ?? ""),
+        mark: marks[r.id] === "x" ? "--" : marks[r.id] === "p" ? "++" : "",
+        fett: false
+      });
+    });
+    const max = block.rows.reduce((s, r) => s + (istZA(r) ? 0 : (r.err || 0)), 0);
+    tabellenZeile({ text: "Gesamt " + u + " Teilaufgabe " + (bi + 1), wert: String(sumBlock(block, werte)), max: String(max), mark: "", fett: true, fuell: [0.94, 0.94, 0.94] });
+    y -= 10;
+  });
+  // Worturteil: eigener Block mit Kasten am Dokumentende (wie im Druck)
+  platz(16 + 13);
+  rechteck(RAND, y, INHALT, 16, GRAU, [0.82, 0.82, 0.82], 0.8);
+  text("Worturteil", RAND + 5, grundlinie(y, 16, 9.5), 9.5, true);
+  y -= 16;
+  const wuZeilen = pdfUmbruch(String(worturteil || "").trim(), Math.floor((INHALT - 14) / (9.5 * 0.5)));
+  const wuH = Math.max(52, wuZeilen.length * 12 + 12);
+  platz(wuH);
+  rechteck(RAND, y, INHALT, wuH, GRAU, null, 0.8);
+  let wy = y - 6;
+  wuZeilen.forEach((l) => { wy -= 12; text(l, RAND + 7, wy + 3, 9.5, false); });
+  // Fit-Skalierung auf genau eine A4-Seite: Inhaltshöhe vom Startpunkt unter
+  // dem oberen Rand bis zur tiefsten gezeichneten Kante; der Inhalt wird um
+  // seinen oberen Randpunkt skaliert (oben bündig, nach unten kleiner).
+  // Die Skalierung ist auf 1 gedeckelt: Die Tabelle nutzt die feste
+  // Inhaltsbreite vollständig, jede Vergrößerung liefe seitlich über das
+  // Blatt hinaus (Fassung 1.6.4)
+  const inhaltH = Math.max(1, (HOEHE - RAND) - y);
+  const skala = Math.min(1, (HOEHE - 2 * RAND) / inhaltH);
+  const ty = (HOEHE - RAND) * (1 - skala);
+  return "q\n" + skala.toFixed(4) + " 0 0 " + skala.toFixed(4) + " 0 " + ty.toFixed(2) + " cm\n" + ops.join("\n") + "\nQ";
+}
+// Baut aus Seiteninhaltsströmen (je String genau eine A4-Seite) eine echte,
+// durchsuchbare PDF mit Helvetica und Helvetica-Bold und liefert sie
+// Base64-kodiert zurück; der Serienexport hängt mehrere Erwartungsbilder als
+// je eine Seite aneinander. Speicherplatzoptimierung (Fassung 1.6.4): Die
+// Inhaltströme werden am Ende des Aufbaus deflate-komprimiert (FlateDecode),
+// falls der Browser CompressionStream anbietet; sonst bleiben sie unkomprimiert.
+// Die Titel-Metadaten (/Title) benennen die Ausgabe nach dem Namensschema,
+// sodass auch der Druckdialog des eingebetteten Betrachters den Namen vorschlägt
+async function ebPdfBaue(inhalte, titel) {
+  if (!inhalte.length) inhalte = ["q\nQ"];
+  const packen = async (strom) => {
+    if (typeof CompressionStream !== "function") return { text: strom, bytes: null };
+    try {
+      // Der Strom besteht aus WinAnsi-Bytes (ein Zeichen = ein Byte). Blob
+      // kodiert Strings als UTF-8, sodass Zeichen ab 128 zwei Bytes erhielten
+      // (Mojibake wie „Ã¤“); daher wird vor der Komprimierung byteweise in
+      // ein Uint8Array überführt, dessen Bytes Blob unverändert lässt
+      const roh = new Uint8Array(strom.length);
+      for (let ri = 0; ri < strom.length; ri++) roh[ri] = strom.charCodeAt(ri) & 255;
+      const gepackt = await new Response(new Blob([roh]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer();
+      return { text: null, bytes: new Uint8Array(gepackt) };
+    } catch (e) { return { text: strom, bytes: null }; }
+  };
+  const komprimiert = [];
+  for (let i = 0; i < inhalte.length; i++) komprimiert.push(await packen(inhalte[i]));
+  // Objektzählung: 1 Katalog, 2 Seitenbaum, 3-6 die vier Schriften
+  // (F1 Helvetica, F2 Helvetica-Bold, F3 Helvetica-Oblique, F4 Helvetica-
+  // BoldOblique), danach je Seite zwei Objekte (Seite, Inhalt), zuletzt Info
+  const infoNr = 7 + inhalte.length * 2;
+  const seitenObjekte = inhalte.map((_, i) =>
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents " + (8 + i * 2) + " 0 R >>");
+  const kopfObjekte = [
+    "<< /Type /Catalog /Pages 2 0 R /Info " + infoNr + " 0 R >>",
+    "<< /Type /Pages /Kids [" + inhalte.map((_, i) => String(7 + i * 2) + " 0 R").join(" ") + "] /Count " + inhalte.length + " >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>"
+  ];
+  const infoObjekt = "<< /Title (" + pdfEsc(String(titel || "")) + ") /Producer (Skriptorium) >>";
+  // Binäre Zusammensetzung: Der Kopfbereich bleibt Text, die komprimierten
+  // Ströme werden als Bytes eingefügt; die xref-Positionen zählen Bytes
+  const enc = (s) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
+  const teile = [];
+  let laenge = 0;
+  const pushText = (s) => { const b = enc(s); teile.push(b); laenge += b.length; };
+  const pushBytes = (b) => { teile.push(b); laenge += b.length; };
+  const offsets = [];
+  const objekt = (nr, inhalt) => { offsets.push(laenge); pushText(nr + " 0 obj\n" + inhalt + "\nendobj\n"); };
+  pushText("%PDF-1.4\n");
+  kopfObjekte.forEach((o, i) => objekt(i + 1, o));
+  inhalte.forEach((_, i) => {
+    objekt(7 + i * 2, seitenObjekte[i]);
+    offsets.push(laenge);
+    const k = komprimiert[i];
+    if (k.bytes) {
+      pushText((8 + i * 2) + " 0 obj\n<< /Length " + k.bytes.length + " /Filter /FlateDecode >>\nstream\n");
+      pushBytes(k.bytes);
+      pushText("\nendstream\nendobj\n");
+    } else {
+      pushText((8 + i * 2) + " 0 obj\n<< /Length " + k.text.length + " >>\nstream\n" + k.text + "\nendstream\nendobj\n");
+    }
+  });
+  objekt(infoNr, infoObjekt);
+  const startxref = laenge;
+  let xref = "xref\n0 " + (infoNr + 1) + "\n0000000000 65535 f \n";
+  offsets.forEach((o) => { xref += String(o).padStart(10, "0") + " 00000 n \n"; });
+  xref += "trailer\n<< /Size " + (infoNr + 1) + " /Root 1 0 R >>\nstartxref\n" + startxref + "\n%%EOF";
+  pushText(xref);
+  const gesamt = new Uint8Array(laenge);
+  let p = 0;
+  teile.forEach((b) => { gesamt.set(b, p); p += b.length; });
+  let binär = "";
+  for (let i = 0; i < gesamt.length; i += 0x8000) binär += String.fromCharCode.apply(null, gesamt.subarray(i, i + 0x8000));
+  return btoa(binär);
+}
+// Ausgefülltes Erwartungsbild als garantiert einseitige A4-PDF (Anhang der
+// Epochalnotiz; Fassung 1.6.3 ohne eingebettete Bilder, nur durchsuchbarer Text);
+// der Titel der Datei folgt dem Namensschema der Exporte
+async function korrekturPdfBase64() {
+  const nameKurz = String(meta.name || "EB").replace(/[^\w.\-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "EB";
+  return ebPdfBaue([korrekturPdfStrom()], ebExportName("EB", nameKurz));
+}
+
+// Untermenüs der Toolbar: öffnen per Klick, schließen per Klick außerhalb
+function toggleMenu(id, ev) {
+  ev.stopPropagation();
+  const el = document.getElementById(id);
+  const open = el.classList.contains("open");
+  closeMenus();
+  if (!open) el.classList.add("open");
+}
+function closeMenus() { document.querySelectorAll(".menu-group.open").forEach((m) => m.classList.remove("open")); }
+document.addEventListener("click", (ev) => { if (!ev.target.closest(".menu-group")) closeMenus(); });
+
+// Aktuell gewählte Schülerin oder gewählter Schüler (aus Notenverwaltung oder
+// aus der geladenen Korrektur); Grundlage der Kursübersicht in der Seitenleiste
+function aktiverSchueler() {
+  if (offenerSchueler) return offenerSchueler;
+  const e = liste.find((x) => x.id === geladenId);
+  if (e && e.schuelerId) return { id: e.schuelerId, name: e.meta?.name || "" };
+  return null;
+}
+// Übersicht der weiteren Erwartungsbilder des Kurses für dieselbe Schülerin oder
+// denselben Schüler; jeder Eintrag öffnet das EB mit gleicher Personen-Verknüpfung
+function kursUebersichtHtml() {
+  if (!SERVER_MODE) return "";
+  const st = aktiverSchueler();
+  if (!st) return "";
+  const klasse = AKTIVE_KLASSE || (document.getElementById("klasse-wahl") && document.getElementById("klasse-wahl").value) || (EB_GELADEN ? (ALLE_EBS.find((e) => e.id === EB_ID_AKTUELL) || {}).klasse : "");
+  const jahrgang = jahrgangVonKlasse(ALLE_KLASSEN.find((x) => x.name === klasse));
+  // Weitere EBs derselben Klasse oder derselben Klassenstufe (Parallelklassen)
+  const weitere = ALLE_EBS.filter((e) => e.id !== EB_ID_AKTUELL &&
+    (klasse ? (e.klasse === klasse || (!e.klasse && jahrgang && e.stufe === jahrgang)) : (!!e.klasse || !!e.stufe)));
+  if (!weitere.length) return "";
+  return '<div class="sidebar-kurs"><div class="sidebar-kurs-kopf">Weitere Erwartungsbilder des Kurses (' + esc(st.name || "Schülerin oder Schüler") + ")</div>" +
+    weitere.map((e) => '<a class="sidebar-kurs-link" href="?eb=' + encodeURIComponent(e.id) + "&klasse=" + encodeURIComponent(e.klasse || klasse) +
+      "&schueler=" + encodeURIComponent(st.id) + "&name=" + encodeURIComponent(st.name) + '">' + esc(e.titel) + "</a>").join("") + "</div>";
+}
+function renderSidebar() {
+  const el = document.getElementById("sidebar-liste");
+  const kurs = kursUebersichtHtml();
+  if (!liste.length) { el.innerHTML = kurs + '<div class="sidebar-leer">Noch keine Korrekturen gespeichert.</div>'; return; }
+  // Suche und Sortierung aus der Werkzeugleiste der Seitenleiste anwenden
+  const sucheEl = document.getElementById("suche");
+  const sortEl = document.getElementById("sortierung");
+  const q = (sucheEl ? sucheEl.value : "").trim().toLowerCase();
+  let eintraege = liste.filter((e) => !q || String(e.meta?.name || "").toLowerCase().indexOf(q) !== -1);
+  const sort = sortEl ? sortEl.value : "neu";
+  const pct = (e) => (sumAll(e.werte) / (EB.gesamtMax || 1)) * 100;
+  if (sort === "name") eintraege = eintraege.slice().sort((a, b) => String(a.meta?.name || "").localeCompare(String(b.meta?.name || ""), "de"));
+  else if (sort === "punkte") eintraege = eintraege.slice().sort((a, b) => sumAll(b.werte) - sumAll(a.werte));
+  else if (sort === "ergebnis") eintraege = eintraege.slice().sort((a, b) => pct(b) - pct(a));
+  // "neu": Reihenfolge der Liste (neueste zuerst) bleibt erhalten
+  el.innerHTML = kurs + eintraege.map((e) => {
+    const g = sumAll(e.werte);
+    const p = (g / (EB.gesamtMax || 1)) * 100;
+    const erg = e.mode === "sek2" ? ergebnisAusProzent(p, SCHLUESSEL_SEK2, 0) + " NP" : "Note " + noteMitTendenz(p);
+    const verlauf = (Array.isArray(e.historie) && e.historie.length)
+      ? '<div class="everlauf" id="verlauf-' + e.id + '" style="display:none">' +
+        e.historie.map((s, si) => '<div class="everlauf-eintrag"><span>Stand: ' + esc(s.stand || s.archiviertAm) + '</span>' +
+          '<button class="btn" onclick="stelleWieder(\'' + e.id + '\',' + si + ')">Wiederherstellen</button></div>').join("") +
+        '</div>'
+      : "";
+    return '<div class="sidebar-eintrag">' +
+      '<label class="echeck"><input type="checkbox" ' + (exportAuswahl.has(e.id) ? "checked" : "") + ' onchange="toggleExportAuswahl(\'' + e.id + '\', this.checked)" /> Für Export markieren</label>' +
+      '<div class="ename">' + esc(e.meta?.name || "Ohne Namen") + '</div>' +
+      '<div class="edatum">' + esc(e.korrDatum || e.gespeichertAm) + " · " + (e.mode === "sek2" ? "Sek II (BE)" : "Sek I (Punkte)") + '</div>' +
+      '<div class="esumme">Gesamt: <strong>' + g + " / " + EB.gesamtMax + (e.mode === "sek2" ? " BE" : " Punkte") + '</strong> · ' + erg + '</div>' +
+      '<div class="row"><button class="btn" onclick="lade(\'' + e.id + '\')">Laden</button>' +
+      '<button class="btn" onclick="dupliziere(\'' + e.id + '\')">Duplizieren</button>' +
+      '<button class="btn" onclick="loesche(\'' + e.id + '\')">Löschen</button></div>' +
+      (Array.isArray(e.historie) && e.historie.length ? '<div class="row" style="margin-top:4px;"><button class="btn" onclick="toggleVerlauf(\'' + e.id + '\')">Verlauf (' + e.historie.length + ')</button></div>' : "") +
+      verlauf + '</div>';
+  }).join("");
+}
+
+// Statusmeldungen (unten rechts) stehen sechs Sekunden und werden danach
+// zuverlässig ausgeblendet: Das Verstecken geschieht ausdrücklich über
+// style.display, damit niemals eine leere Box ohne Text stehen bleibt
+let statusTimer = null;
+function statusAusblenden() {
+  statusTimer = null;
+  const st = document.getElementById("status");
+  if (st) { st.textContent = ""; st.style.display = "none"; }
+}
+function updateHinweis(zusatz) {
+  const el = document.getElementById("hinweis");
+  const st = document.getElementById("status");
+  const g = liste.find((x) => x.id === geladenId);
+  if (el) el.innerHTML = g ? 'Aktuell geladen: <strong>' + esc(g.meta?.name || "Ohne Namen") + "</strong>" : "";
+  if (!st) return;
+  if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+  if (zusatz) {
+    st.textContent = zusatz + " (" + new Date().toLocaleTimeString("de-DE") + ")";
+    st.style.display = "block";
+    statusTimer = setTimeout(statusAusblenden, 6000);
+  } else {
+    st.textContent = "";
+    st.style.display = "none";
+  }
+}
+
+// PDF-Export (Fassung 1.6.3): Die Erwartungsbilder werden als echte PDF mit
+// durchsuchbarem Text erzeugt (je Erwartungsbild genau eine A4-Seite) und über
+// den Druckdialog ausgegeben; das frühere HTML-Druckbild (print-only) entfällt.
+// Datum im Ausdruck: nur das Datum, keine Uhrzeit (auch bei Zeitstempeln)
+function druckDatum(d) {
+  if (d === null || d === undefined || d === "") return new Date().toLocaleDateString("de-DE");
+  const s = String(d);
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return iso[3] + "." + iso[2] + "." + iso[1];
+  if (s.indexOf(",") !== -1) return s.split(",")[0].trim(); // „10.12.2026, 08:59:00“
+  if (s.indexOf("T") !== -1) { const p = s.split("T")[0].split("-"); return p[2] + "." + p[1] + "." + p[0]; }
+  return s;
+}
+// Dateiname der PDF-Ausgabe (Schema Skriptorium_Was_Teil_Klasse_Jahr.pdf)
+function ebExportName(art, teil) {
+  const jahr = (String(schreibDatum || "").match(/^(\d{4})/) || [])[1] || String(new Date().getFullYear());
+  return ["Skriptorium", art, teil, AKTIVE_KLASSE || "", jahr].filter(Boolean).join("_").replace(/[^\w.\-]+/g, "-") + ".pdf";
+}
+// PDF über den Druckdialog ausgeben (Fassung 1.6.3): Die erzeugte PDF wird in
+// ein unsichtbares iframe geladen; der Druckdialog speichert sie unter dem
+// vorgesehenen Namen. Erscheint kein Druckdialog, wird die Datei nach 6
+// Sekunden oder sofort bei Fehler geladen; ist der Druckdialog erst einmal
+// erschienen, unterbleibt dieser Fallback bewusst.
+function ebPdfDrucken(base64, dateiname) {
+  let bytes;
+  try { bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0) & 255); }
+  catch (e) { updateHinweis("Die PDF konnte nicht erstellt werden."); return; }
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const rahmen = document.createElement("iframe");
+  rahmen.setAttribute("aria-hidden", "true");
+  rahmen.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;";
+  rahmen.src = url;
+  document.body.appendChild(rahmen);
+  const alterTitel = document.title;
+  let fertig = false, druckAusgeloest = false;
+  const schliessen = () => {
+    if (fertig) return;
+    fertig = true;
+    try { document.title = alterTitel; } catch (e) {}
+    if (rahmen.parentNode) rahmen.parentNode.removeChild(rahmen);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const fallback = () => {
+    if (fertig || druckAusgeloest) return;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = dateiname;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    schliessen();
+    updateHinweis("Druckdialog nicht erschienen: " + dateiname + " wurde geladen.");
+  };
+  rahmen.onload = () => {
+    if (fertig) return;
+    try {
+      document.title = dateiname;
+      rahmen.contentWindow.focus();
+      rahmen.contentWindow.print();
+      druckAusgeloest = true;
+      updateHinweis("Druckdialog geöffnet: " + dateiname + " (je Erwartungsbild genau eine A4-Seite mit durchsuchbarem Text).");
+    } catch (err) { fallback(); }
+  };
+  rahmen.onerror = fallback;
+  window.addEventListener("afterprint", () => { setTimeout(schliessen, 400); }, { once: true });
+  setTimeout(() => { if (!fertig && !druckAusgeloest) fallback(); }, 6000);
+}
+// Dieses Erwartungsbild als echte, durchsuchbare A4-PDF ausgeben: genau eine
+// Seite, bei langen Inhalten automatisch verkleinert (Fassung 1.6.3)
+async function exportSingle() {
+  if (!ebGeladen()) return;
+  // EB-Name kurz: auf 24 Zeichen begrenzt, damit der Dateiname handlich bleibt
+  const nameKurz = String(meta.name || "EB").replace(/[^\w.\-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "EB";
+  try { ebPdfDrucken(await korrekturPdfBase64(), ebExportName("EB", nameKurz)); }
+  catch (e) { updateHinweis("Die PDF konnte nicht erstellt werden: " + ((e && e.message) || "unbekannter Fehler")); }
+}
+// Gemeinsame Druckroutine für den Serienexport (alle oder markierte Einträge):
+// je Erwartungsbild genau eine A4-Seite, aneinandergefügt zu einer PDF
+async function druckeEintraege(eintraege) {
+  if (!eintraege.length) return;
+  const savedMode = mode, savedMeta = { ...meta }, savedWerte = werte, savedMarks = marks, savedWu = worturteil;
+  const stroeme = [];
+  try {
+    eintraege.forEach((e) => {
+      mode = e.mode; meta = e.meta || {}; werte = e.werte || {}; marks = e.marks || {}; worturteil = e.worturteil || "";
+      stroeme.push(korrekturPdfStrom());
+    });
+  } finally {
+    mode = savedMode; meta = savedMeta; werte = savedWerte; marks = savedMarks; worturteil = savedWu;
+  }
+  try { ebPdfDrucken(await ebPdfBaue(stroeme, ebExportName("EB", "Serie")), ebExportName("EB", "Serie")); }
+  catch (e) { updateHinweis("Die PDF konnte nicht erstellt werden: " + ((e && e.message) || "unbekannter Fehler")); }
+}
+function exportAll() { if (!ebGeladen()) return; druckeEintraege(liste); }
+// Auswahlmodus: nur die in der Seitenleiste per Checkbox markierten Korrekturen ausgeben
+function exportMarkierte() {
+  if (!ebGeladen()) return;
+  const markierte = liste.filter((e) => exportAuswahl.has(e.id));
+  if (!markierte.length) {
+    updateHinweis("Keine Korrektur zum Export markiert: Bitte in „Gespeicherte Korrekturen“ die gewünschten Einträge per Checkbox markieren.");
+    return;
+  }
+  druckeEintraege(markierte);
+}
+document.addEventListener("click", () => { themeMenue(false); benutzerMenue(false); });
+
+// ---------- Auswertung: Klassenübersicht und Kriterienanalyse ----------
+// Grundlage sind ausschließlich bearbeitete Korrekturen, also Einträge mit
+// mindestens einem vergebenen Punkt (leere Vorlagen bleiben unberücksichtigt).
+function bearbeiteteEintraege() { return liste.filter((e) => sumAll(e.werte) > 0); }
+function eintragProzent(e) { return (sumAll(e.werte) / (EB.gesamtMax || 1)) * 100; }
+function eintragErgebnis(e) {
+  const p = eintragProzent(e);
+  return e.mode === "sek2" ? ergebnisAusProzent(p, SCHLUESSEL_SEK2, 0) : ergebnisAusProzent(p, SCHLUESSEL_SEK1, 6);
+}
+function eintragErgebnisLabel(e) { return e.mode === "sek2" ? eintragErgebnis(e) + " NP" : "Note " + noteMitTendenz(eintragProzent(e)); }
+
+function openAuswertung() { if (!ebGeladen()) return; renderAuswertung(); document.getElementById("auswertung-overlay").classList.add("open"); }
+function closeAuswertung() { document.getElementById("auswertung-overlay").classList.remove("open"); }
+
+function renderAuswertung() {
+  const el = document.getElementById("auswertung-inhalt");
+  const b = bearbeiteteEintraege();
+  if (!b.length) {
+    el.innerHTML = '<div class="stat-leer">Noch keine bearbeiteten Korrekturen gespeichert. Grundlage der Auswertung sind Einträge mit mindestens einem vergebenen Punkt.</div>';
+    return;
+  }
+  const n = b.length;
+  const prozente = b.map(eintragProzent).sort((a, c) => a - c);
+  const durchschnitt = prozente.reduce((s, p) => s + p, 0) / n;
+  const median = n % 2 ? prozente[(n - 1) / 2] : (prozente[n / 2 - 1] + prozente[n / 2]) / 2;
+  // Notenverteilung: Ergebnis je Eintrag zählen
+  const verteilung = new Map();
+  b.forEach((e) => {
+    const label = eintragErgebnisLabel(e);
+    verteilung.set(label, (verteilung.get(label) || 0) + 1);
+  });
+  let h = '<div class="stat-hinweis">Grundlage: ' + n + ' bearbeitete Korrektur' + (n === 1 ? '' : 'en') + ' (Einträge mit mindestens einem vergebenen Punkt).</div>';
+  h += '<h3>Kopfstatistik</h3><table class="stat-table"><tbody>' +
+    '<tr><td>Anzahl bearbeiteter Korrekturen</td><td class="num">' + n + '</td></tr>' +
+    '<tr><td>Durchschnittliche Erfüllung</td><td class="num">' + durchschnitt.toFixed(1) + ' %</td></tr>' +
+    '<tr><td>Median der Erfüllung</td><td class="num">' + median.toFixed(1) + ' %</td></tr>' +
+    '<tr><td>Beste Leistung</td><td class="num">' + prozente[n - 1].toFixed(1) + ' %</td></tr>' +
+    '<tr><td>Schwächste Leistung</td><td class="num">' + prozente[0].toFixed(1) + ' %</td></tr>' +
+    '</tbody></table>';
+  // Kriterienanalyse: Werte je Kriterium einmalig berechnen (Tabelle und Diagramm)
+  const kriterien = [];
+  EB.blocks.forEach((block) => {
+    block.rows.forEach((r) => {
+      if (!r.id || !r.err) return;
+      let summe = 0, voll = 0;
+      b.forEach((e) => {
+        const got = parseFloat(e.werte[r.id]) || 0;
+        summe += got / r.err;
+        if (got >= r.err) voll++;
+      });
+      kriterien.push({ text: r.text, avg: summe / n * 100, voll: voll / n * 100 });
+    });
+  });
+  const darstellung = (document.getElementById("auswertung-darstellung") || {}).value || "tabelle";
+  if (darstellung === "diagramm") {
+    // Notenverteilung als Balkendiagramm (SVG, E-Ink-Stil), über die volle Breite
+    const eintraege = Array.from(verteilung.entries());
+    const maxAnz = Math.max(1, ...eintraege.map((x) => x[1]));
+    const balkenH = 22, randT = 8;
+    let svg = '<svg viewBox="0 0 720 ' + (eintraege.length * balkenH + randT * 2) + '" style="width:100%;background:#fff;border:1px solid #111;display:block" role="img" aria-label="Notenverteilung als Balkendiagramm">';
+    eintraege.forEach((pair, i) => {
+      const y = randT + i * balkenH;
+      const breite = Math.max(Math.round(pair[1] / maxAnz * 420), 2);
+      svg += '<text x="196" y="' + (y + 15) + '" text-anchor="end" font-size="12" font-family="inherit">' + esc(pair[0]) + '</text>';
+      svg += '<rect x="204" y="' + (y + 2) + '" width="' + breite + '" height="17" fill="#d9d9d9" stroke="#111" stroke-width="1"></rect>';
+      svg += '<text x="' + (208 + breite) + '" y="' + (y + 15) + '" font-size="12" font-family="inherit">' + pair[1] + ' (' + (pair[1] / n * 100).toFixed(1).replace(".", ",") + ' %)</text>';
+    });
+    svg += "</svg>";
+    h += '<h3>Notenverteilung (Diagramm)</h3>' + svg;
+    // Kriterienanalyse als Diagramm: Ø Erfüllung und vollständige Erfüllung je Kriterium
+    const kBalken = 280, kX = 224, kLabelX = 216;
+    const kZeilen = (text) => {
+      const worte = String(text || "").split(/\s+/).filter(Boolean);
+      const zeilen = []; let z = "";
+      worte.forEach((w) => { if (z && (z + " " + w).length > 34) { zeilen.push(z); z = w; } else z = z ? z + " " + w : w; });
+      if (z) zeilen.push(z);
+      return zeilen;
+    };
+    let kY = 30, kBody = "";
+    kriterien.forEach((kr2) => {
+      const zeilen = kZeilen(kr2.text);
+      const rH = Math.max(zeilen.length * 13 + 4, 32) + 10;
+      zeilen.forEach((zz, zi) => {
+        kBody += '<text x="' + kLabelX + '" y="' + (kY + 12 + zi * 13) + '" text-anchor="end" font-size="11" font-family="inherit">' + esc(zz) + '</text>';
+      });
+      const b1 = Math.max(Math.round(kr2.avg / 100 * kBalken), 2);
+      kBody += '<rect x="' + kX + '" y="' + (kY + 1) + '" width="' + b1 + '" height="10" fill="#d9d9d9" stroke="#111" stroke-width="1"></rect>';
+      kBody += '<text x="' + (kX + b1 + 6) + '" y="' + (kY + 10) + '" font-size="11" font-family="inherit">Ø ' + kr2.avg.toFixed(0).replace(".", ",") + ' %</text>';
+      const b2 = Math.max(Math.round(kr2.voll / 100 * kBalken), 2);
+      kBody += '<rect x="' + kX + '" y="' + (kY + 15) + '" width="' + b2 + '" height="10" fill="#fff" stroke="#111" stroke-width="1"' + (kr2.voll < 50 ? ' stroke-dasharray="4,3"' : "") + '></rect>';
+      kBody += '<text x="' + (kX + b2 + 6) + '" y="' + (kY + 24) + '" font-size="11" font-family="inherit">vollständig: ' + kr2.voll.toFixed(0).replace(".", ",") + ' %' + (kr2.voll < 50 ? " (nachbereiten)" : "") + '</text>';
+      kY += rH;
+    });
+    const svg2 = '<svg viewBox="0 0 720 ' + (kY + 6) + '" style="width:100%;background:#fff;border:1px solid #111;display:block" role="img" aria-label="Kriterienanalyse als Balkendiagramm">' +
+      '<rect x="' + kX + '" y="8" width="14" height="10" fill="#d9d9d9" stroke="#111" stroke-width="1"></rect>' +
+      '<text x="' + (kX + 20) + '" y="17" font-size="11" font-family="inherit">Ø Erfüllung</text>' +
+      '<rect x="' + (kX + 110) + '" y="8" width="14" height="10" fill="#fff" stroke="#111" stroke-width="1" stroke-dasharray="4,3"></rect>' +
+      '<text x="' + (kX + 130) + '" y="17" font-size="11" font-family="inherit">vollständig erreicht (gestrichelt: nachbereiten)</text>' + kBody + "</svg>";
+    h += '<h3>Kriterienanalyse (Diagramm)</h3><div class="stat-hinweis">Oberer Balken: Ø Erfüllung je Kriterium. Unterer Balken: Anteil der Lernenden mit vollständiger Erfüllung; gestrichelte Balken mit „nachbereiten“: weniger als die Hälfte hat das Kriterium vollständig erreicht. Die Beschriftung wird vollständig angezeigt.</div>' + svg2;
+  } else {
+    h += '<h3>Notenverteilung</h3><table class="stat-table"><thead><tr><th>Ergebnis</th><th>Anzahl</th><th>Anteil</th></tr></thead><tbody>';
+    Array.from(verteilung.entries()).forEach((pair) => {
+      h += '<tr><td>' + esc(pair[0]) + '</td><td class="num">' + pair[1] + '</td><td class="num">' + (pair[1] / n * 100).toFixed(1) + ' %</td></tr>';
+    });
+    h += '</tbody></table>';
+    h += '<h3>Kriterienanalyse</h3><div class="stat-hinweis">Kriterien, die weniger als die Hälfte der Lernenden vollständig erreicht haben, sind mit „nachbereiten“ markiert. Die Teilbewertungen werden vollständig angezeigt.</div>';
+    h += '<table class="stat-table"><thead><tr><th style="width:52%">Kriterium (Teilbewertung)</th><th style="width:14%">Ø Erfüllung</th><th style="width:18%">Vollständig erreicht</th><th style="width:16%">Hinweis</th></tr></thead><tbody>';
+    kriterien.forEach((kr2) => {
+      h += '<tr><td class="stat-krit">' + esc(kr2.text) + '</td><td class="num">' + kr2.avg.toFixed(0) + ' %</td><td class="num">' + kr2.voll.toFixed(0) + ' %</td><td' + (kr2.voll < 50 ? ' class="stat-mangel"' : "") + ">" + (kr2.voll < 50 ? "nachbereiten" : "–") + "</td></tr>";
+    });
+    h += '</tbody></table>';
+  }
+  el.innerHTML = h;
+}
+
+// CSV-Export der Auswertung (Semikolon-getrennt, UTF-8 mit BOM für Excel)
+function csvFeld(s) {
+  const t = String(s ?? "");
+  return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+}
+function exportAuswertungCsv() {
+  if (!ebGeladen()) return;
+  const b = bearbeiteteEintraege();
+  if (!b.length) { updateHinweis("Keine bearbeiteten Korrekturen für die Auswertung vorhanden."); return; }
+  const n = b.length;
+  const prozente = b.map(eintragProzent);
+  const durchschnitt = prozente.reduce((s, p) => s + p, 0) / n;
+  const sortiert = prozente.slice().sort((a, c) => a - c);
+  const median = n % 2 ? sortiert[(n - 1) / 2] : (sortiert[n / 2 - 1] + sortiert[n / 2]) / 2;
+  const zeilen = [];
+  zeilen.push(["Klassenübersicht"]);
+  zeilen.push(["Grundlage", n + " bearbeitete Korrekturen (mindestens ein vergebener Punkt)"]);
+  zeilen.push(["Durchschnittliche Erfüllung (%)", durchschnitt.toFixed(1)]);
+  zeilen.push(["Median der Erfüllung (%)", median.toFixed(1)]);
+  zeilen.push([]);
+  zeilen.push(["Name", "Datum", "Stufe", "Gegeben", "Maximum", "Erfüllung (%)", "Ergebnis"]);
+  liste.forEach((e) => {
+    zeilen.push([
+      e.meta?.name || "Ohne Namen",
+      e.meta?.datum || e.gespeichertAm,
+      e.mode === "sek2" ? "Sek II (BE)" : "Sek I (Punkte)",
+      String(sumAll(e.werte)), String(EB.gesamtMax),
+      eintragProzent(e).toFixed(1), eintragErgebnisLabel(e)
+    ]);
+  });
+  zeilen.push([]);
+  zeilen.push(["Kriterienanalyse (nur bearbeitete Korrekturen)"]);
+  zeilen.push(["Kriterium", "Ø Erfüllung (%)", "Vollständig erreicht (%)", "Hinweis"]);
+  EB.blocks.forEach((block) => {
+    block.rows.forEach((r) => {
+      if (!r.id || !r.err) return;
+      let summe = 0, voll = 0;
+      b.forEach((e) => {
+        const got = parseFloat(e.werte[r.id]) || 0;
+        summe += got / r.err;
+        if (got >= r.err) voll++;
+      });
+      zeilen.push([r.text, (summe / n * 100).toFixed(0), (voll / n * 100).toFixed(0), (voll / n * 100) < 50 ? "nachbereiten" : ""]);
+    });
+  });
+  const csv = "\ufeff" + zeilen.map((z) => z.map(csvFeld).join(";")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "eb-auswertung.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  updateHinweis("Auswertung exportiert (CSV-Datei).");
+}
+
+// ---------- Erwartungsbild aus JSON laden (fester Viewer, beliebig viele EBs) ----------
+// Zusatzaufgabe (ZA): Punkte zählen in die erreichte Summe (Überpunkten möglich),
+// fließen aber nicht in das Maximum (gesamtMax) ein.
+function istZA(r) { return !!(r && r.zusatzaufgabe === true); }
+function zeilenText(r) {
+  const t = String(r.text || "");
+  return (istZA(r) && !/(\bZA\b|Zusatzaufgabe)/i.test(t)) ? t + " (ZA)" : t;
+}
+// Formatierung in Aufgabentexten (Fassung 1.6.6): In Teilaufgaben und
+// Kriterien lassen sich **fett**, __unterstrichen__ und Zeilenumbrüche
+// (\n in der JSON-Datei) eintragen. Die Auszeichnungen erscheinen in der
+// Tabelle und im PDF-Export; unmarkierter Text bleibt unverändert.
+function markupSegmente(s) {
+  const seg = [];
+  let fett = false, unter = false, kursiv = false, puff = "";
+  const flush = () => { if (puff) { seg.push({ t: puff, fett, unter, kursiv }); puff = ""; } };
+  String(s === null || s === undefined ? "" : s).split(/(\*\*|__|\*)/).forEach((teil) => {
+    if (teil === "**") { flush(); fett = !fett; }
+    else if (teil === "__") { flush(); unter = !unter; }
+    else if (teil === "*") { flush(); kursiv = !kursiv; }
+    else puff += teil;
+  });
+  flush();
+  return seg.length ? seg : [{ t: "", fett: false, unter: false, kursiv: false }];
+}
+// Bildschirmdarstellung: Abschnitte mit <b>/<u>/<i>, harte Umbrüche als <br>
+function ebMarkupHtml(s) {
+  return markupSegmente(s).map((seg) => {
+    let t = esc(seg.t).replace(/\r?\n/g, "<br>");
+    if (seg.fett) t = "<b>" + t + "</b>";
+    if (seg.unter) t = "<u>" + t + "</u>";
+    if (seg.kursiv) t = "<i>" + t + "</i>";
+    return t;
+  }).join("");
+}
+// Druckdarstellung: zerlegt den Text in Wörter mit Formatierung, bricht ihn
+// an Wortgrenzen und harten Umbrüchen (\n) auf die Zeilenbreite um und fasst
+// benachbarte Wörter gleicher Formatierung zu Abschnitten zusammen
+function markupZeilen(s, maxZe) {
+  const worte = [];
+  markupSegmente(s).forEach((seg) => {
+    String(seg.t).split(/\r?\n/).forEach((absatz, ai, arr) => {
+      absatz.split(" ").forEach((w) => { if (w !== "") worte.push({ t: w, fett: seg.fett, unter: seg.unter, kursiv: seg.kursiv }); });
+      if (ai < arr.length - 1) worte.push({ br: true });
+    });
+  });
+  const zeilen = [[]];
+  let laenge = 0;
+  worte.forEach((w) => {
+    if (w.br) { zeilen.push([]); laenge = 0; return; }
+    // sehr lange Wörter passen sonst in keine Zeile: hart teilen
+    if (w.t.length > maxZe) {
+      for (let p = 0; p < w.t.length; p += maxZe) {
+        const stueck = w.t.slice(p, p + maxZe);
+        if (laenge) { zeilen.push([]); laenge = 0; }
+        zeilen[zeilen.length - 1].push({ t: stueck, fett: w.fett, unter: w.unter, kursiv: w.kursiv });
+        if (stueck.length === maxZe && p + maxZe < w.t.length) { zeilen.push([]); laenge = 0; }
+        else laenge = stueck.length;
+      }
+      return;
+    }
+    const neu = laenge ? laenge + 1 + w.t.length : w.t.length;
+    if (laenge && neu > maxZe) { zeilen.push([{ t: w.t, fett: w.fett, unter: w.unter, kursiv: w.kursiv }]); laenge = w.t.length; }
+    else { zeilen[zeilen.length - 1].push({ t: w.t, fett: w.fett, unter: w.unter, kursiv: w.kursiv }); laenge = neu; }
+  });
+  return zeilen.map((z) => {
+    const segs = [];
+    z.forEach((w) => {
+      const letzter = segs[segs.length - 1];
+      if (letzter && letzter.fett === w.fett && letzter.unter === w.unter && letzter.kursiv === w.kursiv) letzter.t += " " + w.t;
+      else segs.push({ t: (segs.length ? " " : "") + w.t, fett: w.fett, unter: w.unter, kursiv: w.kursiv });
+    });
+    return segs;
+  });
+}
+// Guard: Aktionen, die ein geladenes Erwartungsbild voraussetzen
+function ebGeladen() {
+  if (!EB_GELADEN || !EB.blocks.length) {
+    updateHinweis("Bitte zuerst ein Erwartungsbild laden (JSON-Import oder Beispiel).");
+    return false;
+  }
+  return true;
+}
+
+// Validierung eines importierten Erwartungsbilds; liefert eine Liste
+// verständlicher Fehlermeldungen (leer = in Ordnung)
+function validiereEB(d) {
+  const fehler = [];
+  if (!d || typeof d !== "object" || Array.isArray(d)) { fehler.push("Die Datei enthält kein JSON-Objekt."); return fehler; }
+  if (!Array.isArray(d.blocks) || !d.blocks.length) fehler.push("Das Feld „blocks“ fehlt oder enthält keine Aufgabe.");
+  const ids = new Set();
+  (d.blocks || []).forEach((b, bi) => {
+    const nr = "Aufgabe " + (bi + 1);
+    if (!b || typeof b !== "object") { fehler.push(nr + ": Block ist kein Objekt."); return; }
+    if (!String(b.header || "").trim()) fehler.push(nr + ": „header“ (Aufgabenstellung) fehlt.");
+    if (!Array.isArray(b.rows) || !b.rows.length) { fehler.push(nr + ": „rows“ fehlt oder ist leer."); return; }
+    b.rows.forEach((r, ri) => {
+      if (!r || typeof r !== "object") { fehler.push(nr + ", Zeile " + (ri + 1) + ": kein Objekt."); return; }
+      if (!String(r.text || "").trim()) fehler.push(nr + ", Zeile " + (ri + 1) + ": „text“ fehlt.");
+      if (r.err !== undefined) {
+        const e = Number(r.err);
+        if (!isFinite(e) || e < 0) fehler.push(nr + ", Zeile " + (ri + 1) + ": „err“ muss eine Zahl größer oder gleich 0 sein.");
+      }
+      if (r.id !== undefined) {
+        const id = String(r.id);
+        if (!/^[A-Za-z0-9_\-]+$/.test(id)) fehler.push(nr + ", Zeile " + (ri + 1) + ": „id“ enthält ungültige Zeichen (erlaubt: Buchstaben, Zahlen, Unterstrich, Bindestrich).");
+        else if (ids.has(id)) fehler.push(nr + ", Zeile " + (ri + 1) + ": „id“ „" + id + "“ ist doppelt vergeben.");
+        else ids.add(id);
+      }
+    });
+  });
+  return fehler;
+}
+
+// Normalisierung: fehlende IDs ergänzen, gesamtMax automatisch berechnen
+// (ohne Zusatzaufgaben); Rückgabe: { angegeben, berechnet }
+function normalisiereEB(d) {
+  const benutzt = new Set();
+  (d.blocks || []).forEach((b, bi) => {
+    (b.rows || []).forEach((r, ri) => {
+      if (r.err === undefined) return; // Aufgaben-/Überschriftenzeile
+      if (r.id === undefined || r.id === null || String(r.id).trim() === "") {
+        let v = "b" + (bi + 1) + "_r" + (ri + 1);
+        while (benutzt.has(v)) v += "x";
+        r.id = v;
+      }
+      benutzt.add(String(r.id));
+    });
+  });
+  const berechnet = (d.blocks || []).reduce((s, b) => s + (b.rows || []).reduce((t, r) => t + (istZA(r) ? 0 : (Number(r.err) || 0)), 0), 0);
+  const angegeben = Number(d.gesamtMax);
+  d.gesamtMax = berechnet;
+  return { angegeben: isFinite(angegeben) ? angegeben : null, berechnet: berechnet };
+}
+
+// Geladenes Erwartungsbild aktivieren: eigenen Speicherbereich je EB anlegen,
+// gespeicherte Korrekturen dieses EB laden, Oberfläche neu aufbauen
+function ebSetzen(d, dateiname) {
+  EB = { blocks: d.blocks, gesamtMax: d.gesamtMax };
+  EB_GELADEN = true;
+  EB_DATEI = dateiname || String(d.id || "eb");
+  const schluessel = String(d.id || dateiname || "eb").replace(/[^A-Za-z0-9_\-]/g, "_");
+  EB_ID_AKTUELL = schluessel;
+  LS_LISTE = "ebKorr_" + schluessel + "_v1";
+  LS_ENTWURF = "ebEntwurf_" + schluessel + "_v1";
+  LS_KORR_DATUM = "ebKorrDatum_" + schluessel + "_v1";
+  mode = (d.mode === "sek1" || d.mode === "sek2") ? d.mode : mode;
+  const m = { ...(d.meta || {}) };
+  if (!m.titel && d.titel) m.titel = d.titel;
+  if (!m.thema && d.thema) m.thema = d.thema;
+  meta = { ...META_DEFAULT, ...m };
+  werte = {}; marks = {}; kommentare = {}; worturteil = ""; liste = []; geladenId = null;
+  schreibDatum = String(m.schreibdatum || "");
+  try {
+    const rawL = localStorage.getItem(LS_LISTE);
+    if (rawL) liste = JSON.parse(rawL);
+    if (!schreibDatum) { const rawS = localStorage.getItem("ebSchreibDatum_" + schluessel); if (rawS) schreibDatum = rawS; }
+    const rawK = localStorage.getItem(LS_KORR_DATUM);
+    if (rawK) korrDatum = rawK;
+    const rawE = localStorage.getItem(LS_ENTWURF);
+    if (rawE) {
+      const e = JSON.parse(rawE);
+      if (e.meta) meta = { ...meta, ...e.meta };
+      if (e.werte) werte = e.werte;
+      if (e.marks) marks = e.marks;
+      if (e.kommentare) kommentare = e.kommentare;
+      if (e.worturteil !== undefined) worturteil = e.worturteil;
+    }
+  } catch (e) {}
+  document.getElementById("korrdatum").value = korrDatum || "";
+  document.getElementById("schreibdatum").value = schreibDatum || "";
+  document.getElementById("eb-titel").textContent = "Leistungsbewertung: " + (meta.titel || EB_DATEI);
+  renderMain(); renderSidebar(); updateHinweis(); pruefeSpeicher();
+}
+
+// ---------- Server-Modus: Erwartungsbilder und Korrekturen über den lokalen Server ----------
+// Läuft die Seite über den Server (http://localhost:8080), werden Klassen, Erwartungsbilder
+// und Korrekturen zentral verwaltet. Ohne Server (Datei direkt geöffnet) bleibt
+// der Standalone-Modus mit lokalem Browser-Speicher erhalten (Erwartungsbilder werden über den Server geladen).
+let offenerSchueler = null; // aus der Notenverwaltung geöffnet (Klick auf eine Note)
+let ALLE_KLASSEN = [];
+let ALLE_EBS = [];
+
+function klasseLabelFuerEB(eb) {
+  if (eb.klasse) return eb.klasse;
+  if (eb.stufe) return "Klassenstufe " + eb.stufe;
+  return "ohne Klassenangabe";
+}
+// Klassenstufe (Jahrgang) einer Klasse aus der Klassenverwaltung oder dem Namen
+function jahrgangVonKlasse(k) {
+  if (!k) return "";
+  if (k.jahrgang) return String(k.jahrgang);
+  const m = String(k.name || "").match(/\d+/);
+  return m ? m[0] : "";
+}
+async function ladeEBListe() {
+  try {
+    const r = await fetch("/api/ebs");
+    if (!r.ok) return;
+    const d = await r.json();
+    ALLE_EBS = d.ebs || [];
+  } catch (e) {}
+}
+async function ladeKlassenUebersicht() {
+  try {
+    const r = await fetch("/api/klassen");
+    if (!r.ok) return;
+    const d = await r.json();
+    ALLE_KLASSEN = d.klassen || [];
+  } catch (e) {}
+}
+// Klassen- und Kursauswahl aus der Klassenverwaltung (nicht aus den EBs abgeleitet)
+function fuelleKlassenWahl() {
+  const sel = document.getElementById("klasse-wahl");
+  const aktuell = sel.value;
+  const namen = Array.from(new Set(ALLE_KLASSEN.map((k) => k.name))).sort((a, b) => a.localeCompare(b, "de"));
+  sel.innerHTML = '<option value="">Alle Klassen und Kurse</option>' + namen.map((n) => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join("");
+  if (namen.indexOf(aktuell) !== -1) sel.value = aktuell;
+  fuelleEBWahl();
+}
+function fuelleEBWahl() {
+  const sel = document.getElementById("eb-wahl");
+  const k = document.getElementById("klasse-wahl").value;
+  const jahrgang = jahrgangVonKlasse(ALLE_KLASSEN.find((x) => x.name === k));
+  // Erwartungsbilder der gewählten Klasse: direkt zugeordnete sowie EBs der
+  // gleichen Klassenstufe (für mehrere Parallelklassen nutzbar)
+  // Legacy-Feld „klasse“ zählt nur, wenn eine Klasse dieses Namens existiert;
+  // sonst entscheidet die Klassenstufe (Vergleich als Text, 5 == "5")
+  const ebs = ALLE_EBS.filter((e) => {
+    if (!k) return true;
+    if (e.klasse && ALLE_KLASSEN.some((x) => x.name === e.klasse)) return e.klasse === k;
+    return !e.stufe || String(e.stufe) === String(jahrgang);
+  });
+  // Der Platzhalter „Erwartungsbild wählen…“ ist nur die Standardfunktion,
+  // solange noch kein Erwartungsbild geladen ist; danach entfällt er, das
+  // geladene Erwartungsbild wird ausgewählt und kann nicht abgewählt werden
+  const geladen = !!EB_ID_AKTUELL;
+  sel.innerHTML = (geladen ? "" : '<option value="">Erwartungsbild wählen…</option>') +
+    ebs.map((e) => '<option value="' + esc(e.id) + '">' + esc((e.fach ? e.fach + " · " : "") + klasseLabelFuerEB(e) + " · " + e.titel) + "</option>").join("");
+  if (geladen) sel.value = ebs.some((e) => e.id === EB_ID_AKTUELL) ? EB_ID_AKTUELL : "";
+}
+async function klasseGewaehlt() {
+  fuelleEBWahl();
+  // Klassenwechsel: gleich das erste Erwartungsbild der Liste laden; die
+  // gewählte Klasse regelt die Korrekturen (jede Klasse führt ihren eigenen
+  // Korrektur-Satz, z. B. 9a getrennt von 9b)
+  AKTIVE_KLASSE = document.getElementById("klasse-wahl").value || "";
+  const sel = document.getElementById("eb-wahl");
+  const erste = Array.from(sel.options).find((o) => o.value) || null;
+  if (erste && erste.value) {
+    sel.value = erste.value;
+    await ladeEBVonServer(erste.value);
+    return;
+  }
+  if (EB_GELADEN && EB_ID_AKTUELL) {
+    await ladeKorrekturenVonServer(EB_ID_AKTUELL);
+    await vorlagenFuerKlasse(EB);
+  }
+}
+async function ebGewaehlt() {
+  const id = document.getElementById("eb-wahl").value;
+  if (id) await ladeEBVonServer(id);
+}
+
+// Hinterlegte Arbeit (PDF der Aufgabenstellung): Ist zum geladenen Erwartungsbild
+// eine PDF in der Verwaltung hochgeladen worden, erscheint in der Werkzeugleiste
+// die Taste „Arbeit“. Sie klappt die Box links neben dem Korrekturschema auf
+// (schwingt von links ein, in der Größe veränderbar) und wieder zu; die PDF wird
+// beim Zuklappen ausgeschaltet.
+async function pruefeAufgabe() {
+  const btn = document.getElementById("arbeit-btn");
+  const box = document.getElementById("arbeit-box");
+  const frame = document.getElementById("arbeit-frame");
+  const tab = document.getElementById("arbeit-tab");
+  if (box) box.classList.remove("offen");
+  if (frame) frame.data = "";
+  if (btn) btn.style.display = "none";
+  if (!SERVER_MODE || !EB_ID_AKTUELL) return;
+  try {
+    const r = await fetch("/api/eb/aufgabe/" + encodeURIComponent(EB_ID_AKTUELL));
+    if (r.ok) {
+      const url = "/api/eb/aufgabe/" + encodeURIComponent(EB_ID_AKTUELL);
+      if (tab) tab.href = url;
+      if (btn) { btn.dataset.url = url; btn.style.display = "inline-block"; }
+    }
+  } catch (e) { /* Server nicht erreichbar: Taste bleibt ausgeblendet */ }
+}
+function toggleArbeit() {
+  const btn = document.getElementById("arbeit-btn");
+  const box = document.getElementById("arbeit-box");
+  const frame = document.getElementById("arbeit-frame");
+  if (!btn || !box) return;
+  if (box.classList.contains("offen")) {
+    box.classList.remove("offen");
+    if (frame) frame.data = ""; // PDF wird beim Zuklappen ausgeschaltet
+    return;
+  }
+  // Leiste und Seitenverwaltung des eingebetteten Betrachters unterdrücken:
+  // Chromium/Edge über Adressparameter (toolbar/navpanes/pagemode), Firefox
+  // über Abschneiden der eigenen Leiste oben (Klasse „ff“ am Rahmen)
+  const rahmen = document.getElementById("arbeit-rahmen");
+  if (rahmen && navigator.userAgent.indexOf("Firefox") !== -1) rahmen.classList.add("ff");
+  if (frame && btn.dataset.url) frame.data = btn.dataset.url + "#toolbar=0&navpanes=0&pagemode=none&view=FitH&zoom=page-width";
+  box.classList.add("offen");
+}
+
+// Erwartungsbild vom Server laden. Wird es aus der Notenverwaltung eines Kurses
+// heraus geöffnet (klasseAusUrl), wird eine fehlende Klassenzuordnung automatisch
+// ergänzt, sodass das Erwartungsbild dauerhaft zum Kurs gehört.
+async function ladeEBVonServer(id, klasseAusUrl) {
+  // Vor dem Wechsel des Erwartungsbilds: laufende Korrektur sofort sichern,
+  // damit keine Punktvergabe verloren geht (listet noch unter dem alten EB)
+  if (autoSpeicherTimer) { clearTimeout(autoSpeicherTimer); autoSpeicherTimer = null; }
+  autoSpeichernJetzt(true);
+  let d;
+  try {
+    const r = await fetch("/api/eb/" + encodeURIComponent(id));
+    if (!r.ok) { updateHinweis("Erwartungsbild konnte nicht geladen werden (nicht gefunden)."); return; }
+    d = await r.json();
+  } catch (e) { updateHinweis("Server nicht erreichbar."); return; }
+  const fehler = validiereEB(d);
+  if (fehler.length) { updateHinweis("Serverseitige Validierung fehlgeschlagen: " + fehler.join(" ")); return; }
+  normalisiereEB(d);
+  // Klassenkontext: URL-Parameter (aus der Notenverwaltung oder der Kursübersicht),
+  // sonst feste Klasse des Erwartungsbilds, sonst aktuelle Auswahl in der Kopfzeile
+  // Ein Legacy-Feld „klasse“ ohne existierende Klasse wird ignoriert
+  const klasseBekannt = !!(d.klasse && ALLE_KLASSEN.some((x) => x.name === d.klasse));
+  AKTIVE_KLASSE = klasseAusUrl || (klasseBekannt ? d.klasse : "") || (document.getElementById("klasse-wahl") ? document.getElementById("klasse-wahl").value : "") || "";
+  let zugeordnet = "";
+  let zugeordnetStufe = false;
+  if (klasseAusUrl && !klasseBekannt && !d.stufe) {
+    // Noch unzugeordnetes Erwartungsbild: die Klassenstufe der öffnenden Klasse
+    // übernehmen, damit es in allen Klassen dieser Stufe auffindbar ist (9a und 9b);
+    // lässt sich keine Stufe ableiten, wird die Klasse direkt zugeordnet
+    const jg = jahrgangVonKlasse(ALLE_KLASSEN.find((x) => x.name === klasseAusUrl));
+    if (jg) { d.stufe = jg; zugeordnetStufe = true; } else d.klasse = klasseAusUrl;
+    try {
+      await fetch("/api/eb/" + encodeURIComponent(id), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) });
+      zugeordnet = jg ? ("Klassenstufe " + jg) : klasseAusUrl;
+      await ladeEBListe();
+      fuelleKlassenWahl();
+    } catch (e) {}
+  }
+  offenerSchueler = null;
+  ebSetzen(d, id + ".json");
+  await ladeKorrekturenVonServer(id);
+  await vorlagenFuerKlasse(d);
+  await pruefeAufgabe();
+  await oeffneAusUrlParametern();
+  // Ohne Schüler-Verweis aus der URL: die erste Schülerin oder den ersten
+  // Schüler der Liste öffnen, damit statt eines Strichs der Name erscheint
+  if (!offenerSchueler && !geladenId && liste.length) lade(liste[0].id);
+  // Menü aktualisieren: geladenes Erwartungsbild auswählen, Platzhalter entfällt
+  fuelleEBWahl();
+  if (zugeordnet) updateHinweis(zugeordnetStufe
+    ? "Erwartungsbild automatisch der " + zugeordnet + " zugeordnet (in allen Klassen dieser Stufe nutzbar)."
+    : "Erwartungsbild automatisch dem Kurs „" + zugeordnet + "“ zugeordnet.");
+}
+
+// Korrekturvorlagen automatisch aus der Klassenliste anlegen: Für jede Schülerin
+// und jeden Schüler der zugeordneten Klasse wird beim Laden ein Eintrag erstellt,
+// sofern noch keiner existiert. Eine erneute Namen-Erfassung im Viewer entfällt.
+async function vorlagenFuerKlasse(d) {
+  const klassenName = AKTIVE_KLASSE || d.klasse || "";
+  if (!klassenName) {
+    updateHinweis("Keine Klasse gewählt: Bitte oben eine Klasse oder einen Kurs wählen, damit Korrekturen je Schülerin und Schüler automatisch angelegt werden.");
+    return;
+  }
+  let k = null;
+  try {
+    const r = await fetch("/api/klassen");
+    if (!r.ok) return;
+    const dd = await r.json();
+    k = (dd.klassen || []).find((x) => x.name === klassenName);
+  } catch (e) { return; }
+  if (!k || !Array.isArray(k.schueler) || !k.schueler.length) return;
+  const jetzt = new Date().toLocaleString("de-DE");
+  let hinzu = 0;
+  k.schueler.forEach((s) => {
+    if (liste.find((e) => e.schuelerId === s.id)) return;
+    liste.push({ id: neueId(), schuelerId: s.id, mode, meta: { ...meta, name: s.name }, werte: {}, marks: {}, kommentare: {}, korrDatum, gespeichertAm: jetzt });
+    hinzu++;
+  });
+  if (hinzu) {
+    liste.sort((a, b) => String(a.meta?.name || "").localeCompare(String(b.meta?.name || ""), "de"));
+    saveListe();
+    renderSidebar();
+    updateHinweis("Vorlagen für " + hinzu + " Schülerinnen und Schüler der Klasse „" + klassenName + "“ angelegt (siehe Gespeicherte Korrekturen).");
+  }
+}
+async function ladeKorrekturenVonServer(id) {
+  try {
+    // Klassenspezifischer Satz (z. B. ka1__9a); ohne Klassenkontext wie bisher je EB
+    let blob = null;
+    const r = await fetch("/api/korrekturen/" + encodeURIComponent(korrKey() || id));
+    if (r.ok) blob = await r.json();
+    // Migration: ältere Bestände liegen unter der reinen EB-ID; sie werden
+    // übernommen, solange der klassenbezogene Satz noch leer ist
+    const hatDaten = (b) => !!b && ((Array.isArray(b.liste) && b.liste.length > 0) || !!b.entwurf);
+    if (!hatDaten(blob) && AKTIVE_KLASSE) {
+      try {
+        const r2 = await fetch("/api/korrekturen/" + encodeURIComponent(id));
+        if (r2.ok) {
+          const alt = await r2.json();
+          if (hatDaten(alt)) blob = alt;
+        }
+      } catch (e) {}
+    }
+    if (!blob) blob = { liste: [] };
+    liste = Array.isArray(blob.liste) ? blob.liste : [];
+    if (blob.korrDatum) { korrDatum = blob.korrDatum; document.getElementById("korrdatum").value = korrDatum; }
+    geladenId = null;
+    werte = {}; marks = {}; kommentare = {}; worturteil = "";
+    renderMain(); renderSidebar(); updateHinweis();
+  } catch (e) {}
+}
+// Öffnet die Korrektur der Schülerin oder des Schülers aus der Notenverwaltung
+// (?eb=...&schueler=...&name=...); existiert noch keine Korrektur, wird der
+// Name vorausgefüllt und beim automatischen Speichern verknüpft.
+async function oeffneAusUrlParametern() {
+  const p = new URLSearchParams(location.search);
+  const sid = p.get("schueler");
+  if (!sid) return;
+  const eintrag = liste.find((e) => e.schuelerId === sid);
+  if (eintrag) { lade(eintrag.id); return; }
+  offenerSchueler = { id: sid, name: p.get("name") || "" };
+  meta = { ...meta, name: offenerSchueler.name };
+  geladenId = null;
+  saveDraft();
+  renderMain();
+  updateHinweis("Keine gespeicherte Korrektur für " + (offenerSchueler.name || "diesen Schüler / diese Schülerin") + ": Bitte korrigieren; die Korrektur wird automatisch gespeichert und verknüpft.");
+}
+
+// ---------- Farbwelt (Aa-Menü neben der Benutzeranzeige) ----------
+// Drei Farbwelten im Dokumentcharakter: Weiß (Standard), Sepia und
+// Dunkel (Anthrazit, kein reines Schwarz). Die Wahl gilt global für den gesamten
+// Nutzer und wird mit dem Benutzerkonto auf dem Server gespeichert (zusätzliche
+// lokale Sicherung für den Standalone-Modus ohne Server). Das Erwartungsbild
+// selbst (Dokument, Druck) bleibt in jeder Farbwelt unverändert.
+const THEMEN = [
+  { id: "supernote", label: "Weiß" },
+  { id: "sepia", label: "Sepia" },
+  { id: "dunkel", label: "Dunkel (Anthrazit)" }
+];
+function themeAnwenden(id) {
+  if (!THEMEN.some((t) => t.id === id)) id = "supernote";
+  document.documentElement.className = id === "supernote" ? "" : "theme-" + id;
+  document.querySelectorAll(".theme-eintrag").forEach((el) => { el.classList.toggle("aktiv", el.dataset.theme === id); });
+}
+function themeMenue(zeigen) {
+  const b = document.getElementById("theme-bereich");
+  if (b) b.classList.toggle("open", zeigen);
+}
+function themeMenueToggle(event) {
+  if (event && event.stopPropagation) event.stopPropagation();
+  const b = document.getElementById("theme-bereich");
+  if (b) b.classList.toggle("open");
+}
+// Benutzermenü (Kennwort ändern, Abmelden) neben der Farbwelt, wie im Dashboard
+function benutzerMenue(zeigen) {
+  const b = document.getElementById("benutzer-bereich");
+  if (b) b.classList.toggle("open", zeigen);
+}
+function benutzerMenueToggle(event) {
+  if (event && event.stopPropagation) event.stopPropagation();
+  const b = document.getElementById("benutzer-bereich");
+  if (b) b.classList.toggle("open");
+}
+function themeAusLokal() {
+  let id = null;
+  try { id = localStorage.getItem("eb-theme"); } catch (e) {}
+  themeAnwenden(id || "supernote");
+}
+async function themeWaehlen(id) {
+  themeAnwenden(id);
+  themeMenue(false);
+  try { localStorage.setItem("eb-theme", id); } catch (e) {}
+  try { await fetch("/api/einstellungen", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: id }) }); } catch (e) {}
+}
+async function kennwortAendern() {
+  const alt = prompt("Aktuelles Kennwort:");
+  if (alt === null) return;
+  const neu = prompt("Neues Kennwort (mindestens 6 Zeichen):");
+  if (neu === null) return;
+  try {
+    const r = await fetch("/api/passwort", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ alt, neu }) });
+    const d = await r.json().catch(() => ({}));
+    updateHinweis(r.ok ? "Das Kennwort wurde geändert." : "Kennwortänderung fehlgeschlagen: " + ((d && d.fehler) || "unbekannter Fehler"));
+  } catch (e) { updateHinweis("Server nicht erreichbar."); }
+}
+async function abmelden() {
+  try { await fetch("/api/logout", { method: "POST" }); } catch (e) {}
+  window.location.href = "/login.html";
+}
+
+// ---------- Sitzungs-Timer: automatische Abmeldung bei Inaktivität ----------
+// Nach zwei Minuten ohne Eingabe erscheint neben der Benutzeranzeige ein
+// Countdown; nach 15 Minuten Inaktivität meldet sich das Fenster automatisch
+// ab. Jede Aktivität (Maus, Tastatur, Klick, Scroll) setzt die Sitzung zurück
+// und verlängert sie gleitend auch auf dem Server (Ping, höchstens einmal je
+// Minute).
+const SITZUNG_DAUER_MS = 15 * 60 * 1000;
+const SITZUNG_ANZEIGE_MS = 2 * 60 * 1000;
+let sitzungAktivSeit = Date.now();
+let sitzungPingUm = 0;
+let sitzungAbgemeldet = false;
+function sitzungAktiv() {
+  sitzungAktivSeit = Date.now();
+  const jetzt = Date.now();
+  if (jetzt - sitzungPingUm > 60000) {
+    sitzungPingUm = jetzt;
+    try { fetch("/api/ping").catch(() => {}); } catch (e) {}
+  }
+}
+["mousemove", "keydown", "click", "scroll", "pointerdown", "touchstart"].forEach((name) =>
+  window.addEventListener(name, sitzungAktiv, { passive: true }));
+function sitzungTicken() {
+  const el = document.getElementById("sitzung-timer");
+  if (!el || sitzungAbgemeldet) return;
+  const inaktiv = Date.now() - sitzungAktivSeit;
+  if (inaktiv >= SITZUNG_DAUER_MS) {
+    sitzungAbgemeldet = true;
+    el.style.display = "none";
+    abmelden();
+    return;
+  }
+  if (inaktiv >= SITZUNG_ANZEIGE_MS) {
+    const rest = Math.ceil((SITZUNG_DAUER_MS - inaktiv) / 1000);
+    el.textContent = "Auto-Abmeldung in " + String(Math.floor(rest / 60)).padStart(2, "0") + ":" + String(rest % 60).padStart(2, "0");
+    el.style.display = "inline";
+  } else {
+    el.style.display = "none";
+  }
+}
+setInterval(sitzungTicken, 1000);
+
+// Benutzernamen ändern (Kennwort bestätigt die Änderung); die Anzeige
+// „Angemeldet: …“ aktualisiert sich unmittelbar
+async function benutzernameAendern() {
+  const kennwort = prompt("Zur Bestätigung das aktuelle Kennwort eingeben:");
+  if (kennwort === null) return;
+  const nutzerNeu = prompt("Neuer Benutzername (3 bis 30 Zeichen):");
+  if (nutzerNeu === null) return;
+  try {
+    const r = await fetch("/api/benutzername", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kennwort, nutzerNeu }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d && d.ok) {
+      const bn = document.getElementById("benutzer-name");
+      if (bn) bn.textContent = "Angemeldet: " + d.nutzer;
+      updateHinweis("Der Benutzername wurde geändert.");
+    } else {
+      updateHinweis("Benutzername konnte nicht geändert werden: " + ((d && d.fehler) || "unbekannter Fehler") + ".");
+    }
+  } catch (e) { updateHinweis("Server nicht erreichbar."); }
+}
+
+// Bewertungsraster (Notenschlüssel) je Schule: Standard ist fest implementiert;
+// die JSON-Vorlage dient als Orientierung, ein importiertes Raster gilt global
+const BEWERTUNG_STANDARD = {
+  sek1: [{ ergebnis: "1", abProzent: 95 }, { ergebnis: "2", abProzent: 80 }, { ergebnis: "3", abProzent: 60 }, { ergebnis: "4", abProzent: 45 }, { ergebnis: "5", abProzent: 26 }, { ergebnis: "6", abProzent: 0 }],
+  sek2: [{ ergebnis: "15", abProzent: 95 }, { ergebnis: "14", abProzent: 90 }, { ergebnis: "13", abProzent: 85 }, { ergebnis: "12", abProzent: 80 }, { ergebnis: "11", abProzent: 75 }, { ergebnis: "10", abProzent: 70 }, { ergebnis: "9", abProzent: 65 }, { ergebnis: "8", abProzent: 60 }, { ergebnis: "7", abProzent: 55 }, { ergebnis: "6", abProzent: 50 }, { ergebnis: "5", abProzent: 45 }, { ergebnis: "4", abProzent: 40 }, { ergebnis: "3", abProzent: 33 }, { ergebnis: "2", abProzent: 28 }, { ergebnis: "1", abProzent: 20 }, { ergebnis: "0", abProzent: 0 }]
+};
+let BEWERTUNG_AKTUELL = null; // null = Standard
+function bewertungPaare(liste) {
+  return (Array.isArray(liste) ? liste : []).map((x) => [String(x.ergebnis), Number(x.abProzent)]);
+}
+// Eigenes Raster vom Server übernehmen (überlagert die Standard-Schlüssel)
+async function bewertungLaden() {
+  try {
+    const r = await fetch("/api/bewertung");
+    if (!r || !r.ok) return;
+    const d = await r.json().catch(() => null);
+    if (!d || !d.bewertung) return;
+    BEWERTUNG_AKTUELL = d.standard ? null : d.bewertung;
+    const s1 = bewertungPaare(d.bewertung.sek1), s2 = bewertungPaare(d.bewertung.sek2);
+    if (s1.length >= 2) SCHLUESSEL_SEK1 = s1;
+    if (s2.length >= 2) SCHLUESSEL_SEK2 = s2;
+  } catch (e) {}
+}
+function bewertungDialogOeffnen() {
+  document.getElementById("bewertung-overlay").classList.add("open");
+  bewertungRendern();
+}
+function bewertungDialogSchliessen() {
+  document.getElementById("bewertung-overlay").classList.remove("open");
+}
+function bewertungRendern() {
+  const bw = BEWERTUNG_AKTUELL || BEWERTUNG_STANDARD;
+  const zeile = (e) => "<tr><td>" + esc(String(e.ergebnis)) + "</td><td>ab " + String(e.abProzent).replace(".", ",") + " %</td></tr>";
+  const tabelle = (liste) => "<table class='eb-table'><thead><tr><th>Ergebnis</th><th>Ab Prozent</th></tr></thead><tbody>" + liste.map(zeile).join("") + "</tbody></table>";
+  document.getElementById("bewertung-inhalt").innerHTML =
+    "<p class='klein' style='margin:0 0 4px'>Gültiges Raster: <strong>" + (BEWERTUNG_AKTUELL ? "eigenes Raster (importiert)" : "Standard-Raster") + "</strong></p>" +
+    "<div style='display:flex;gap:16px;flex-wrap:wrap'><div><p class='klein' style='margin:0'>Sek I (Noten)</p>" + tabelle(bw.sek1) + "</div>" +
+    "<div><p class='klein' style='margin:0'>Sek II (Notenpunkte)</p>" + tabelle(bw.sek2) + "</div></div>";
+}
+function bewertungVorlageExport() {
+  const vorlage = {
+    version: 1,
+    typ: "skriptorium-bewertungsraster",
+    hinweis: "Bewertungsraster (Notenschlüssel) für Skriptorium. Je Stufe eine Liste von Stufen mit ergebnis (Note oder Notenpunkte als Text) und abProzent (ab diesem Prozentanteil gilt das Ergebnis, 0 bis 100, absteigend sortiert). Die Tendenz (+/−) in der Sek I ergänzt das System automatisch; die unterste Stufe (ab 0 Prozent) bleibt ohne Tendenz. Nach dem Anpassen als JSON importieren.",
+    bewertung: JSON.parse(JSON.stringify(BEWERTUNG_STANDARD))
+  };
+  const blob = new Blob([JSON.stringify(vorlage, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bewertungsraster-vorlage.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function bewertungImport(ev) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const leser = new FileReader();
+  leser.onload = async () => {
+    let d = null;
+    try { d = JSON.parse(leser.result); } catch (e) {}
+    const bw = d && d.bewertung ? d.bewertung : d;
+    if (!bw || !Array.isArray(bw.sek1) || !Array.isArray(bw.sek2)) { updateHinweis("Die Datei ist kein gültiges Bewertungsraster (sek1 und sek2 erwartet)."); ev.target.value = ""; return; }
+    try {
+      const r = await fetch("/api/bewertung", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bewertung: bw }) });
+      const a = await r.json().catch(() => null);
+      if (r.ok && a && a.ok) {
+        BEWERTUNG_AKTUELL = a.bewertung;
+        const s1 = bewertungPaare(a.bewertung.sek1), s2 = bewertungPaare(a.bewertung.sek2);
+        if (s1.length >= 2) SCHLUESSEL_SEK1 = s1;
+        if (s2.length >= 2) SCHLUESSEL_SEK2 = s2;
+        bewertungRendern();
+        updateHinweis("Eigenes Bewertungsraster übernommen: Es gilt ab sofort global für Verwaltung und Korrektur.");
+      } else {
+        updateHinweis("Bewertungsraster konnte nicht übernommen werden: " + ((a && a.fehler) || "unbekannter Fehler") + ".");
+      }
+    } catch (e) { updateHinweis("Server nicht erreichbar."); }
+    ev.target.value = "";
+  };
+  leser.readAsText(f);
+}
+async function bewertungZuruecksetzen() {
+  if (!confirm("Eigenes Bewertungsraster löschen und zum Standard-Raster zurückkehren?")) return;
+  try {
+    const r = await fetch("/api/bewertung", { method: "DELETE" });
+    const a = await r.json().catch(() => null);
+    if (r.ok && a && a.ok) {
+      BEWERTUNG_AKTUELL = null;
+      const std = a.bewertung || BEWERTUNG_STANDARD;
+      const s1 = bewertungPaare(std.sek1), s2 = bewertungPaare(std.sek2);
+      if (s1.length >= 2) SCHLUESSEL_SEK1 = s1;
+      if (s2.length >= 2) SCHLUESSEL_SEK2 = s2;
+      bewertungRendern();
+      updateHinweis("Das Standard-Bewertungsraster ist wieder gültig.");
+    } else {
+      updateHinweis("Zurücksetzen fehlgeschlagen: " + ((a && a.fehler) || "unbekannter Fehler") + ".");
+    }
+  } catch (e) { updateHinweis("Server nicht erreichbar."); }
+}
+
+// Zurück zur Verwaltung: Der Dashboard-Knopf ist ein reiner Verweis auf die
+// Startseite ("/") und führt unabhängig von der Browser-Historie (auch nach
+// dem Durchklicken mehrerer Klassen und Erwartungsbilder) immer dorthin.
+function zurueckZurVerwaltung() {
+  return true;
+}
+
+// Server-Modus beim Start erkennen; Klasse/EB-Auswahl einblenden
+async function initServerModus() {
+  try {
+    const r = await fetch("/api/status");
+    if (!r || !r.ok) { themeAusLokal(); return; }
+    const d = await r.json().catch(() => ({}));
+    SERVER_MODE = true;
+    document.getElementById("menu-auswahl").style.display = "inline-block";
+    document.getElementById("zurueck-btn").style.display = "inline-block";
+    document.getElementById("notenuebersicht-btn").style.display = "inline-block";
+    document.getElementById("notiz-btn").style.display = "inline-block";
+    if (d && d.nutzer) {
+      const bn = document.getElementById("benutzer-name");
+      bn.textContent = "Angemeldet: " + d.nutzer;
+      document.getElementById("benutzer-knopf").style.display = "inline-block";
+    }
+    themeAnwenden((d && d.theme) || "supernote");
+    await bewertungLaden();
+    await Promise.all([ladeKlassenUebersicht(), ladeEBListe()]);
+    fuelleKlassenWahl();
+    const p = new URLSearchParams(location.search);
+    if (p.get("eb")) {
+      // Vorauswahl Klasse aus Parameter, dann EB laden (Zuordnung erfolgt automatisch)
+      const kl = p.get("klasse");
+      if (kl) { const sel = document.getElementById("klasse-wahl"); sel.value = kl; fuelleEBWahl(); }
+      document.getElementById("eb-wahl").value = p.get("eb");
+      await ladeEBVonServer(p.get("eb"), kl || "");
+      document.getElementById("eb-wahl").value = p.get("eb");
+      // Auswertung (Klassenübersicht und Kriterienanalyse) direkt öffnen,
+      // z. B. aus der Durchschnittszeile der Notenverwaltung aufgerufen
+      if (p.get("auswertung") && ebGeladen()) openAuswertung();
+    } else {
+      // Gleich das erste Erwartungsbild der Liste laden (erste Reihe, erster Eintrag)
+      const sel = document.getElementById("eb-wahl");
+      const erste = Array.from(sel.options).find((o) => o.value) || null;
+      if (erste && erste.value) {
+        sel.value = erste.value;
+        await ladeEBVonServer(erste.value);
+      } else {
+        updateHinweis("Bitte in der Werkzeugleiste über das Menü „Erwartungsbild“ Klasse und Erwartungsbild wählen.");
+      }
+    }
+  } catch (e) { themeAusLokal(); /* Standalone-Modus */ }
+}
+
+// Start: gespeicherte Daten laden; Korrekturdatum aus lokalem Speicher vorbelegen
+(function init() {
+  try {
+    const rawL = localStorage.getItem(LS_LISTE);
+    if (rawL) liste = JSON.parse(rawL);
+    const rawK = localStorage.getItem(LS_KORR_DATUM);
+    if (rawK) { korrDatum = rawK; document.getElementById("korrdatum").value = rawK; }
+    const rawE = localStorage.getItem(LS_ENTWURF);
+    if (rawE) {
+      const e = JSON.parse(rawE);
+      if (e.mode) mode = e.mode;
+      if (e.meta) meta = { ...META_DEFAULT, ...e.meta };
+      if (e.werte) werte = e.werte;
+      if (e.marks) marks = e.marks;
+      if (e.kommentare) kommentare = e.kommentare;
+      if (e.worturteil !== undefined) worturteil = e.worturteil;
+    }
+  } catch (e) {}
+  renderMain();
+  renderSidebar();
+  updateHinweis();
+  pruefeSpeicher();
+  initServerModus();
+})();
+</script>
+<div class="status" id="status" style="display:none"></div>
+</body>
+</html>

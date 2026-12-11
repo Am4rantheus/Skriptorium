@@ -1,0 +1,11 @@
+# Personenbezogene und vertrauliche Anwendungsdaten
+/data/
+
+# Lokale Node.js-Artefakte
+/node_modules/
+npm-debug.log*
+
+# Lokale Sicherungen und Editor-Dateien
+*.bak
+*.zip
+.DS_Store

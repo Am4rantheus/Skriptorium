@@ -1,0 +1,19 @@
+services:
+  skriptorium:
+    build: .
+    container_name: skriptorium
+    restart: unless-stopped
+    ports:
+      # Notation: "Hostport:Containerport"; der Containerport bleibt stets 8080
+      # (siehe Dockerfile). Nur die linke Zahl darf angepasst werden.
+      #
+      # Dauerbetrieb mit HTTPS über den Reverse-Proxy der NAS (empfohlen):
+      # Der Proxy läuft auf der NAS selbst und erreicht den Container über
+      # Loopback. Ziel des Reverse-Proxys: http://localhost:8080
+      - "127.0.0.1:8080:8080"
+      #
+      # Test im Heimnetz ohne Reverse-Proxy (vorübergehend, danach wieder
+      # auskommentieren): Aufruf dann über http://NAS-IP:8090
+      # - "8090:8080"
+    volumes:
+      - ./data:/app/data

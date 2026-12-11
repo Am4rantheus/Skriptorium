@@ -1,0 +1,11 @@
+{
+  "name": "skriptorium",
+  "version": "1.6.8",
+  "description": "Lokales Verwaltungssystem für Erwartungsbilder, Klassen und Noten (keine Abhängigkeiten, keine externen APIs)",
+  "author": "Am4rantheus",
+  "license": "CC-BY-NC-SA-4.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
