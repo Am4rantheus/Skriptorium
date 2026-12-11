@@ -36,10 +36,9 @@
   select:focus, input:focus, textarea:focus { outline: 2px solid #111; outline-offset: -1px; }
   textarea { width: 100%; }
   .inhalt { padding: 20px; max-width: 1500px; margin: 0 auto; }
-  /* Einklappbare Hinweise: Lange Erklärtexte bleiben abrufbar, stören aber nicht */
-  details.hinweis-details { margin: 0 0 10px; }
-  details.hinweis-details summary { cursor: pointer; font-size: 12px; color: #595959; user-select: none; }
-  details.hinweis-details summary:hover { color: #111; }
+  .hilfe-knopf { min-width: 38px; padding: 4px 8px; font-size: 18px; line-height: 1.2; background: #111; color: #fff; border: 1px solid transparent; }
+  .hilfe-knopf:hover { background: #111; color: #fff; border-color: #fff; }
+  #hilfe-inhalt { white-space: pre-line; }
   /* Auf großen Bildschirmen weniger Rand: Klassenverwaltung, Epochalnotizen
      und Prozessnoten nutzen die volle Breite (Notenverwaltung und Viewer behalten ihr Maß) */
   #inhalt-klassen .inhalt, #inhalt-noten .inhalt, #inhalt-epochalnoten .inhalt, #inhalt-prozessnoten .inhalt, #inhalt-ebs .inhalt { max-width: none; }
@@ -299,6 +298,8 @@
   html.theme-sepia .ep-notizblock-text { color: #5c4d36; }
   html.theme-sepia #benutzer-knopf, html.theme-sepia .theme-btn { background: #4a3b28; color: #f7f0dd; border-color: #4a3b28; }
   html.theme-sepia #benutzer-knopf:hover, html.theme-sepia .theme-btn:hover { background: #4a3b28; color: #f7f0dd; border-color: #f7f0dd; }
+  html.theme-sepia .hilfe-knopf { background: #111; color: #fff; border-color: transparent; }
+  html.theme-sepia .hilfe-knopf:hover { background: #111; color: #fff; border-color: #fff; }
   html.theme-sepia select, html.theme-sepia input[type="text"], html.theme-sepia input[type="number"], html.theme-sepia input[type="date"], html.theme-sepia textarea { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
   html.theme-sepia select:focus, html.theme-sepia input:focus, html.theme-sepia textarea:focus { outline-color: #4a3b28; }
   html.theme-sepia .panel { background: #f7f0dd; border-color: #4a3b28; }
@@ -365,6 +366,8 @@
   html.theme-dunkel .ep-viewer-text { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
   html.theme-dunkel #benutzer-knopf, html.theme-dunkel .theme-btn { background: #22262a; color: #e6e8ea; border-color: #22262a; }
   html.theme-dunkel #benutzer-knopf:hover, html.theme-dunkel .theme-btn:hover { background: #22262a; color: #e6e8ea; border-color: #e6e8ea; }
+  html.theme-dunkel .hilfe-knopf { background: #111; color: #fff; border-color: transparent; }
+  html.theme-dunkel .hilfe-knopf:hover { background: #111; color: #fff; border-color: #fff; }
   html.theme-dunkel select, html.theme-dunkel input[type="text"], html.theme-dunkel input[type="number"], html.theme-dunkel input[type="date"], html.theme-dunkel textarea { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
   html.theme-dunkel select:focus, html.theme-dunkel input:focus, html.theme-dunkel textarea:focus { outline-color: #e6e8ea; }
   html.theme-dunkel .panel { background: #383e44; border-color: #e6e8ea; }
@@ -583,7 +586,7 @@
   html.theme-dunkel .ep-viewer-text-titel { color: #b9bfc6; }
   html.theme-sepia .ep-viewer-text { border-color: #4a3b28; background: #f1e8d2; color: #3a3020; }
   html.theme-dunkel .ep-viewer-text { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
-  #epochal-viewer-frame, #pn-viewer-frame, #bogen-viewer-frame { width: 100%; height: 100%; border: 0; display: block; }
+  #epochal-viewer-frame, #pn-viewer-frame, #bogen-viewer-frame, #ep-import-datum-pdf { width: 100%; height: 100%; border: 0; display: block; }
   .ep-seite { width: 119mm; height: 159mm; box-sizing: border-box; border: 1.2pt solid #000; background: #fff; color: #000; padding: 6mm; page-break-after: always; break-after: page; font-family: "Open Sans", Arial, sans-serif; display: flex; flex-direction: column; line-height: 1.25; overflow: hidden; }
   .ep-seite:last-child { page-break-after: auto; break-after: auto; }
   .ep-kopf { flex: none; display: flex; align-items: center; gap: 4mm; border-bottom: 1.2pt solid #000; padding-bottom: 3mm; }
@@ -611,6 +614,8 @@
   html.theme-sepia .pn-notiz-kriterium { color: #5c4d36; }
   html.theme-dunkel .pn-notiz-kriterium { color: #b9bfc6; }
   .pn-tab-name { font-weight: bold; }
+  .ep-tabellen-scroll, .pn-tabellen-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+  .ep-tabelle, .pn-tabelle { min-width: 760px; }
 
   /* ---------- Tablet und Mobil: Reiterleiste gleichmäßig umbrechen ---------- */
   /* Die fünf Reiter teilen sich die Breite in einem Raster; der letzte Reiter */
@@ -627,6 +632,11 @@
     .tabs { grid-template-columns: repeat(2, 1fr); }
     .tabbtn { font-size: 12px; gap: 5px; padding: 7px 6px; }
     .tabbtn svg { width: 18px; height: 18px; }
+    .inhalt { padding: 10px; min-width: 0; }
+    .panel, .tab-ihalt { min-width: 0; }
+    .panel { padding: 12px 10px; }
+    .screen-header { padding: 10px; }
+    .panel-titelzeile h2 { font-size: 15px; }
   }
 </style>
 </head>
@@ -635,6 +645,7 @@
   <div class="screen-header">
     <svg width="26" height="26" role="img" aria-label="Skriptorium: Initiale S" style="flex:none" viewBox="0 0 1024 1024" fill="currentColor"><path d="M452.8128 212.48a410.112 410.112 0 0 1 133.5296-2.6624c41.984 6.144 84.992 19.0464 118.272 41.2672a61.44 61.44 0 0 1-68.1984 102.2976c-12.8-8.6016-36.2496-17.408-67.584-21.9136a287.5392 287.5392 0 0 0-92.672 1.536c-29.9008 5.8368-50.176 16.0768-61.2352 26.624-8.3968 7.9872-13.7216 17.92-11.264 36.864 1.536 10.6496 6.144 19.0464 26.9312 28.9792 24.576 11.4688 57.9584 18.2272 102.4 27.136 39.5264 7.9872 90.3168 18.2272 131.2768 40.2432 45.6704 24.576 83.968 66.2528 88.064 133.12 3.8912 62.2592-21.8112 111.3088-64.512 143.4624-39.3216 29.696-89.4976 42.5984-135.5776 47.0016a479.232 479.232 0 0 1-140.288-8.3968c-42.1888-8.8064-85.504-24.064-116.224-47.104a61.44 61.44 0 0 1 73.728-98.304c10.24 7.68 33.5872 18.0224 67.7888 25.1904 32.768 6.8608 69.8368 9.5232 103.3216 6.3488 34.4064-3.2768 59.1872-12.288 73.216-22.8352 10.752-8.192 17.2032-17.92 15.9744-37.5808-1.024-15.0528-6.2464-23.3472-23.552-32.6656-22.1184-11.776-54.0672-19.1488-97.6896-27.9552-38.8096-7.8848-89.2928-17.3056-130.2528-36.5568-44.6464-21.0944-87.6544-58.368-96.256-123.904-7.7824-57.7536 11.264-106.8032 47.9232-141.9264 34.0992-32.768 79.872-49.9712 122.88-58.368z" /></svg>
     <span class="titel">Skriptorium</span>
+    <button class="btn klein-btn hilfe-knopf" onclick="hilfeOeffnen()" aria-label="Hilfe zur aktuellen Seite öffnen" aria-haspopup="dialog" title="Funktionen der aktuellen Seite erklären">❔</button>
     <span class="theme-bereich" id="benutzer-bereich">
       <span class="sitzung-timer" id="sitzung-timer" title="Automatische Abmeldung nach 15 Minuten Inaktivität; jede Aktivität unterbricht den Countdown" style="display:none"></span>
       <button class="btn klein-btn" id="benutzer-knopf" onclick="benutzerMenueToggle(event)" style="display:none" title="Benutzermenü: Kennwort ändern, Benutzernamen ändern, Bewertungsraster, sämtliche Daten löschen, abmelden"><span class="klein" id="benutzer-name"></span> ▾</button>
@@ -666,13 +677,18 @@
   </div>
   <div class="status" id="status"></div>
   <div class="hinweisbox" id="hinweis"></div>
+  <div class="modal-overlay" id="hilfe-overlay" onclick="if (event.target === this) hilfeSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hilfe-titel" style="max-width:680px">
+      <div class="modal-kopf-flex"><h2 id="hilfe-titel">Hilfe</h2><button class="btn modal-close" onclick="hilfeSchliessen()" title="Schließen">X</button></div>
+      <div id="hilfe-inhalt" class="klein" style="font-size:14px;line-height:1.55"></div>
+    </div>
+  </div>
 
   <!-- Klassenverwaltung -->
   <div class="tab-ihalt aktiv" id="inhalt-klassen">
     <div class="inhalt">
       <div class="panel">
         <h2>Schuljahr</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Klassen und Kurse sind nach Schuljahren organisiert: Anlegen und Übersicht beziehen sich stets auf das gewählte Schuljahr. Über „Neues Schuljahr anlegen“ lässt sich ein weiteres Schuljahr festhalten und dafür eine eigene Klassenübersicht führen. „Schuljahr beenden“ erstellt eine Sicherung aller Daten des gewählten Schuljahres (Klassen mit Schülerinnen und Schülern, Fächer und Wichtungen, Notentabellen, Durchschnitte, Korrekturen, sämtliche Erwartungsbilder mit ihrer Kennung sowie die Epochalnotizen mit Text und Tags, ohne PDF-Anhänge) als herunterladbare Datei; „Importieren“ liest eine solche Sicherung wieder ein, stellt die Klassen, Noten, Korrekturen, Erwartungsbilder und Epochalnotizen wieder her und ersetzt die Klassen und Noten dieses Schuljahres.</p></details>
         <div class="zeile">
           Schuljahr: <select id="sj-wahl" onchange="schuljahrWechseln()" title="Gewähltes Schuljahr: Anlegen und Übersicht der Klassen beziehen sich auf dieses Schuljahr"></select>
           <button class="btn" onclick="schuljahrNeuToggle()" title="Ein weiteres Schuljahr anlegen und dafür Klassen und Kurse erfassen">Neues Schuljahr anlegen</button>
@@ -696,7 +712,6 @@
           </select>
           <button class="btn" onclick="neueKlasse()">Anlegen</button>
         </div>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Die Klasse oder der Kurs wird im oben gewählten Schuljahr angelegt. Der Typ legt die Bewertungsebene fest und kann später geändert werden.</p></details>
       </div>
       <div class="panel">
         <h2 id="kl-ueberschrift">Übersicht der Klassen und Kurse</h2>
@@ -710,7 +725,6 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Erwartungsbild hochladen (JSON)</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Eine oder mehrere Dateien werden beim Hochladen geprüft (Aufgaben, Punkte, IDs) und zentral gespeichert; mehrere JSON-Dateien lassen sich gleichzeitig auswählen (Massenimport). Anzahl und Gewichtung der Aufgaben sind frei; fehlende IDs werden ergänzt, der Gesamtwert wird automatisch berechnet, Zusatzaufgaben zählen nicht in das Maximum. Gespeicherte Erwartungsbilder lassen sich anschließend vollständig bearbeiten.</p></details>
         <div class="zeile">
           <input type="file" id="eb-upload" accept=".json,application/json" multiple onchange="ebHochladen(event)" />
           <button class="btn" onclick="vorlageExportieren()" title="Grundlagendatei mit Schema, Regeln und Bewertungsschlüssel herunterladen">Vorlage für die KI-Generierung exportieren</button>
@@ -718,7 +732,6 @@
       </div>
       <div class="panel">
         <h2>Gespeicherte Erwartungsbilder</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Die Liste ist nach Fächern gruppiert und innerhalb eines Fachs sortiert; jede Gruppe lässt sich auf- und zuklappen. Über „PDF hochladen“ lässt sich die Aufgabenstellung der eigentlichen Arbeit hinterlegen; sie erscheint im Skriptorium-Viewer als Box „Arbeit“ neben dem Korrekturschema. Über „Bearbeiten“ lässt sich zusätzlich die Bezeichnung in der Verwaltung ändern, ohne den Titel im Ausdruck zu verändern.</p></details>
         <div class="zeile">
           <input type="text" id="eb-suche" placeholder="Erwartungsbilder durchsuchen (Titel, Fach, Klassenstufe)…" oninput="ebSucheGeaendert(this.value)" style="flex:1;min-width:220px;max-width:420px" />
           <select id="eb-sortierung" onchange="ebSortierungGeaendert(this.value)" title="Sortierung innerhalb des Fachs">
@@ -756,20 +769,18 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Epochalnoten: Beobachtungen und Noten je Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse wird je Schülerin und Schüler eine Seite des Notiz-PDF (119 × 159 mm, 3:4, E-Ink-Stil) erstellt: laufende Nummer, Name, Datumfeld sowie Kästchen für positive und negative Beobachtungen und Notizen. Die Seite lässt sich über den Druckdialog ausdrucken und handschriftlich beschriften. Über „Epochalnote vergeben …“ werden Bezeichnung, Fach, Halbjahr, Wichtung und Farbe festgelegt; die Noten und Worturteile stammen aus der Tabelle. Optional wird die Epochalnote als neue Leistungsspalte in der Notenverwaltung angelegt.</p></details>
         <div class="zeile">
           Klasse/Kurs: <select id="ep-klasse" onchange="epochalPanel()"></select>
         </div>
       </div>
       <div class="panel">
         <h2>Notizen und Epochalnoten der Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Über „Notiz“ öffnet sich je Schülerin und Schüler ein Fenster: Dort lassen sich das Datum der Beobachtung festlegen, eine beschriftete Notiz-Seite als PDF anhängen und unten eine eigene Notiz festhalten. Gespeichert erscheint die Notiz als Block in der Spalte „Notizen“; ein Klick darauf zeigt das PDF und die eigene Notiz, wie im Skriptorium-Viewer die Aufgabenstellung. In derselben Tabelle wird je Schülerin und Schüler die Epochalnote erfasst (Enter springt zur nächsten Zeile); jede Änderung wird automatisch gespeichert. Rechts lassen sich der Bogen drucken und das Worturteil erfassen. Der Bogen führt die gesammelten Notizen (eigene und aus den Erwartungsbildern, ohne deren Verweis) mit Datum auf und schließt mit dem Worturteil. Tags sind ein privater Hinweis der Lehrkraft und erscheinen nicht im Bogen.</p></details>
         <div class="zeile" style="margin:8px 0;justify-content:flex-end">
           <button class="btn" onclick="epochalNoteVergebenOeffnen()" title="Epochalnote für die gewählte Klasse vergeben: Noten und Worturteile aus der Tabelle, optional als Leistung in der Notenverwaltung">Epochalnote vergeben …</button>
           <button class="btn" onclick="epochalVerlaufOeffnen()" title="Verlaufsdiagramm der Notizen der gewählten Klasse: Wertungen der Sek I beziehungsweise BE der Sek II über der Zeit, mit Ø-Linie je Beobachtung als Anhaltspunkt für die Epochalnote">Verlauf</button>
           <button class="btn" onclick="epArbeitsBogenDrucken('')" title="Bögen je Schülerin und Schüler über den Druckdialog ausgeben (fester A4-Rand von 15 mm): gesammelte Notizen, Epochalnote und Worturteil aus der Tabelle; Drucktitel Skriptorium_Epochalnote_Tabelle_Klasse_Schuljahr.pdf">Bögen drucken (PDF)</button>
-          <button class="btn" onclick="epochalVorlageDrucken()" title="Notiz-PDF mit einer Seite je Schülerin und Schüler erstellen: Druckdialog mit dem Dateinamen Skriptorium_Epochalnotiz_Klasse_Schuljahr.pdf; jede Seite trägt ein Lesezeichen mit dem Namen">Notiz-PDF erstellen</button>
-          <button class="btn" onclick="document.getElementById('ep-import-input').click()" title="Ausgefülltes Notiz-PDF einsortieren: Die Lesezeichen der Seiten tragen die Namen; jede erkannte Seite wird der Schülerin bzw. dem Schüler als Epochalnotiz mit dieser Seite als PDF-Anhang zugeordnet">Notiz-PDF einsortieren</button>
+          <button class="btn" onclick="epochalVorlageHerunterladen()">Notiz-PDF</button>
+          <button class="btn" onclick="document.getElementById('ep-import-input').click()">Notiz-PDF einsortieren</button>
           <input type="file" id="ep-import-input" accept="application/pdf" style="display:none" onchange="epNotizPdfImportieren(event)">
         </div>
         <div id="ep-liste"></div>
@@ -784,7 +795,6 @@
     <div class="inhalt">
       <div class="panel">
         <h2>Prozessnoten: Beobachtungsprozesse je Klasse</h2>
-        <details class="hinweis-details"><summary>Hinweise</summary><p class="klein">Für die gewählte Klasse lässt sich ein Prozess anlegen (etwa eine Referatsphase oder ein Beobachtungszeitraum): Je Schülerin und Schüler werden Notizen mit Datum, Kriterium (Sehr gut bis Ungenügend), PDF-Anhang und eigenem Text festgehalten; jede Änderung wird automatisch gespeichert. Am Ende erhält jede Schülerin und jeder Schüler eine Prozessnote, und aus den Notizen und Hinweisen lässt sich ein Bogen im Layout der Erwartungsbilder drucken.</p></details>
         <div class="zeile">
           Klasse/Kurs: <select id="pn-klasse" onchange="prozessPanel()"></select>
           <button class="btn" onclick="prozessNeuOeffnen()" title="Neuen Prozess für die gewählte Klasse anlegen: je Schülerin und Schüler ein Beobachtungsbogen">Neuen Prozess anlegen …</button>
@@ -793,6 +803,7 @@
       <div class="panel">
         <h2>Prozesse der Klasse</h2>
         <div id="pn-liste"></div>
+        <input type="file" id="pn-import-input" accept="application/pdf" style="display:none" onchange="prozessNotizPdfImportieren(event)">
       </div>
     </div>
   </div>
@@ -956,6 +967,21 @@
       </div>
       <div class="ep-viewer-rahmen" id="epochal-viewer-rahmen"><object id="epochal-viewer-frame" type="application/pdf" data="" aria-label="Notizblatt (PDF)"></object></div>
       <a id="epochal-viewer-tab" class="ep-viewer-tab" href="" target="_blank">PDF in neuem Tab öffnen</a>
+    </div>
+  </div>
+  <div class="modal-overlay" id="ep-import-datum-overlay" onclick="if (event.target === this) epImportDatumEntscheiden('abbrechen')">
+    <div class="modal" style="max-width:760px">
+      <div class="modal-kopf-flex"><h2 id="ep-import-datum-titel">Beobachtungsdatum bestätigen</h2><button class="btn modal-close" onclick="epImportDatumEntscheiden('abbrechen')" title="Import abbrechen">X</button></div>
+      <p class="klein" id="ep-import-datum-info"></p>
+      <label for="ep-import-datum">Datum der Beobachtung</label>
+      <input type="date" id="ep-import-datum" required />
+      <div class="ep-viewer-rahmen" style="height:48vh;margin-top:8px">
+        <object id="ep-import-datum-pdf" type="application/pdf" data="" aria-label="Zugeordnete Notizseite"></object>
+      </div>
+      <div class="ov-knoepfe zwei" style="grid-template-columns:1fr 1fr">
+        <button class="btn" onclick="epImportDatumEntscheiden('speichern')">Datum bestätigen und Notiz speichern</button>
+        <button class="btn" onclick="epImportDatumEntscheiden('abbrechen')" title="Diese und alle weiteren noch nicht gespeicherten Seiten abbrechen">Import abbrechen</button>
+      </div>
     </div>
   </div>
   <div class="modal-overlay" id="pn-viewer-overlay" onclick="if (event.target === this) pnViewerSchliessen()">
@@ -1470,6 +1496,105 @@ let speicherAusstehend = false;          // schützt noch nicht gespeicherte Än
 
 function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function neueId() { return (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(36).slice(2)); }
+function schuelerIdsErgaenzen(klassenListe) {
+  let geaendert = false;
+  (Array.isArray(klassenListe) ? klassenListe : []).forEach((k) => {
+    if (!k || !Array.isArray(k.schueler)) return;
+    k.schueler.forEach((s) => {
+      if (!s || typeof s !== "object") return;
+      if (s.id === undefined || s.id === null || !String(s.id).trim()) {
+        s.id = neueId();
+        geaendert = true;
+      } else if (typeof s.id !== "string") {
+        s.id = String(s.id);
+        geaendert = true;
+      }
+    });
+  });
+  return geaendert;
+}
+function schuelerNameNormalisieren(name) {
+  return String(name || "").normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("de");
+}
+function schuelerIdentitaeten(kid) {
+  const ziel = klasseById(kid);
+  const schonInKlasse = new Set((ziel && Array.isArray(ziel.schueler) ? ziel.schueler : []).map((s) => String(s.id || "")));
+  const nachId = new Map();
+  klassen.forEach((k) => {
+    if (!k || !Array.isArray(k.schueler)) return;
+    k.schueler.forEach((s) => {
+      const id = String(s && s.id || "").trim();
+      if (!id || schonInKlasse.has(id)) return;
+      let p = nachId.get(id);
+      if (!p) {
+        p = { id, name: String(s.name || ""), namen: new Set(), kontexte: new Set() };
+        nachId.set(id, p);
+      }
+      if (s.name) p.namen.add(String(s.name));
+      p.kontexte.add(String(k.name || "Klasse") + (k.schuljahr ? " (" + k.schuljahr + ")" : ""));
+    });
+  });
+  return Array.from(nachId.values()).map((p) => ({
+    id: p.id,
+    name: p.name || Array.from(p.namen)[0] || "",
+    namen: Array.from(p.namen),
+    kontext: Array.from(p.kontexte).join(", ")
+  })).sort((a, b) => a.name.localeCompare(b.name, "de") || a.id.localeCompare(b.id));
+}
+function schuelerRedundanzenPruefen(klassenListe) {
+  const innerhalbKlasse = [];
+  const namen = new Map();
+  const idNamen = new Map();
+  (Array.isArray(klassenListe) ? klassenListe : []).forEach((k) => {
+    if (!k || !Array.isArray(k.schueler)) return;
+    const idsInKlasse = new Set();
+    k.schueler.forEach((s) => {
+      if (!s || typeof s !== "object") return;
+      const id = String(s.id || "").trim();
+      if (!id) return;
+      if (idsInKlasse.has(id)) innerhalbKlasse.push((s.name || id) + " in " + (k.name || "unbekannter Klasse") + " (" + (k.schuljahr || "ohne Schuljahr") + ")");
+      idsInKlasse.add(id);
+      const name = schuelerNameNormalisieren(s.name);
+      if (!name) return;
+      if (!namen.has(name)) namen.set(name, new Map());
+      const personen = namen.get(name);
+      if (!personen.has(id)) personen.set(id, { name: String(s.name), kontexte: new Set() });
+      personen.get(id).kontexte.add((k.name || "unbekannte Klasse") + (k.schuljahr ? " (" + k.schuljahr + ")" : ""));
+      if (!idNamen.has(id)) idNamen.set(id, new Map());
+      const bekannteNamen = idNamen.get(id);
+      if (!bekannteNamen.has(name)) bekannteNamen.set(name, { name: String(s.name), kontexte: new Set() });
+      bekannteNamen.get(name).kontexte.add((k.name || "unbekannte Klasse") + (k.schuljahr ? " (" + k.schuljahr + ")" : ""));
+    });
+  });
+  const moeglicheDuplikate = [];
+  namen.forEach((personen) => {
+    if (personen.size < 2) return;
+    const varianten = Array.from(personen.entries()).map(([id, p]) => p.name + " [ID " + id.slice(0, 8) + "; " + Array.from(p.kontexte).join(", ") + "]");
+    moeglicheDuplikate.push(varianten.join(" ↔ "));
+  });
+  const idMitMehrerenNamen = [];
+  idNamen.forEach((namenJeId, id) => {
+    if (namenJeId.size < 2) return;
+    idMitMehrerenNamen.push("ID " + id.slice(0, 8) + ": " + Array.from(namenJeId.values()).map((p) => p.name + " [" + Array.from(p.kontexte).join(", ") + "]").join(" ↔ "));
+  });
+  return { innerhalbKlasse, moeglicheDuplikate, idMitMehrerenNamen };
+}
+function schuelerIndexErstellen(klassenListe) {
+  const index = new Map();
+  (Array.isArray(klassenListe) ? klassenListe : []).forEach((k) => {
+    if (!k || !Array.isArray(k.schueler)) return;
+    k.schueler.forEach((s) => {
+      if (!s || typeof s !== "object") return;
+      const id = String(s && s.id || "").trim();
+      if (!id) return;
+      if (!index.has(id)) index.set(id, { id, namen: new Set(), klassen: [] });
+      const person = index.get(id);
+      if (s.name) person.namen.add(String(s.name));
+      person.klassen.push({ id: k.id, name: k.name, schuljahr: k.schuljahr || "" });
+    });
+  });
+  return Array.from(index.values()).map((p) => ({ id: p.id, namen: Array.from(p.namen), klassen: p.klassen }));
+}
 let hinweisTimer = null;
 function hinweis(t) {
   const el = document.getElementById("hinweis");
@@ -1507,15 +1632,18 @@ function parseName(zeile) {
 
 // ---------- Laden und Speichern ----------
 async function ladeAlles() {
+  let schuelerIdsErgaenzt = false;
   try {
     const [rk, rn, re] = await Promise.all([fetch("/api/klassen"), fetch("/api/noten"), fetch("/api/ebs")]);
     const dk = await rk.json(); klassen = dk.klassen || []; schuljahre = Array.isArray(dk.schuljahre) ? dk.schuljahre : [];
+    schuelerIdsErgaenzt = schuelerIdsErgaenzen(klassen);
     try { const gs = localStorage.getItem("eb-schuljahr"); if (gs) aktivesSchuljahr = gs; } catch (e) {}
     noten = await rn.json(); if (!noten.tabellen) noten = { tabellen: {} };
     const de = await re.json(); ebs = de.ebs || [];
   } catch (e) { hinweis("Server nicht erreichbar. Bitte prüfen, ob der Server läuft."); return; }
   klassen.sort((a, b) => a.name.localeCompare(b.name, "de"));
   klassen.forEach(sortiereSchueler); // Nummerierung folgt dem Nachnamen
+  if (schuelerIdsErgaenzt) speichern();
   fuelleNotenKlassen();
   klassenUebersicht();
   ebTabelleRendern();
@@ -1592,6 +1720,20 @@ function tabWechseln(t) {
   if (t === "epochalnoten") epochalPanel();
   if (t === "prozessnoten") prozessPanel();
 }
+const SEITEN_HILFE = {
+  klassen: ["Klassenverwaltung", "Klassen und Kurse werden schuljahresbezogen angelegt. In der Übersicht verwaltest du Schülerinnen und Schüler, Schüler-IDs, Fächer und Wichtungen. Über Export und Import sicherst oder überträgst du die Daten eines Schuljahres; „Schuljahr beenden“ erstellt zuerst eine Sicherung und entfernt danach die Daten dieses Schuljahres."],
+  noten: ["Notenverwaltung", "Wähle eine Klasse oder einen Kurs und ein Fach, um Noten und Leistungen zu verwalten. Leistungsspalten lassen sich nach Halbjahr, Wichtung und Farbe organisieren; Durchschnittswerte und Tendenzen werden berechnet. Verknüpfte Erwartungsbilder und Korrekturen können aus der Tabelle geöffnet werden."],
+  epochalnoten: ["Epochalnoten", "Erfasse pro Schülerin oder Schüler datierte Beobachtungen mit Text, Tags, Wertung und PDF-Anhang. Die Notiz-PDF-Vorlage enthält Schüler-IDs und PDF-Lesezeichen; beim Import wird jede Seite zugeordnet, Handschrift und Annotationen werden übernommen. Optional kannst du jede Seite prüfen und ein Datum bestätigen. Noten und Worturteile werden in der Tabelle gepflegt und als Bogen ausgegeben."],
+  prozessnoten: ["Prozessnoten", "Lege für eine Klasse oder einen Kurs einen benannten Beobachtungsprozess an. Darin speicherst du pro Schülerin oder Schüler datierte Notizen mit Kriterien, Text und PDF-Anhang und trägst die Prozessnote ein. Die Notiz-PDF-Vorlage übernimmt den Prozesstitel und Schüler-IDs; importierte Seiten werden dem passenden Prozess und Kind zugeordnet. Optional prüfst du jede Seite und bestätigst ihr Datum. Prozesse können abgeschlossen, wieder geöffnet und als Bögen ausgegeben werden."],
+  ebs: ["Erwartungsbild-Verwaltung", "Lade Erwartungsbilder als JSON-Dateien hoch, bearbeite sie und hinterlege bei Bedarf die Aufgabenstellung als PDF. Gespeicherte Erwartungsbilder lassen sich nach Fach, Titel oder Klassenstufe durchsuchen, sortieren und im Viewer öffnen."]
+};
+function hilfeOeffnen() {
+  const seite = SEITEN_HILFE[aktiverTab] || SEITEN_HILFE.klassen;
+  document.getElementById("hilfe-titel").textContent = seite[0];
+  document.getElementById("hilfe-inhalt").textContent = seite[1];
+  document.getElementById("hilfe-overlay").classList.add("open");
+}
+function hilfeSchliessen() { document.getElementById("hilfe-overlay").classList.remove("open"); }
 
 // ---------- Klassenverwaltung (Übersicht, auf- und zuklappbar) ----------
 function klasseById(kid) { return klassen.find((k) => k.id === kid) || null; }
@@ -1715,7 +1857,25 @@ async function schuljahrBeenden(nurExport) {
   if (!sj) { hinweis("Bitte zunächst eine Klasse mit Schuljahr anlegen."); return; }
   const ks = klassen.filter((k) => (k.schuljahr || "") === sj);
   if (!ks.length) { hinweis("In diesem Schuljahr ist keine Klasse angelegt."); return; }
-  const exp = { version: 6, typ: "eb-schuljahr-export", schuljahr: sj, exportiertAm: new Date().toISOString().slice(0, 10), klassen: ks, noten: { tabellen: {} }, korrekturen: {}, durchschnitte: {}, kopfnoten: {}, ebs: {}, epochalnotizen: [] };
+  if (schuelerIdsErgaenzen(klassen)) speichern();
+  const redundanzen = schuelerRedundanzenPruefen(klassen);
+  if (redundanzen.innerhalbKlasse.length) {
+    hinweis("Export abgebrochen: In einer Klasse ist dieselbe Schüler-ID mehrfach eingetragen: " + redundanzen.innerhalbKlasse.slice(0, 3).join("; "));
+    return;
+  }
+  const pruefHinweise = [];
+  if (redundanzen.moeglicheDuplikate.length) {
+    pruefHinweise.push("Gleicher Name mit unterschiedlichen IDs (mögliche Duplikate):\n" + redundanzen.moeglicheDuplikate.slice(0, 6).join("\n"));
+    if (redundanzen.moeglicheDuplikate.length > 6) pruefHinweise.push("… und " + (redundanzen.moeglicheDuplikate.length - 6) + " weitere Namensübereinstimmung(en).");
+  }
+  if (redundanzen.idMitMehrerenNamen.length) {
+    pruefHinweise.push("Eine ID mit unterschiedlichen Namen (mögliche Namensänderungen oder Fehlzuordnungen):\n" + redundanzen.idMitMehrerenNamen.slice(0, 6).join("\n"));
+    if (redundanzen.idMitMehrerenNamen.length > 6) pruefHinweise.push("… und " + (redundanzen.idMitMehrerenNamen.length - 6) + " weitere ID-Abweichung(en).");
+  }
+  if (pruefHinweise.length) {
+    if (!confirm("Die datensatzweite Schülerprüfung hat mögliche Redundanzen oder abweichende Zuordnungen gefunden. Bitte die Identitäten prüfen. Der Export enthält einen ID-Index zur Kontrolle.\n\n" + pruefHinweise.join("\n\n") + "\n\nTrotzdem exportieren?")) return;
+  }
+  const exp = { version: 7, typ: "eb-schuljahr-export", schuljahr: sj, exportiertAm: new Date().toISOString().slice(0, 10), klassen: ks, schueler: schuelerIndexErstellen(ks), noten: { tabellen: {} }, korrekturen: {}, durchschnitte: {}, kopfnoten: {}, ebs: {}, epochalnotizen: [] };
   ks.forEach((k) => {
     exp.durchschnitte[k.id] = {};
     k.schueler.forEach((s) => {
@@ -1852,6 +2012,13 @@ function schuljahrImportieren(ev) {
     let exp = null;
     try { exp = JSON.parse(leser.result); } catch (e) { hinweis("Die Datei ist keine gültige JSON-Sicherung."); ev.target.value = ""; return; }
     if (!exp || exp.typ !== "eb-schuljahr-export" || !Array.isArray(exp.klassen)) { hinweis("Diese Datei ist keine Sicherung eines Schuljahres (falsches Format)."); ev.target.value = ""; return; }
+    schuelerIdsErgaenzen(exp.klassen);
+    const doppelteSchuelerIds = schuelerRedundanzenPruefen(exp.klassen).innerhalbKlasse;
+    if (doppelteSchuelerIds.length) {
+      hinweis("Die Sicherung enthält mehrfach verwendete Schüler-IDs innerhalb derselben Klasse und wurde nicht importiert: " + doppelteSchuelerIds.slice(0, 3).join("; "));
+      ev.target.value = "";
+      return;
+    }
     const sj = String(exp.schuljahr || "");
     if (!confirm("Sicherung des Schuljahres " + sj + " einlesen? Vorhandene Klassen und Noten dieses Schuljahres werden ersetzt; enthaltene Erwartungsbilder und Epochalnotizen (Text und Tags) werden zusätzlich wiederhergestellt.")) { ev.target.value = ""; return; }
     // Regelmäßigen Noten-Abruf für die Dauer des Imports aussetzen: Der Server
@@ -1999,12 +2166,15 @@ function klassenPanelHtml(k) {
   if (k.schueler.length) {
     h += '<table class="tabelle schuelerliste"><thead><tr><th class="num" style="width:40px">#</th><th>Name</th><th></th></tr></thead><tbody>';
     k.schueler.forEach((s, si) => {
-      h += '<tr><td class="lfd">' + (si + 1) + '</td><td><input type="text" value="' + esc(s.name) + '" onchange="schuelerUmbenennen(\'' + k.id + '\',\'' + s.id + '\',this.value)" /></td>' +
+      h += '<tr><td class="lfd">' + (si + 1) + '</td><td><input type="text" value="' + esc(s.name) + '" onchange="schuelerUmbenennen(\'' + k.id + '\',\'' + s.id + '\',this.value)" /><div class="klein" style="margin:2px 0">ID: <code>' + esc(s.id) + '</code></div></td>' +
         '<td><button class="btn gefahr" onclick="schuelerLoeschen(\'' + k.id + '\',\'' + s.id + '\')">Entfernen</button></td></tr>';
     });
     h += "</tbody></table>";
   } else h += '<div class="leer">Noch keine Schülerinnen und Schüler angelegt.</div>';
-  h += '<div class="zeile" style="margin-top:8px;">Name: <input type="text" id="neuer-schueler-' + k.id + '" placeholder="Vorname Nachname" /> <button class="btn" onclick="schuelerNeu(\'' + k.id + '\')">Hinzufügen</button></div>';
+  h += '<div class="zeile" style="margin-top:8px;">Name: <input type="text" id="neuer-schueler-' + k.id + '" placeholder="Vorname Nachname" /> Vorhandene Person: <select id="neuer-schueler-id-' + k.id + '" onchange="schuelerIdentitaetWaehlen(\'' + k.id + '\')" title="Dieselbe Person aus einer anderen Klasse oder einem anderen Schuljahr auswählen, um ihre ID beizubehalten"><option value="">Neue Person (neue ID)</option>' +
+    schuelerIdentitaeten(k.id).map((person) => '<option value="' + esc(person.id) + '" data-name="' + esc(person.name) + '">' + esc(person.namen.join(" / ") + " — " + person.kontext + " · ID " + person.id.slice(0, 8)) + "</option>").join("") +
+    '</select> <button class="btn" onclick="schuelerNeu(\'' + k.id + '\')">Hinzufügen</button></div>' +
+    '<p class="klein" style="margin:4px 0">Bei einem Klassen- oder Schuljahreswechsel dieselbe Person auswählen; so bleibt ihre ID erhalten. Gleichnamige Personen werden mit Klasse und Schuljahr unterschieden.</p>';
   h += '<h3>Mehrere Namen gleichzeitig einfügen (Zwischenablage, zeilenweise)</h3>';
   h += '<textarea id="namenfeld-' + k.id + '" rows="5" placeholder="Nachname, Vorname (Kurs)&#10;Nachname, Vorname (Kurs)"></textarea>' +
     '<div class="zeile" style="margin-top:6px;"><label class="klein" style="cursor:pointer;white-space:nowrap"><input type="checkbox" id="klassisch-' + k.id + '"' + (k.klassisch ? " checked" : "") + ' /> Klassischer Modus</label>' +
@@ -2067,14 +2237,34 @@ function schuelerNeu(kid) {
   const k = klasseById(kid); if (!k) return;
   const name = document.getElementById("neuer-schueler-" + kid).value.trim();
   if (!name) return;
-  k.schueler.push({ id: neueId(), name });
+  const identitaet = document.getElementById("neuer-schueler-id-" + kid).value;
+  const bekannte = identitaet && schuelerIdentitaeten(kid).find((p) => p.id === identitaet);
+  if (identitaet && !bekannte) { hinweis("Die ausgewählte Schüler-ID ist nicht mehr verfügbar. Bitte die Person erneut auswählen."); return; }
+  if (identitaet && k.schueler.some((s) => String(s.id) === identitaet)) { hinweis("Diese Person ist in der Klasse bereits eingetragen."); return; }
+  k.schueler.push({ id: bekannte ? bekannte.id : neueId(), name });
   sortiereSchueler(k);
   klassenUebersicht(); notenAnzeigen(); speichern();
+}
+function schuelerIdentitaetWaehlen(kid) {
+  const auswahl = document.getElementById("neuer-schueler-id-" + kid);
+  const name = document.getElementById("neuer-schueler-" + kid);
+  const option = auswahl && auswahl.options[auswahl.selectedIndex];
+  if (option && option.value && option.dataset.name) name.value = option.dataset.name;
 }
 function schuelerAusNamen(kid) {
   const k = klasseById(kid); if (!k) return;
   const namen = document.getElementById("namenfeld-" + kid).value.split(/\r?\n/).map(parseName).filter(Boolean);
   if (!namen.length) return;
+  const vorhandeneNamen = new Set();
+  klassen.forEach((klasse) => (Array.isArray(klasse.schueler) ? klasse.schueler : []).forEach((s) => {
+    const n = schuelerNameNormalisieren(s.name);
+    if (n) vorhandeneNamen.add(n);
+  }));
+  const abgleich = Array.from(new Set(namen.filter((n) => vorhandeneNamen.has(schuelerNameNormalisieren(n)))));
+  if (abgleich.length) {
+    hinweis("Nicht übernommen: " + abgleich.join(", ") + " ist bereits im Datenbestand. Diese Personen einzeln hinzufügen und die passende ID auswählen oder bewusst als neue Person anlegen.");
+    return;
+  }
   // Klassischer Modus: die Namen folgen der Reihenfolge der Eingabe; sonst
   // richtet sich die Nummerierung wie gehabt nach dem Nachnamen
   const klassisch = !!(document.getElementById("klassisch-" + kid) || {}).checked;
@@ -2095,7 +2285,9 @@ function schuelerLoeschen(kid, sid) {
   const s = k.schueler.find((x) => x.id === sid);
   if (!s || !confirm("„" + s.name + "“ wirklich entfernen?")) return;
   k.schueler = k.schueler.filter((x) => x.id !== sid);
-  Object.values(noten.tabellen).forEach((t) => { if (t.werte) delete t.werte[sid]; });
+  Object.keys(noten.tabellen).forEach((key) => {
+    if (key.split("|")[0] === kid && noten.tabellen[key].werte) delete noten.tabellen[key].werte[sid];
+  });
   klassenUebersicht(); notenAnzeigen(); speichern();
 }
 
@@ -3094,11 +3286,23 @@ function kopfnotePdfSeite(d, k, s) {
   var x = PDF_RAND_MM, B = PDF_BLATT_B - 2 * PDF_RAND_MM;
   var y = PDF_RAND_MM;
   var feld = kopfnoteFeld(k, s.id);
-  var titelH = 2.5 + 5.6 + 4.7 + 2.5;
+  var titelH = 25.5;
   pdfRechteck(d, x, y, B, titelH, PDF_GRAU_TITEL, PDF_SCHWARZ, 1.2);
-  pdfText(d, x, y + 6.1, "Kopfnoten · " + s.name, 12.5, true, B);
-  pdfText(d, x, y + 11.3, k.name + (k.schuljahr ? " · Schuljahr " + k.schuljahr : ""), 10.5, true, B);
-  pdfText(d, x, y + 16.0, "Notizen der Bereiche Mitarbeit, Fleiß, Ordnung und Betragen", 10.5, false, B);
+  pdfLinie(d, x, y + 8.5, x + B, y + 8.5, PDF_SCHWARZ, 1);
+  pdfLinie(d, x, y + 16.5, x + B, y + 16.5, PDF_SCHWARZ, 1);
+  pdfText(d, x + 2.5, y + 6.1, "Kopfnoten", 12.5, true);
+  var titelSpalten = [25, B - 25 - 30 - 42, 30, 42];
+  var titelWerte = ["Name:", s.name, "Klasse:", k.name];
+  var titelX = x;
+  titelSpalten.forEach(function (breite, i) {
+    if (i) pdfLinie(d, titelX, y + 8.5, titelX, y + 16.5, PDF_SCHWARZ, 1);
+    pdfUmbruch(titelWerte[i], breite - 4, 9.5, i % 2 === 0).slice(0, 2).forEach(function (zeile, zi) {
+      pdfText(d, titelX + 2, y + 12.3 + zi * 3.8, zeile, 9.5, i % 2 === 0);
+    });
+    titelX += breite;
+  });
+  pdfText(d, x + 2.5, y + 19.8, "Schuljahr: " + (k.schuljahr || "–"), 9, true);
+  pdfText(d, x + 2.5, y + 23.5, "Notizen zu Mitarbeit, Fleiß, Ordnung und Betragen", 8.5);
   y += titelH + 4;
   // Metazeile: Klasse, Kopfnote HJ 1, Kopfnote HJ 2
   var hM = 4.2 + 5;
@@ -4210,12 +4414,12 @@ function epFachTabelleHtml(k, fachWert, notizenKlasse) {
         tags.map((t) => '<option value="' + esc(t) + '"' + (t === epTagFilter ? " selected" : "") + ">" + esc(t) + "</option>").join("") +
         "</select></label></div>";
   }
-  h += '<table class="tabelle ep-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:110px" /><col />' + (hatTags ? '<col style="width:150px" />' : "") + '<col style="width:90px" /><col style="width:150px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen</th>' + (hatTags ? "<th>Tags</th>" : "") + '<th>Epochalnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
+  h += '<div class="ep-tabellen-scroll"><table class="tabelle ep-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:110px" /><col />' + (hatTags ? '<col style="width:150px" />' : "") + '<col style="width:90px" /><col style="width:150px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen</th>' + (hatTags ? "<th>Tags</th>" : "") + '<th>Epochalnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
   // Sichtbare Zeilen (Tag-Filter blendet Schülerinnen und Schüler ohne
   // passende Notiz aus); die Epochalnote-Eingabe springt mit Enter zur
   // nächsten sichtbaren Zeile
   const notizenGefiltert = (sid) => {
-    let eigene = epochalNotizen.filter((n) => n.schuelerId === sid);
+    let eigene = epochalNotizen.filter((n) => n.klasseId === k.id && n.schuelerId === sid);
     eigene = eigene.filter((n) => fachWert === "ohne" ? !n.fachId : n.fachId === fachWert);
     if (epTagFilter) eigene = eigene.filter((n) => epTagsZerlegen(n.tag).indexOf(epTagFilter) !== -1);
     return eigene;
@@ -4245,7 +4449,7 @@ function epFachTabelleHtml(k, fachWert, notizenKlasse) {
       '<td><button class="btn mini" onclick="epArbeitsBogenDrucken(\'' + esc(sc.id) + '\')" title="Bogen für ' + esc(sc.name) + ' als PDF mit festem A4-Rand von 15 mm erstellen: gesammelte Notizen, Epochalnote und Worturteil aus der Tabelle">Bogen</button> <button class="btn mini" onclick="epUrteilDialog(\'' + esc(sc.id) + '\')" title="Worturteil zur Epochalnote (erscheint im Bogen)">Urteil</button></td>' +
       "</tr>";
   });
-  h += "</tbody></table>";
+  h += "</tbody></table></div>";
   const notizenFach = notizenKlasse.filter((n) => fachWert === "ohne" ? !n.fachId : n.fachId === fachWert);
   h += epSammlungHtml(k, notizenFach);
   return h;
@@ -4546,44 +4750,89 @@ function epVorlageBox(d, x, y, b, h, titel, linien) {
 // Eine Seite des Notiz-PDF (119 x 159 mm, E-Ink-Stil) als echte PDF-Seite;
 // das Layout folgt der früheren Druckvorlage: Kopf mit Nummernkasten, Name
 // und Datumlinie, Unterzeile, Kästen Positiv/Negativ und Notizen
-function epVorlagePdfSeite(d, nr, name, klassenName, schuljahr) {
+function epVorlagePdfSeite(d, nr, name, schuelerId, klassenName, schuljahr, seitenTitel) {
   pdfSeiteNeu(d);
   pdfRechteck(d, 0, 0, 119, 159, null, PDF_SCHWARZ, 1.2);
   pdfRechteck(d, 6, 6, 10, 10, null, PDF_SCHWARZ, 1.2);
   pdfText(d, 6, 13.4, String(nr), 15, true, 10);
   pdfText(d, 20, 13.3, String(name || ""), 13.5, true);
+  pdfText(d, 20, 17.2, "ID: " + String(schuelerId || ""), 5.5, false);
   var datumW = pdfTextBreiteMm("Datum:", false, 10);
   pdfText(d, 113 - 27 - datumW - 1.5, 13.2, "Datum:", 10);
   pdfLinie(d, 113 - 27, 13.2, 113, 13.2, PDF_SCHWARZ, 0.7);
   pdfLinie(d, 6, 19, 113, 19, PDF_SCHWARZ, 1.2);
-  pdfText(d, 6, 24.2, "Epochalnote · Beobachtung im Unterricht", 9);
-  var rechts = String(klassenName || "") + (schuljahr ? " · " + schuljahr : "");
-  pdfText(d, 113 - pdfTextBreiteMm(rechts, false, 9), 24.2, rechts, 9);
-  epVorlageBox(d, 6, 27, 51.5, 78, "Positiv", 7);
-  epVorlageBox(d, 61.5, 27, 51.5, 78, "Negativ", 7);
+  if (seitenTitel) {
+    let titelGroesse = 9;
+    while (titelGroesse > 2 && pdfTextBreiteMm(seitenTitel, false, titelGroesse) > 107) titelGroesse -= 0.5;
+    pdfText(d, 6, 24.2, String(seitenTitel), titelGroesse);
+    pdfText(d, 6, 26.8, String(klassenName || "") + (schuljahr ? " · " + schuljahr : ""), 7);
+    epVorlageBox(d, 6, 29, 51.5, 76, "Positiv", 7);
+    epVorlageBox(d, 61.5, 29, 51.5, 76, "Negativ", 7);
+  } else {
+    pdfText(d, 6, 24.2, "Epochalnote · Beobachtung im Unterricht", 9);
+    var rechts = String(klassenName || "") + (schuljahr ? " · " + schuljahr : "");
+    pdfText(d, 113 - pdfTextBreiteMm(rechts, false, 9), 24.2, rechts, 9);
+    epVorlageBox(d, 6, 27, 51.5, 78, "Positiv", 7);
+    epVorlageBox(d, 61.5, 27, 51.5, 78, "Negativ", 7);
+  }
   epVorlageBox(d, 6, 109, 107, 44, "Notizen", 8);
 }
-async function epochalVorlageDrucken() {
+async function epochalVorlageHerunterladen() {
+  const vorlage = await epochalVorlageErstellen();
+  if (!vorlage) return;
+  const url = URL.createObjectURL(new Blob([vorlage.bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = vorlage.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  hinweis("Notiz-PDF mit Gliederung heruntergeladen. Für die automatische Zuordnung die Datei direkt einsortieren; Druckdialoge können die Lesezeichen entfernen.");
+}
+async function epochalVorlageErstellen() {
   const k = klasseById(document.getElementById("ep-klasse").value);
-  if (!k) { hinweis("Bitte eine Klasse wählen."); return; }
-  if (!k.schueler.length) { hinweis("Diese Klasse hat noch keine Schülerinnen und Schüler."); return; }
-  // Seit Fassung 1.6.8 entsteht das Notiz-PDF als echte PDF im festen Format
-  // 119 x 159 mm (3:4) statt über den Druckdialog; jede Seite trägt ein
-  // Lesezeichen mit dem Namen der Schülerin bzw. des Schülers, über das sich
-  // ein ausgefülltes und wieder eingescanntes PDF automatisch einsortieren
-  // lässt (Notiz-PDF einsortieren)
+  if (!k) { hinweis("Bitte eine Klasse wählen."); return null; }
+  if (!k.schueler.length) { hinweis("Diese Klasse hat noch keine Schülerinnen und Schüler."); return null; }
+  // Jede Seite trägt die dauerhafte Schüler-ID sichtbar im Blatt und im
+  // Lesezeichen; der Import ordnet damit auch gleichnamige Personen eindeutig zu.
   const d = pdfDokument({ b: 119, h: 159 });
-  k.schueler.forEach((s, i) => epVorlagePdfSeite(d, i + 1, s.name, k.name, k.schuljahr || ""));
+  k.schueler.forEach((s, i) => epVorlagePdfSeite(d, i + 1, s.name, s.id, k.name, k.schuljahr || ""));
   const name = pdfSicherName(["Skriptorium", "Epochalnotiz", k.name, k.schuljahr]);
-  pdfOeffnen(await pdfBauen(d, name, k.schueler.map((s, i) => ({ titel: s.name, seite: i }))), name);
+  const lesezeichen = k.schueler.map((s, i) => ({ titel: s.name + " | Skriptorium-ID=" + s.id, seite: i }));
+  return { bytes: await pdfBauen(d, name, lesezeichen), name };
+}
+async function prozessVorlageHerunterladen(pid) {
+  const p = prozessById(pid);
+  if (!p) { hinweis("Dieser Prozess ist nicht mehr verfügbar."); return; }
+  const schuelerIds = Object.keys(p.schueler || {});
+  if (!schuelerIds.length) { hinweis("Dieser Prozess enthält keine Schülerinnen und Schüler."); return; }
+  const k = klasseById(p.klasseId);
+  const d = pdfDokument({ b: 119, h: 159 });
+  schuelerIds.forEach((sid, i) => {
+    const sch = p.schueler[sid];
+    epVorlagePdfSeite(d, i + 1, sch.name, sid, p.klasseName, k && k.schuljahr || "", p.titel);
+  });
+  const name = pdfSicherName(["Skriptorium", "Prozessnotiz", p.titel, p.klasseName, k && k.schuljahr]);
+  const lesezeichen = schuelerIds.map((sid, i) => ({ titel: p.schueler[sid].name + " | Skriptorium-ID=" + sid, seite: i }));
+  const bytes = await pdfBauen(d, name, lesezeichen);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  hinweis("Prozess-Notiz-PDF mit dem Prozesstitel und Schüler-Gliederung heruntergeladen.");
 }
 
-// ---------- Notiz-PDF einsortieren (Fassung 1.6.8) ----------
-// Ein ausgefülltes Notiz-PDF wird über seine Lesezeichen eingelesen: Jedes
-// Lesezeichen trägt den Namen einer Schülerin bzw. eines Schülers und zeigt
-// auf die zugehörige Seite. Diese Seite wird als eigenständige PDF
-// extrahiert und der erkannten Schülerin bzw. dem Schüler als Epochalnotiz
-// mit PDF-Anhang zugeordnet (nachträglich bearbeitbar). Der Parser kommt
+// ---------- Notiz-PDF einsortieren (Fassung 1.6.9) ----------
+// Ein ausgefülltes Notiz-PDF wird über seine Lesezeichen eingelesen: Neue
+// Lesezeichen tragen Schüler-ID und Namen; ältere Lesezeichen mit eindeutigem
+// Namen bleiben unterstützt. Die Seite wird als eigenständige PDF
+// extrahiert und der erkannten Schülerin bzw. dem Schüler als Epochal- oder
+// Prozessnotiz mit PDF-Anhang zugeordnet (nachträglich bearbeitbar). Der Parser kommt
 // ohne Fremdpakete aus und versteht klassische Querverweistabellen
 // (xref), wie sie Skriptorium selbst erzeugt
 function pdfTextAusBytes(bytes) {
@@ -4635,6 +4884,157 @@ function pdfObjektHolen(s, xref, nr) {
   const dictEnde = stromM ? pos + stromM.index : ende;
   return { nr, dict: s.slice(pos, dictEnde), roh: s.slice(pos, ende + 6) };
 }
+function pdfWertEnde(s, start) {
+  while (start < s.length && /\s/.test(s[start])) start++;
+  const anfang = start;
+  if (s[anfang] === "(") {
+    let tiefe = 1, escape = false;
+    for (let i = anfang + 1; i < s.length; i++) {
+      if (escape) { escape = false; continue; }
+      if (s[i] === "\\") { escape = true; continue; }
+      if (s[i] === "(") tiefe++;
+      else if (s[i] === ")" && --tiefe === 0) return i + 1;
+    }
+    return -1;
+  }
+  if (s.startsWith("<<", anfang) || s[anfang] === "[") {
+    const stack = [s.startsWith("<<", anfang) ? ">>" : "]"];
+    let escape = false;
+    for (let i = anfang + (stack[0] === ">>" ? 2 : 1); i < s.length; i++) {
+      const c = s[i];
+      if (escape) { escape = false; continue; }
+      if (c === "\\") { escape = true; continue; }
+      if (c === "(") {
+        let tiefe = 1;
+        for (i++; i < s.length && tiefe; i++) {
+          if (escape) { escape = false; continue; }
+          if (s[i] === "\\") { escape = true; continue; }
+          if (s[i] === "(") tiefe++;
+          else if (s[i] === ")") tiefe--;
+        }
+        i--;
+        continue;
+      }
+      if (s.startsWith("<<", i)) { stack.push(">>"); i++; continue; }
+      if (s.startsWith(">>", i)) {
+        if (stack.pop() !== ">>") return -1;
+        if (!stack.length) return i + 2;
+        i++;
+        continue;
+      }
+      if (c === "[") { stack.push("]"); continue; }
+      if (c === "]") {
+        if (stack.pop() !== "]") return -1;
+        if (!stack.length) return i + 1;
+      }
+    }
+    return -1;
+  }
+  if (s[anfang] === "<") {
+    const ende = s.indexOf(">", anfang + 1);
+    return ende < 0 ? -1 : ende + 1;
+  }
+  const einzel = s.slice(anfang).match(/^[^\s\[\]()<>]+/);
+  if (!einzel) return -1;
+  let ende = anfang + einzel[0].length;
+  const verweis = s.slice(ende).match(/^\s+\d+\s+R\b/);
+  if (/^\d+$/.test(einzel[0]) && verweis) ende += verweis[0].length;
+  return ende;
+}
+function pdfWertFinden(dict, schluessel) {
+  const m = dict.match(new RegExp("/" + schluessel + "\\b\\s*"));
+  if (!m) return null;
+  const ende = pdfWertEnde(dict, m.index + m[0].length);
+  return ende < 0 ? null : dict.slice(m.index + m[0].length, ende).trim();
+}
+function pdfReferenzen(wert) {
+  const refs = [];
+  const re = /(\d+)\s+\d+\s+R\b/g;
+  let m;
+  while ((m = re.exec(String(wert || "")))) refs.push(parseInt(m[1], 10));
+  return refs;
+}
+function pdfSeitenErbung(s, xref, seiteDict) {
+  let dict = seiteDict;
+  let cur = seiteDict;
+  const geerbt = new Set();
+  const felder = ["Resources", "MediaBox", "CropBox", "Rotate"];
+  for (let i = 0; i < 100 && cur; i++) {
+    felder.forEach((feld) => {
+      if (geerbt.has(feld)) return;
+      const wert = pdfWertFinden(cur, feld);
+      if (wert === null) return;
+      geerbt.add(feld);
+      if (cur !== seiteDict) {
+        const ende = dict.lastIndexOf(">>");
+        if (ende >= 0) dict = dict.slice(0, ende) + " /" + feld + " " + wert + " " + dict.slice(ende);
+      }
+    });
+    const parent = pdfWertFinden(cur, "Parent");
+    const ref = parent && parent.match(/^(\d+)\s+\d+\s+R$/);
+    cur = ref ? (pdfObjektHolen(s, xref, parseInt(ref[1], 10)) || {}).dict : null;
+  }
+  return dict;
+}
+function pdfInkAnnotationen(s, xref, seiteDict) {
+  const annotsWert = pdfWertFinden(seiteDict, "Annots");
+  if (!annotsWert) return { inhalt: "", entfernt: [] };
+  const annots = [];
+  const entfernt = [];
+  let refs = pdfReferenzen(annotsWert);
+  if (/^\d+\s+\d+\s+R$/.test(annotsWert)) {
+    const arrayObj = pdfObjektHolen(s, xref, refs[0]);
+    if (arrayObj && /^\s*\d+\s+\d+\s+obj\s*\[/.test(arrayObj.dict)) refs = pdfReferenzen(arrayObj.dict);
+  }
+  refs.forEach((nr) => {
+    const obj = pdfObjektHolen(s, xref, nr);
+    if (!obj) return;
+    if (/\/Type\s*\/(?!Annot\b)/.test(obj.dict) || !/\/Subtype\s*\/Ink\b/.test(obj.dict) || /\/AP\b/.test(obj.dict)) return;
+    const ink = pdfWertFinden(obj.dict, "InkList");
+    if (!ink) return;
+    const farbeWert = pdfWertFinden(obj.dict, "C");
+    const rgb = farbeWert && farbeWert.match(/\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/);
+    const farbe = rgb
+      ? rgb.slice(1, 4).map((x) => Math.max(0, Math.min(1, Number(x) || 0)).toFixed(4).replace(/0+$/, "").replace(/\.$/, "") || "0").join(" ") + " RG"
+      : "0 0 0 RG";
+    let breite = 1;
+    let rand = pdfWertFinden(obj.dict, "BS");
+    const randRef = rand && rand.match(/^(\d+)\s+\d+\s+R$/);
+    if (randRef) rand = (pdfObjektHolen(s, xref, parseInt(randRef[1], 10)) || {}).dict;
+    const breiteWert = rand && rand.match(/\/W\s+([-\d.]+)/);
+    if (breiteWert) breite = Math.max(0.1, Math.min(20, Number(breiteWert[1]) || 1));
+    const linien = [];
+    const punktRe = /\[([^\[\]]*)\]/g;
+    let punktListe;
+    while ((punktListe = punktRe.exec(ink))) {
+      const werte = punktListe[1].trim().split(/\s+/).map(Number);
+      if (werte.length < 2 || werte.length % 2 !== 0 || werte.some((n) => !Number.isFinite(n))) continue;
+      linien.push(werte);
+    }
+    if (!linien.length) return;
+    entfernt.push(nr);
+    annots.push("q\n" + farbe + "\n" + breite.toFixed(3) + " w\n1 J\n1 j\n" +
+      linien.map((werte) => {
+        let pfad = werte[0] + " " + werte[1] + " m\n";
+        for (let i = 2; i < werte.length; i += 2) pfad += werte[i] + " " + werte[i + 1] + " l\n";
+        return pfad + "S\n";
+      }).join("") + "Q");
+  });
+  return { inhalt: annots.join("\n"), entfernt };
+}
+function pdfAnnotsOhne(s, xref, seiteDict, entfernt) {
+  if (!entfernt.length) return seiteDict;
+  const wert = pdfWertFinden(seiteDict, "Annots");
+  if (!wert) return seiteDict;
+  let refs = pdfReferenzen(wert);
+  if (/^\d+\s+\d+\s+R$/.test(wert)) {
+    const arrayObj = pdfObjektHolen(s, xref, refs[0]);
+    if (arrayObj && /^\s*\d+\s+\d+\s+obj\s*\[/.test(arrayObj.dict)) refs = pdfReferenzen(arrayObj.dict);
+  }
+  const verbleibend = refs.filter((nr) => entfernt.indexOf(nr) === -1);
+  const ersatz = verbleibend.length ? "/Annots [" + verbleibend.map((nr) => nr + " 0 R").join(" ") + "]" : "";
+  return seiteDict.replace(/\/Annots\b\s*(?:\[[\s\S]*?\]|(?:\d+\s+\d+\s+R))/, ersatz);
+}
 // Zeichenfolge nach einem Schlüssel lesen: runde Klammern mit Escapes und
 // Oktalzahlen oder Hexzeichen <...> mit UTF-16BE-Erkennung
 function pdfZeichenfolge(s, pos) {
@@ -4648,9 +5048,9 @@ function pdfZeichenfolge(s, pos) {
     if (bytes[0] === 0xFE && bytes[1] === 0xFF) {
       let t = "";
       for (let i = 2; i + 1 < bytes.length; i += 2) t += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
-      return { text: t, end: ende + 1 };
+      return { text: t, end: ende + 1, unicode: true };
     }
-    return { text: pdfTextAusBytes(new Uint8Array(bytes)), end: ende + 1 };
+    return { text: pdfTextAusBytes(new Uint8Array(bytes)), end: ende + 1, winAnsi: true };
   }
   if (s[pos] !== "(") return null;
   let t = "", i = pos + 1, tiefe = 1;
@@ -4676,7 +5076,7 @@ function pdfZeichenfolge(s, pos) {
     if (c === "(") { tiefe++; t += c; i++; continue; }
     if (c === ")") {
       tiefe--;
-      if (!tiefe) return { text: t, end: i + 1 };
+      if (!tiefe) return { text: t, end: i + 1, winAnsi: true };
       t += c; i++; continue;
     }
     t += c; i++;
@@ -4687,7 +5087,11 @@ function pdfTitelLesen(dict, schluessel) {
   const m = dict.match(new RegExp("/" + schluessel + "\\s*[<(]"));
   if (!m) return null;
   const folge = pdfZeichenfolge(dict, m.index + m[0].length - 1);
-  return folge ? folge.text : null;
+  return folge ? (folge.winAnsi ? pdfWinAnsiDekodieren(folge.text) : folge.text) : null;
+}
+function pdfWinAnsiDekodieren(text) {
+  const sonder = { 128: "€", 130: "‚", 131: "ƒ", 132: "„", 133: "…", 134: "†", 135: "‡", 136: "ˆ", 137: "‰", 138: "Š", 139: "‹", 140: "Œ", 142: "Ž", 145: "‘", 146: "’", 147: "“", 148: "”", 149: "•", 150: "–", 151: "—", 152: "˜", 153: "™", 154: "š", 155: "›", 156: "œ", 158: "ž", 159: "Ÿ" };
+  return String(text).replace(/[\u0080-\u009f]/g, (c) => sonder[c.charCodeAt(0)] || c);
 }
 // Ziel eines Lesezeichens: Seitenobjekt aus /Dest [N 0 R ...] oder
 // /A << ... /D [N 0 R ...] >>
@@ -4737,32 +5141,51 @@ function pdfLesezeichen(s, xref) {
   }
   return ergebnis;
 }
-// Einzelne Seite als eigenständige PDF: alle vom Seitenobjekt erreichbaren
-// Objekte (ohne den übergeordneten Seitenbaum) werden mit ihren ursprünglichen
-// Objektnummern übernommen; neuer Seitenbaum, Katalog und Info werden
-// angehängt, die Querverweistabelle erhält Freieinträge für Lücken
+// Einzelne Seite als eigenständige PDF: erreichbare Objekte und geerbte
+// Seiteneigenschaften übernehmen; Ink-Annotationen ohne Erscheinungsbild als
+// Vektorinhalt einbetten, damit Viewer und Vorschau die Handschrift anzeigen
 function pdfSeiteKopieren(s, xref, seiteObj) {
-  const brauchen = new Set([seiteObj]);
-  const pruefen = [seiteObj];
-  while (pruefen.length) {
-    const nr = pruefen.pop();
-    const obj = pdfObjektHolen(s, xref, nr);
-    if (!obj) continue;
-    const re = /\/(\w+)\s+(\d+)\s+0\s+R/g;
-    let m;
-    while ((m = re.exec(obj.dict))) {
-      if (m[1] === "Parent") continue;
-      const ziel = parseInt(m[2], 10);
-      if (!brauchen.has(ziel)) { brauchen.add(ziel); pruefen.push(ziel); }
-    }
-  }
-  let maxNr = 0;
-  brauchen.forEach((nr) => { if (nr > maxNr) maxNr = nr; });
-  const pagesNr = maxNr + 1, katalogNr = maxNr + 2, infoNr = maxNr + 3;
   const seite = pdfObjektHolen(s, xref, seiteObj);
   if (!seite) return null;
+  const seitenDictMitErbung = pdfSeitenErbung(s, xref, seite.dict);
+  const brauchen = new Set([seiteObj]);
+  const pruefen = [{ nr: seiteObj, dict: seitenDictMitErbung }];
+  while (pruefen.length) {
+    const aktuell = pruefen.pop();
+    const nr = aktuell.nr;
+    const obj = aktuell.dict ? aktuell : pdfObjektHolen(s, xref, nr);
+    if (!obj) continue;
+    const parentRef = obj.dict.match(/\/Parent\s+(\d+)\s+\d+\s+R/);
+    const re = /(\d+)\s+\d+\s+R\b/g;
+    let m;
+    while ((m = re.exec(obj.dict))) {
+      if (parentRef && m.index === parentRef.index + parentRef[0].indexOf(parentRef[1])) continue;
+      const ziel = parseInt(m[1], 10);
+      if (!brauchen.has(ziel)) { brauchen.add(ziel); pruefen.push({ nr: ziel }); }
+    }
+  }
+  const ink = pdfInkAnnotationen(s, xref, seitenDictMitErbung);
+  const inkInhalt = ink.inhalt;
+  let maxNr = 0;
+  brauchen.forEach((nr) => { if (nr > maxNr) maxNr = nr; });
+  const inkNr = inkInhalt ? maxNr + 1 : 0;
+  const pagesNr = maxNr + (inkInhalt ? 2 : 1), katalogNr = pagesNr + 1, infoNr = pagesNr + 2;
   // /Parent der Seite auf den neuen Seitenbaum umschreiben
-  const seitenDictKorrekt = seite.dict.replace(/\/Parent\s+\d+\s+0\s+R/, "/Parent " + pagesNr + " 0 R");
+  let seitenDictKorrekt = seitenDictMitErbung
+    .replace(/^\d+\s+\d+\s+obj\s*/, "")
+    .replace(/\/Parent\s+\d+\s+0\s+R/, "/Parent " + pagesNr + " 0 R");
+  seitenDictKorrekt = pdfAnnotsOhne(s, xref, seitenDictKorrekt, ink.entfernt);
+  if (inkInhalt) {
+    const contents = pdfWertFinden(seitenDictKorrekt, "Contents");
+    const neuerInhalt = contents
+      ? "/Contents [" + contents.replace(/^\[|\]$/g, "").trim() + (contents.trim().endsWith("R") ? " " : "") + inkNr + " 0 R]"
+      : "/Contents [" + inkNr + " 0 R]";
+    if (contents) seitenDictKorrekt = seitenDictKorrekt.replace(/\/Contents\b\s*(?:\[[\s\S]*?\]|(?:\d+\s+\d+\s+R))/, neuerInhalt);
+    else {
+      const ende = seitenDictKorrekt.lastIndexOf(">>");
+      if (ende >= 0) seitenDictKorrekt = seitenDictKorrekt.slice(0, ende) + " " + neuerInhalt + " " + seitenDictKorrekt.slice(ende);
+    }
+  }
   const teile = ["%PDF-1.7\n"];
   const offsets = new Map();
   let laenge = teile[0].length;
@@ -4784,10 +5207,11 @@ function pdfSeiteKopieren(s, xref, seiteObj) {
       if (obj) pushRoh(nr, obj.roh);
     }
   });
+  if (inkInhalt) push(inkNr, "<< /Length " + inkInhalt.length + " >>\nstream\n" + inkInhalt + "\nendstream");
   push(pagesNr, "<< /Type /Pages /Kids [" + seiteObj + " 0 R] /Count 1 >>");
   push(katalogNr, "<< /Type /Catalog /Pages " + pagesNr + " 0 R >>");
   push(infoNr, "<< /Producer (Skriptorium) >>");
-  const size = maxNr + 4;
+  const size = infoNr + 1;
   // Freieinträge verketten: der Kopf (Eintrag 0) zeigt auf die erste freie
   // Nummer, jeder freie Eintrag auf die nächste, der letzte auf 0
   const frei = [];
@@ -4809,6 +5233,39 @@ function pdfSeiteKopieren(s, xref, seiteObj) {
   teile.forEach((t) => { for (let i = 0; i < t.length; i++) roh[pos++] = t.charCodeAt(i) & 255; });
   return roh;
 }
+let epImportDatumResolver = null;
+let epImportDatumUrl = "";
+function epImportDatumAnzeigen(schueler, roh, pdfSeite, position, gesamt, heute) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById("ep-import-datum-overlay");
+    const datum = document.getElementById("ep-import-datum");
+    const pdf = document.getElementById("ep-import-datum-pdf");
+    document.getElementById("ep-import-datum-titel").textContent = "Beobachtungsdatum bestätigen: " + schueler.name;
+    document.getElementById("ep-import-datum-info").textContent =
+      "Seite " + position + " von " + gesamt + (pdfSeite === null ? "" : " · PDF-Seite " + (pdfSeite + 1)) +
+      " · Prüfe die zugeordnete PDF-Seite und bestätige das Beobachtungsdatum vor dem Speichern.";
+    datum.value = heute;
+    epImportDatumUrl = URL.createObjectURL(new Blob([roh], { type: "application/pdf" }));
+    pdf.data = epImportDatumUrl;
+    epImportDatumResolver = resolve;
+    overlay.classList.add("open");
+    datum.focus();
+  });
+}
+function epImportDatumEntscheiden(aktion) {
+  if (!epImportDatumResolver) return;
+  const datum = document.getElementById("ep-import-datum");
+  if (aktion === "speichern") {
+    if (!datum.value) { datum.reportValidity(); return; }
+  }
+  const resolve = epImportDatumResolver;
+  epImportDatumResolver = null;
+  document.getElementById("ep-import-datum-overlay").classList.remove("open");
+  document.getElementById("ep-import-datum-pdf").data = "";
+  if (epImportDatumUrl) URL.revokeObjectURL(epImportDatumUrl);
+  epImportDatumUrl = "";
+  resolve({ aktion, datum: aktion === "speichern" ? datum.value : "" });
+}
 async function epNotizPdfImportieren(ev) {
   const eingabe = ev.target;
   const datei = eingabe.files && eingabe.files[0];
@@ -4825,30 +5282,184 @@ async function epNotizPdfImportieren(ev) {
     if (!xref) { hinweis("Dieses PDF enthält keine klassische Querverweistabelle und lässt sich nicht einsortieren."); return; }
     const lz = pdfLesezeichen(s, xref);
     if (!lz.length) { hinweis("In diesem PDF wurden keine Lesezeichen mit Schülernamen gefunden."); return; }
-    const normal = (t) => String(t || "").trim().replace(/\s+/g, " ").toLowerCase();
+    const normal = schuelerNameNormalisieren;
     const fach = k.faecher[0];
     const heute = new Date().toISOString().slice(0, 10);
-    let treffer = 0;
+    const zugeordnet = [];
     const fehlend = [];
+    const verarbeiteteIds = new Set();
     for (const l of lz) {
-      const sch = k.schueler.find((x) => normal(x.name) === normal(l.titel));
-      if (!sch) { fehlend.push(l.titel); continue; }
+      const titel = String(l.titel || "");
+      const marke = titel.match(/\s+\|\s+Skriptorium-ID=([^|]+)$/);
+      const lesezeichenName = marke ? titel.slice(0, marke.index).trim() : titel;
+      let sch = null;
+      if (marke) {
+        const passend = k.schueler.filter((x) => String(x.id) === marke[1]);
+        if (passend.length === 1) sch = passend[0];
+        else { fehlend.push((lesezeichenName || marke[1]) + " (Schüler-ID nicht eindeutig in der gewählten Klasse)"); continue; }
+      } else {
+        const passend = k.schueler.filter((x) => normal(x.name) === normal(lesezeichenName));
+        if (passend.length === 1) sch = passend[0];
+        else if (passend.length > 1) { fehlend.push(lesezeichenName + " (Name mehrdeutig; Notiz-PDF neu erstellen)"); continue; }
+      }
+      if (!sch) { fehlend.push(lesezeichenName + " (keine passende Person)"); continue; }
+      if (verarbeiteteIds.has(sch.id)) { fehlend.push(sch.name + " (ID mehrfach im PDF)"); continue; }
+      verarbeiteteIds.add(sch.id);
       const roh = pdfSeiteKopieren(s, xref, l.seiteObj);
-      if (!roh) { fehlend.push(l.titel); continue; }
-      const r = await fetch("/api/epochalnotiz", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-        klasseId: k.id, klasseName: k.name, schuelerId: sch.id, schuelerName: sch.name,
-        datum: heute, notiz: "", tag: "", wertung: "", fachId: fach.id, fachName: fach.name,
-        name: sch.name + ".pdf", dataBase64: pdfBase64(roh)
-      }) });
-      if (r.ok) treffer++; else fehlend.push(l.titel);
+      if (!roh) { fehlend.push(lesezeichenName); continue; }
+      zugeordnet.push({ sch, roh, lesezeichenName, pdfSeite: l.seite });
+    }
+    if (!zugeordnet.length) {
+      let meldung = "Es konnte keine Notiz zugeordnet werden";
+      if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+      hinweis(meldung + ".");
+      return;
+    }
+    const manuellesDatum = window.confirm("Soll vor dem Einsortieren für jede zugeordnete Seite ein Datum manuell bestätigt werden? Die Seite wird einzeln angezeigt. Bei „Nein“ wird das heutige Datum verwendet.");
+    let treffer = 0;
+    let abgebrochen = false;
+    const speicherFehler = [];
+    for (let i = 0; i < zugeordnet.length; i++) {
+      const eintrag = zugeordnet[i];
+      let datum = heute;
+      if (manuellesDatum) {
+        const entscheidung = await epImportDatumAnzeigen(eintrag.sch, eintrag.roh, eintrag.pdfSeite, i + 1, zugeordnet.length, heute);
+        if (entscheidung.aktion === "abbrechen") { abgebrochen = true; break; }
+        datum = entscheidung.datum;
+      }
+      try {
+        const r = await fetch("/api/epochalnotiz", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+          klasseId: k.id, klasseName: k.name, schuelerId: eintrag.sch.id, schuelerName: eintrag.sch.name,
+          datum, notiz: "", tag: "", wertung: "", fachId: fach.id, fachName: fach.name,
+          name: eintrag.sch.name + ".pdf", dataBase64: pdfBase64(eintrag.roh)
+        }) });
+        if (r.ok) treffer++; else speicherFehler.push(eintrag.sch.name);
+      } catch (e) {
+        speicherFehler.push(eintrag.sch.name);
+      }
     }
     await epochalNotizenLaden();
     epochalPanel();
-    let meldung = treffer ? "Es " + (treffer === 1 ? "wurde eine Notiz" : "wurden " + treffer + " Notizen") + " eingesortiert" : "Es konnte keine Notiz zugeordnet werden";
+    let meldung = treffer ? "Es " + (treffer === 1 ? "wurde eine Notiz" : "wurden " + treffer + " Notizen") + " eingesortiert" :
+      abgebrochen ? "Der Import wurde abgebrochen; es wurde keine Notiz gespeichert" :
+      speicherFehler.length ? "Keine Notiz konnte gespeichert werden" : "Es konnte keine Notiz zugeordnet werden";
     if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+    if (speicherFehler.length) meldung += "; Speichern fehlgeschlagen für: " + speicherFehler.join(", ");
+    if (abgebrochen) meldung += "; weitere Seiten wurden nicht importiert";
     hinweis(meldung + ".");
   } catch (e) {
     hinweis("Das Notiz-PDF konnte nicht eingelesen werden.");
+  }
+}
+let pnImportProzessId = "";
+function prozessNotizPdfImportStart(pid) {
+  const p = prozessById(pid);
+  if (!p) { hinweis("Dieser Prozess ist nicht mehr verfügbar."); return; }
+  if (p.status === "abgeschlossen") { hinweis("Ein abgeschlossener Prozess ist schreibgeschützt. Öffne ihn zuerst wieder."); return; }
+  pnImportProzessId = pid;
+  document.getElementById("pn-import-input").click();
+}
+async function prozessNotizPdfImportieren(ev) {
+  const eingabe = ev.target;
+  const datei = eingabe.files && eingabe.files[0];
+  eingabe.value = "";
+  const pid = pnImportProzessId;
+  pnImportProzessId = "";
+  if (!datei) return;
+  const p = prozessById(pid);
+  if (!p || p.status === "abgeschlossen") { hinweis("Dieser Prozess ist nicht verfügbar oder bereits abgeschlossen."); return; }
+  try {
+    const bytes = new Uint8Array(await datei.arrayBuffer());
+    const s = pdfTextAusBytes(bytes);
+    const xref = pdfXrefLesen(s);
+    if (!xref) { hinweis("Dieses PDF enthält keine klassische Querverweistabelle und lässt sich nicht einsortieren."); return; }
+    const lesezeichen = pdfLesezeichen(s, xref);
+    if (!lesezeichen.length) { hinweis("In diesem PDF wurden keine Lesezeichen mit Schülernamen gefunden."); return; }
+    const schueler = Object.keys(p.schueler || {}).map((sid) => ({ id: sid, ...p.schueler[sid] }));
+    const normal = schuelerNameNormalisieren;
+    const zugeordnet = [];
+    const fehlend = [];
+    const verarbeiteteIds = new Set();
+    for (const l of lesezeichen) {
+      const titel = String(l.titel || "");
+      const marke = titel.match(/\s+\|\s+Skriptorium-ID=([^|]+)$/);
+      const lesezeichenName = marke ? titel.slice(0, marke.index).trim() : titel;
+      let sch = null;
+      if (marke) {
+        const passend = schueler.filter((x) => String(x.id) === marke[1]);
+        if (passend.length === 1) sch = passend[0];
+        else { fehlend.push((lesezeichenName || marke[1]) + " (Schüler-ID gehört nicht eindeutig zu diesem Prozess)"); continue; }
+      } else {
+        const passend = schueler.filter((x) => normal(x.name) === normal(lesezeichenName));
+        if (passend.length === 1) sch = passend[0];
+        else if (passend.length > 1) { fehlend.push(lesezeichenName + " (Name mehrdeutig; Prozess-Notiz-PDF neu erstellen)"); continue; }
+      }
+      if (!sch) { fehlend.push(lesezeichenName + " (keine passende Person im Prozess)"); continue; }
+      if (verarbeiteteIds.has(sch.id)) { fehlend.push(sch.name + " (ID mehrfach im PDF)"); continue; }
+      verarbeiteteIds.add(sch.id);
+      const roh = pdfSeiteKopieren(s, xref, l.seiteObj);
+      if (!roh) { fehlend.push(lesezeichenName + " (PDF-Seite konnte nicht extrahiert werden)"); continue; }
+      zugeordnet.push({ sch, roh, lesezeichenName, pdfSeite: l.seite });
+    }
+    if (!zugeordnet.length) {
+      let meldung = "Es konnte keine Seite diesem Prozess zugeordnet werden";
+      if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+      hinweis(meldung + ".");
+      return;
+    }
+    const manuellesDatum = window.confirm("Soll vor dem Einsortieren für jede zugeordnete Seite ein Datum manuell bestätigt werden? Die Seite wird einzeln angezeigt. Bei „Nein“ wird das heutige Datum verwendet.");
+    const heute = new Date().toISOString().slice(0, 10);
+    let treffer = 0;
+    let abgebrochen = false;
+    const speicherFehler = [];
+    for (let i = 0; i < zugeordnet.length; i++) {
+      const eintrag = zugeordnet[i];
+      let datum = heute;
+      if (manuellesDatum) {
+        const entscheidung = await epImportDatumAnzeigen(eintrag.sch, eintrag.roh, eintrag.pdfSeite, i + 1, zugeordnet.length, heute);
+        if (entscheidung.aktion === "abbrechen") { abgebrochen = true; break; }
+        datum = entscheidung.datum;
+      }
+      const id = "PE" + Math.random().toString(36).slice(2, 10);
+      const notiz = { id, datum, text: "", kriterium: "", be: "", pdf: id + ".pdf" };
+      const schuelerEintraege = p.schueler[eintrag.sch.id].eintraege || (p.schueler[eintrag.sch.id].eintraege = []);
+      clearTimeout(pnSpeicherTimer);
+      schuelerEintraege.push(notiz);
+      try {
+        const gespeichert = await fetch("/api/prozessnoten", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prozesse })
+        });
+        if (!gespeichert.ok) throw new Error("Prozessnotiz konnte nicht gespeichert werden");
+        const hochgeladen = await fetch("/api/prozessnoten/pdf", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eintragId: id, dataBase64: pdfBase64(eintrag.roh) })
+        });
+        if (!hochgeladen.ok) throw new Error("PDF-Anhang konnte nicht gespeichert werden");
+        treffer++;
+      } catch (e) {
+        if (schuelerEintraege[schuelerEintraege.length - 1] === notiz) schuelerEintraege.pop();
+        try {
+          const ruecknahme = await fetch("/api/prozessnoten", {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prozesse })
+          });
+          if (!ruecknahme.ok) throw new Error("Änderung konnte nicht zurückgenommen werden");
+          speicherFehler.push(eintrag.sch.name);
+        } catch (ruecknahmeFehler) {
+          speicherFehler.push(eintrag.sch.name + " (Rücknahme fehlgeschlagen)");
+        }
+      }
+    }
+    prozessListe();
+    let meldung = treffer
+      ? "Es " + (treffer === 1 ? "wurde eine Prozessnotiz" : "wurden " + treffer + " Prozessnotizen") + " eingesortiert"
+      : abgebrochen ? "Der Import wurde abgebrochen; es wurde keine Prozessnotiz gespeichert"
+      : speicherFehler.length ? "Keine Prozessnotiz konnte gespeichert werden"
+      : "Es konnte keine Seite diesem Prozess zugeordnet werden";
+    if (fehlend.length) meldung += "; nicht zugeordnet: " + fehlend.join(", ");
+    if (speicherFehler.length) meldung += "; Speichern fehlgeschlagen für: " + speicherFehler.join(", ");
+    if (abgebrochen) meldung += "; weitere Seiten wurden nicht importiert";
+    hinweis(meldung + ".");
+  } catch (e) {
+    hinweis("Das Prozess-Notiz-PDF konnte nicht eingelesen werden.");
   }
 }
 // Bytes als Base64 (in Blöcken, für große Seiten-Anhänge)
@@ -5348,6 +5959,8 @@ function prozessDetailHtml(p) {
     '<div class="zeile" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
       '<span><strong>' + esc(p.titel) + '</strong> <span class="klein">· ' + esc(p.klasseName) + (p.fachName ? " · Fach: " + esc(p.fachName) : " · ohne Fachzuweisung") + " · angelegt " + epDatumText(p.angelegtAm) + (abgeschlossen ? " · abgeschlossen " + epDatumText(p.abgeschlossenAm) : "") + "</span></span>" +
       '<span style="display:inline-flex;gap:6px;flex-wrap:wrap;">' +
+        '<button class="btn" onclick="prozessVorlageHerunterladen(\'' + esc(p.id) + '\')">Notiz-PDF</button>' +
+        (abgeschlossen ? "" : '<button class="btn" onclick="prozessNotizPdfImportStart(\'' + esc(p.id) + '\')">Notiz-PDF einsortieren</button>') +
         '<button class="btn" onclick="prozessBogenDrucken(\'' + esc(p.id) + '\')" title="Je Schülerin und Schüler einen Bogen über den Druckdialog ausgeben (fester A4-Rand von 15 mm): Beobachtungen mit Kriterien, Worturteil und Prozessnote; Drucktitel Skriptorium_Prozessnote_Titel_Klasse_Schuljahr.pdf">Bögen drucken</button>' +
         '<button class="btn" onclick="prozessVerlaufOeffnen(\'' + esc(p.id) + '\')" title="Verlaufsdiagramm der Beobachtungen dieses Prozesses: Kriterien der Sek I (Sehr gut bis Ungenügend als Noten 1 bis 6) beziehungsweise BE der Sek II über der Zeit, mit Ø-Linie je Beobachtung als Anhaltspunkt für die Prozessnote">Verlauf</button>' +
         (abgeschlossen
@@ -5356,7 +5969,7 @@ function prozessDetailHtml(p) {
         '<button class="btn gefahr" onclick="prozessLoeschen(\'' + esc(p.id) + '\')" title="Prozess mit samt seiner Anhänge entfernen">Prozess entfernen</button>' +
       "</span>" +
     "</div>";
-  let h = '<table class="tabelle pn-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:96px" /><col /><col style="width:84px" /><col style="width:120px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen (Datum, Kriterium, Text, Anhang)</th><th>Prozessnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
+  let h = '<div class="pn-tabellen-scroll"><table class="tabelle pn-tabelle"><colgroup><col style="width:34px" /><col style="width:150px" /><col style="width:96px" /><col /><col style="width:84px" /><col style="width:120px" /></colgroup><thead><tr><th class="num">#</th><th>Name</th><th>Neue Notiz</th><th>Notizen (Datum, Kriterium, Text, Anhang)</th><th>Prozessnote</th><th>Bogen / Worturteil</th></tr></thead><tbody>';
   let nr = 0;
   const pnSidListe = Object.keys(p.schueler);
   pnSidListe.forEach((sid, pnIndex) => {
@@ -5377,7 +5990,7 @@ function prozessDetailHtml(p) {
       '<td><button class="btn mini" onclick="prozessBogenDrucken(\'' + esc(p.id) + '\',\'' + esc(sid) + '\')" title="Bogen für ' + esc(sch.name) + ' im Layout der Erwartungsbilder drucken">Bogen</button> <button class="btn mini" onclick="prozessUrteilDialog(\'' + esc(p.id) + '\',\'' + esc(sid) + '\')" title="Worturteil zum Prozess (erscheint im Bogen)">Urteil</button></td>' +
       "</tr>";
   });
-  h += "</tbody></table>";
+  h += "</tbody></table></div>";
   return kopf + h;
 }
 // Enter in der Prozessnote-Eingabe: zur nächsten Zeile springen
