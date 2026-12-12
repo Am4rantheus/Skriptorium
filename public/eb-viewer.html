@@ -22,7 +22,7 @@
   .btn:hover { background: #111; color: #fff; }
   .menubtn { margin-left: auto; font-size: 15px; padding: 10px 18px; }
   /* Toolbar-Buttons vergrößert und in Untermenüs gegliedert (Design unverändert) */
-  .toolbar .btn { font-size: 15px; padding: 10px 18px; }
+  .toolbar .btn { font-size: 15px; line-height: 17px; padding: 10px 18px; }
   .menu-group { position: relative; display: inline-block; }
   .menu-group > .btn::after { content: " ▾"; }
   .dropdown { display: none; position: absolute; top: calc(100% + 5px); left: 0; background: #fff; border: 1px solid #111; box-shadow: none; z-index: 50; min-width: 320px; padding: 8px; }
@@ -41,8 +41,9 @@
      Benutzermenü und Farbwelt (Aa) sitzen wieder im schwarzen Kopf (links
      Dashboard und Menüs, rechts die schwarzen Knöpfe mit weißem Hover-Rand) */
   .toolbar-rechts { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  #zurueck-btn { white-space: nowrap; font-size: 0; width: 35px; height: 39px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
-  #zurueck-btn svg { width: 19px; height: 19px; vertical-align: middle; }
+  #zurueck-btn { white-space: nowrap; font-size: 0; width: 39px; height: 39px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  #zurueck-btn svg { width: 19px; height: 19px; flex: none; }
+  #zurueck-btn svg path { stroke: currentColor; stroke-width: 40; stroke-linejoin: round; }
   #benutzer-knopf { white-space: nowrap; }
   #benutzer-knopf, .theme-btn { background: #111; color: #fff; border-color: #111; }
   #benutzer-knopf:hover, .theme-btn:hover { background: #111; color: #fff; border-color: #fff; }
@@ -404,11 +405,11 @@
     .screen-header .titel { font-size: 14px; min-width: 0; }
     .toolbar { padding: 6px 8px; gap: 6px; }
     .toolbar > .btn { flex: 1 1 calc(50% - 6px); font-size: 13px; padding: 8px 10px; }
-    .toolbar .btn { font-size: 13px; padding: 8px 10px; }
+    .toolbar .btn { font-size: 13px; line-height: 15px; padding: 8px 10px; }
     .menubtn { margin-left: 0; }
     .toolbar-rechts { margin-left: 0; width: 100%; }
     .toolbar-rechts .btn { flex: 1 1 100%; }
-    #zurueck-btn { width: 34px; height: 34px; }
+    #zurueck-btn { width: 33px; height: 33px; }
     .dropdown { min-width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
     .eb-paper { padding: 10mm 6mm 8mm; }
     .worturteil-box, .gradmesser-box, .arbeit-box { max-width: none; }
@@ -2990,7 +2991,7 @@ async function initServerModus() {
     const d = await r.json().catch(() => ({}));
     SERVER_MODE = true;
     document.getElementById("menu-auswahl").style.display = "inline-block";
-    document.getElementById("zurueck-btn").style.display = "inline-block";
+    document.getElementById("zurueck-btn").style.display = "inline-flex";
     document.getElementById("notenuebersicht-btn").style.display = "inline-block";
     document.getElementById("notiz-btn").style.display = "inline-block";
     if (d && d.nutzer) {
