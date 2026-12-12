@@ -22,10 +22,15 @@ function setup() {
     "klasse|fach": { sortierung: { art: "hj1", richtung: "ab" }, werte: { a: { l: "1" }, b: { l: "2" }, c: { l: "3" } }, leistungen: [{ id: "l", ebId: "eb" }] },
     "andere|fach": { sortierung: { art: "hj1", richtung: "auf" } },
   } };
+  const document = {
+    getElementById() { return { hidden: true }; },
+    querySelectorAll() { return []; },
+  };
   let gespeichert = null;
   const context = vm.createContext({
-    klasseById: (id) => id === klasse.id ? klasse : null, noten,
-    klassenUebersicht() {}, notenAnzeigen() {}, hinweis() {},
+    klasseById: (id) => id === klasse.id ? klasse : null, noten, document,
+    klassenUebersicht() {}, notenAnzeigen() {}, hinweis() { context.schuelerLetzteVerschiebung = null; },
+    schuelerLetzteVerschiebung: null,
     speichern: () => { gespeichert = JSON.parse(JSON.stringify(klasse)); },
   });
   vm.runInContext(code, context);
@@ -69,4 +74,14 @@ test("Unveränderte Klassen behalten die bisherige alphabetische beziehungsweise
   const klassisch = { klassisch: true, schueler: [{ name: "Zoe Z" }, { name: "Anna A" }] };
   context.sortiereSchueler(klassisch);
   assert.deepEqual(klassisch.schueler.map((s) => s.name), ["Zoe Z", "Anna A"]);
+});
+
+test("Rückgängig stellt Reihenfolge, Sortierung und manuelle Sortiermarkierung wieder her", () => {
+  const { klasse, noten, context } = setup();
+  assert.equal(context.schuelerVerschieben("klasse", "a", "c", true), true);
+  context.schuelerVerschiebungRueckgaengig();
+  assert.deepEqual(klasse.schueler.map((s) => s.id), ["a", "b", "c"]);
+  assert.equal(klasse.schuelerReihenfolgeManuell, undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(noten.tabellen["klasse|fach"].sortierung)), { art: "hj1", richtung: "ab" });
+  assert.deepEqual(noten.tabellen["klasse|fach"].werte, { a: { l: "1" }, b: { l: "2" }, c: { l: "3" } });
 });

@@ -63,8 +63,9 @@
   .notizinput { width: 64px; text-align: center; }
   .screen-header .klein-btn { font-size: 12px; padding: 4px 10px; }
   .status { position: fixed; right: 16px; bottom: 16px; max-width: 380px; font-size: 12px; color: #111; background: #fff; border: 1px solid #111; border-left: 6px solid #111; padding: 8px 12px; z-index: 80; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
-  .hinweisbox { position: fixed; left: 16px; bottom: 16px; max-width: 420px; font-size: 13px; background: #fff; border: 1px solid #111; border-left: 6px solid #111; padding: 10px 12px; z-index: 80; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
-  .hinweisbox:empty { display: none; }
+  .hinweisbox { position: fixed; left: 16px; bottom: 16px; max-width: 420px; font-size: 13px; background: #fff; border: 1px solid #111; border-left: 6px solid #111; padding: 10px 12px; z-index: 80; box-shadow: 0 4px 14px rgba(0,0,0,0.25); display: none; }
+  #hinweis.aktiv { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .hinweis-rueckgaengig { flex: none; padding: 4px 8px; }
   .klein { font-size: 12px; color: #444; }
   .tab-ihalt { display: none; }
   .tab-ihalt.aktiv { display: block; }
@@ -86,16 +87,17 @@
   .abschnitt-toggle:hover { background: #111; color: #fff; }
   /* Schülerliste: fette Namen, eigene Spalte mit laufender Nummer */
   .schuelerliste input[type="text"] { font-weight: bold; }
-  .schuelerliste td.lfd { color: #555; font-size: 12px; text-align: right; width: 36px; }
-  .schuelerliste th.lfd { width: 36px; text-align: right; }
-  .schuelerliste .schueler-name { display: flex; align-items: center; gap: 8px; min-width: max-content; }
+  .schuelerliste td.lfd { color: #555; font-size: 12px; text-align: center; width: 64px; vertical-align: middle; }
+  .schuelerliste th.lfd { width: 64px; text-align: center; vertical-align: middle; }
+  .schuelerliste .schueler-name { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: max-content; text-align: left; }
   .schuelerliste .schueler-name input { flex: 0 1 260px; width: 260px; min-width: 150px; }
   .schueler-id { white-space: nowrap; }
   .schuelerliste th:last-child, .schuelerliste td:last-child,
   .kategorienliste th:last-child, .kategorienliste td:last-child { width: 1%; padding: 4px; white-space: nowrap; }
   .schuelerliste td:last-child .btn, .kategorienliste td:last-child .btn { width: 100%; }
-  .schueler-position { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-  .schueler-griff { cursor: grab; touch-action: none; padding: 4px 7px; font-size: 16px; line-height: 1; }
+  .schuelerliste th:first-child, .schuelerliste td:first-child { width: 64px; }
+  .schueler-position { position: relative; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .schueler-griff { position: absolute; left: 2px; width: 14px; height: 14px; cursor: grab; touch-action: none; padding: 0; font-size: 9px; line-height: 1; }
   .schueler-griff:active { cursor: grabbing; }
   .schuelerliste tr.drag-vor td { box-shadow: inset 0 3px #111; }
   .schuelerliste tr.drag-nach td { box-shadow: inset 0 -3px #111; }
@@ -153,10 +155,11 @@
   .notentab td.hj { text-align: center; white-space: nowrap; }
   .notentab td.hj strong { font-size: 13px; }
   /* Klare Abgrenzung der Blöcke: Name | Halbjahr 1 | Halbjahr 2 | Leistungen */
-  .notentab th.hj1, .notentab td.hj1, .notentab th.hj2, .notentab td.hj2 { border-left: 2px solid #111; }
-  .notentab th.trenn, .notentab td.trenn { border-left: 3px solid #111; }
+  .notentab th.hj1, .notentab td.hj1, .notentab th.hj2, .notentab td.hj2 { border-left: 1px solid #111; }
+  .notentab th.trenn, .notentab td.trenn { border-left: 1px solid #111; }
+  .notentab tbody tr:nth-child(5n) > td { border-bottom: 1px solid #a00000; }
   /* Durchschnittszeile des Kurses am Tabellenende */
-  .notentab tfoot td { font-weight: bold; background: #f7f7f7; border-top: 3px solid #111; }
+  .notentab tfoot td { font-weight: bold; background: #f7f7f7; border-top: 1px solid #111; }
   /* In der Durchschnittszeile steht der Kursdurchschnitt mittig und die
      Schaltfläche Auswertung unterhalb des Wertes (nicht daneben) */
   .notentab tfoot .nz { flex-direction: column; justify-content: center; gap: 3px; }
@@ -462,6 +465,12 @@
   html.theme-dunkel .notentab th[style*="#ab97cd"] { background: #3a2b58 !important; }
   html.theme-dunkel .notentab td[style*="#fae4d2"] { background: #93542a !important; }
   html.theme-dunkel .notentab th[style*="#d9a05e"] { background: #4e2e15 !important; }
+  .notentab tbody tr:nth-child(odd) > :first-child, .notentab tbody tr:nth-child(odd) > :nth-child(2) { background: #fff; }
+  .notentab tbody tr:nth-child(even) > :first-child, .notentab tbody tr:nth-child(even) > :nth-child(2) { background: #e6e6e6; }
+  html.theme-sepia .notentab tbody tr:nth-child(odd) > :first-child, html.theme-sepia .notentab tbody tr:nth-child(odd) > :nth-child(2) { background: #f7f0dd; }
+  html.theme-sepia .notentab tbody tr:nth-child(even) > :first-child, html.theme-sepia .notentab tbody tr:nth-child(even) > :nth-child(2) { background: #eee3ca; }
+  html.theme-dunkel .notentab tbody tr:nth-child(odd) > :first-child, html.theme-dunkel .notentab tbody tr:nth-child(odd) > :nth-child(2) { background: #383e44; }
+  html.theme-dunkel .notentab tbody tr:nth-child(even) > :first-child, html.theme-dunkel .notentab tbody tr:nth-child(even) > :nth-child(2) { background: #414850; }
   /* Eingabefelder in Tabellen und Klassenverwaltung bleiben wie im weißen
      Design flächenbündig eingebettet; erst bei Fokus erscheint ein sichtbares
      Feld (behebt die kleinen Boxen um die Namen in Sepia und Dunkel) */
@@ -641,12 +650,18 @@
   .pn-tabelle th:first-child, .pn-tabelle td:first-child { position: sticky; left: 0; z-index: 3; width: 36px; min-width: 36px; max-width: 36px; padding-left: 4px; padding-right: 4px; }
   .ep-tabelle th:nth-child(2), .ep-tabelle td:nth-child(2),
   .pn-tabelle th:nth-child(2), .pn-tabelle td:nth-child(2) { position: sticky; left: 36px; z-index: 2; }
-  .notentab, .ep-tabelle, .pn-tabelle { --sticky-border: #111; }
-  html.theme-sepia .notentab, html.theme-sepia .ep-tabelle, html.theme-sepia .pn-tabelle { --sticky-border: #4a3b28; }
-  html.theme-dunkel .notentab, html.theme-dunkel .ep-tabelle, html.theme-dunkel .pn-tabelle { --sticky-border: #e6e8ea; }
   .notentab tr > :is(th, td):is(:first-child, :nth-child(2)),
   .ep-tabelle tr > :is(th, td):is(:first-child, :nth-child(2)),
-  .pn-tabelle tr > :is(th, td):is(:first-child, :nth-child(2)) { box-shadow: inset -1px 0 var(--sticky-border), inset 0 -1px var(--sticky-border); }
+  .pn-tabelle tr > :is(th, td):is(:first-child, :nth-child(2)) { background-clip: padding-box; }
+  .notentab th:first-child, .notentab td:first-child,
+  .ep-tabelle th:first-child, .ep-tabelle td:first-child,
+  .pn-tabelle th:first-child, .pn-tabelle td:first-child,
+  .schuelerliste th:first-child, .schuelerliste td:first-child { text-align: center; vertical-align: middle; }
+  .notentab th:nth-child(2), .notentab td:nth-child(2),
+  .ep-tabelle th:nth-child(2), .ep-tabelle td:nth-child(2),
+  .pn-tabelle th:nth-child(2), .pn-tabelle td:nth-child(2) { text-align: center; vertical-align: middle; }
+  .schuelerliste th:nth-child(2) { text-align: center; vertical-align: middle; }
+  .schuelerliste td:nth-child(2) { text-align: left; vertical-align: middle; }
   .ep-tabelle th, .pn-tabelle th { background: #111; color: #fff; }
   .ep-tabelle td:first-child, .ep-tabelle td:nth-child(2),
   .pn-tabelle td:first-child, .pn-tabelle td:nth-child(2) { background: #fff; }
@@ -749,7 +764,7 @@
     <button class="tabbtn" id="tab-ebs" style="margin-left:auto" onclick="tabWechseln('ebs')" title="Erwartungsbild-Verwaltung: JSON-Dateien hochladen, bearbeiten, Aufgabenstellungen hinterlegen"><svg width="28" height="28" aria-hidden="true" viewBox="0 0 512.035 512.035" fill="currentColor"><g transform="translate(1 1)"><g><g><path d="M501.569,54.501l-9.387-6.827c-8.533-6.827-20.48-5.12-26.453,3.413l-14.355,18.724l-1.005-0.804 c-2.56-1.707-4.267-1.707-6.827-1.707c-2.56,0-4.267,1.707-5.973,3.413l-3.179,4.325l-30.954-7.739 c-2.56-0.853-6.827,0.853-8.533,3.413l-18.773,25.031V84.835c0.086-0.979-0.025-1.936-0.314-2.851 c-0.328-1.149-0.919-2.131-1.773-3.083c-0.151-0.172-0.308-0.341-0.473-0.506l-76.8-76.8c-0.165-0.165-0.334-0.322-0.506-0.473 c-0.952-0.854-1.934-1.445-3.083-1.773c-0.915-0.289-1.872-0.401-2.851-0.314H9.196c-5.12,0-8.533,3.413-8.533,8.533v494.933 c0,5.12,3.413,8.533,8.533,8.533h358.4c5.12,0,8.533-3.413,8.533-8.533V271.658l118.613-156.57 c2.56-3.413,1.707-9.387-1.707-11.947l-1.998-1.598l14.798-20.588C511.809,72.421,510.102,60.475,501.569,54.501z M404.289,85.221l19.282,4.537l-47.442,64.54v-31.362L404.289,85.221z M314.689,320.741l-26.386-17.875l10.35-14.158 l25.241,19.87L314.689,320.741z M334.191,294.971l-25.42-20.011l9.843-13.354l26.044,19.533L334.191,294.971z M280.777,318.56 l21.52,16.14l-29.421,20.174l-3.189-2.392L280.777,318.56z M354.958,267.529l-26.217-19.663l10.189-13.823l26.659,19.439 L354.958,267.529z M375.888,239.872l-26.834-19.566l10.168-13.796l27.147,19.512L375.888,239.872z M347.116,75.835h-47.787 V28.048L347.116,75.835z M359.063,493.968H17.729V16.101h264.533v68.267c0,5.12,3.413,8.533,8.533,8.533h68.267v25.6 l-15.36,20.48c-2.56,3.413-1.707,9.387,1.707,11.947c1.707,0.853,3.413,1.707,5.12,1.707c2.56,0,5.12-0.853,5.973-3.413 l2.56-3.429v31.589l-90.453,122.027c0,0.853-0.853,1.707-0.853,2.56l-17.067,51.2c-0.825,3.3,0.746,6.599,3.165,9.128 l-4.872,7.086c-2.56,4.267-1.707,9.387,2.56,11.947c1.707,0.853,3.413,1.707,5.12,1.707c2.56,0,5.12-0.853,6.827-4.267 l4.161-6.052l0.106,0.079c1.707,0.853,3.413,1.707,5.12,1.707c1.707,0,3.413-0.853,4.267-0.853l44.373-30.72 c0.23-0.23,0.459-0.478,0.685-0.737l0.169-0.117c0.853,0,0.853-0.853,1.707-1.707l34.987-46.182V493.968z M398.152,213.745 l-29.08-20.598l77.031-104.512l29.013,23.04L398.152,213.745z M490.476,70.715l-14.11,19.09l-11.867-9.494l14.031-18.983 c0.853-0.853,1.707-0.853,2.56,0l9.387,6.827C491.329,69.008,491.329,69.861,490.476,70.715z"/><path d="M179.862,161.168h-102.4c-5.12,0-8.533,3.413-8.533,8.533s3.413,8.533,8.533,8.533h102.4c5.12,0,8.533-3.413,8.533-8.533 S184.982,161.168,179.862,161.168z"/><path d="M179.862,263.568h-102.4c-5.12,0-8.533,3.413-8.533,8.533c0,5.12,3.413,8.533,8.533,8.533h102.4 c5.12,0,8.533-3.413,8.533-8.533C188.396,266.981,184.982,263.568,179.862,263.568z"/><path d="M179.862,365.968h-102.4c-5.12,0-8.533,3.413-8.533,8.533s3.413,8.533,8.533,8.533h102.4c5.12,0,8.533-3.413,8.533-8.533 S184.982,365.968,179.862,365.968z"/><path d="M242.156,184.208c1.707,1.707,3.413,2.56,5.973,2.56s5.12-0.853,5.973-3.413l42.667-51.2 c3.413-3.413,2.56-8.533-0.853-11.947s-8.533-2.56-11.947,0.853l-36.693,44.373l-10.24-10.24c-3.413-3.413-8.533-3.413-11.947,0 s-3.413,8.533,0,11.947L242.156,184.208z"/><path d="M254.102,285.755l42.667-51.2c3.413-3.413,2.56-8.533-0.853-11.947s-8.533-2.56-11.947,0.853l-36.693,44.373 l-10.24-10.24c-3.413-3.413-8.533-3.413-11.947,0s-3.413,8.533,0,11.947l17.067,17.067c1.707,1.707,3.413,2.56,5.973,2.56 S253.249,288.315,254.102,285.755z"/></g></g></g></svg>Erwartungsbild-Verwaltung</button>
   </div>
   <div class="status" id="status"></div>
-  <div class="hinweisbox" id="hinweis"></div>
+  <div class="hinweisbox" id="hinweis"><span id="hinweis-text"></span><button type="button" class="btn hinweis-rueckgaengig" id="hinweis-rueckgaengig" onclick="schuelerVerschiebungRueckgaengig()" hidden>Rückgängig</button></div>
   <div class="modal-overlay" id="hilfe-overlay" onclick="if (event.target === this) hilfeSchliessen()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hilfe-titel" style="max-width:680px">
       <div class="modal-kopf-flex"><h2 id="hilfe-titel">Hilfe</h2><button class="btn modal-close" onclick="hilfeSchliessen()" title="Schließen">X</button></div>
@@ -1670,11 +1685,22 @@ function schuelerIndexErstellen(klassenListe) {
   return Array.from(index.values()).map((p) => ({ id: p.id, namen: Array.from(p.namen), klassen: p.klassen }));
 }
 let hinweisTimer = null;
+let schuelerLetzteVerschiebung = null;
 function hinweis(t) {
   const el = document.getElementById("hinweis");
-  el.innerHTML = esc(t || "");
+  const text = document.getElementById("hinweis-text");
+  const rueckgaengig = document.getElementById("hinweis-rueckgaengig");
+  text.textContent = t || "";
+  rueckgaengig.hidden = true;
+  schuelerLetzteVerschiebung = null;
+  el.classList.toggle("aktiv", !!t);
   clearTimeout(hinweisTimer);
-  if (t) hinweisTimer = setTimeout(() => { el.innerHTML = ""; }, 6000);
+  if (t) hinweisTimer = setTimeout(() => {
+    text.textContent = "";
+    rueckgaengig.hidden = true;
+    el.classList.remove("aktiv");
+    schuelerLetzteVerschiebung = null;
+  }, 6000);
 }
 function stufeLabel(s) { return s === "sek2" ? "Sek II" : "Sek I"; }
 function typLabel(t) { return t === "kurs" ? "Kurs" : "Klasse"; }
@@ -2315,6 +2341,14 @@ function schuelerVerschieben(kid, sid, zielId, nach) {
   if (von < 0 || ziel < 0) return false;
   const position = ziel + (nach ? 1 : 0) - (von < ziel ? 1 : 0);
   if (position === von) return false;
+  const vorher = {
+    kid,
+    schueler: k.schueler.slice(),
+    hatteManuelleReihenfolge: Object.prototype.hasOwnProperty.call(k, "schuelerReihenfolgeManuell"),
+    manuelleReihenfolge: k.schuelerReihenfolgeManuell,
+    sortierungen: Object.keys(noten.tabellen).filter((key) => key.split("|")[0] === kid)
+      .map((key) => [key, noten.tabellen[key].sortierung ? Object.assign({}, noten.tabellen[key].sortierung) : null]),
+  };
   const [person] = k.schueler.splice(von, 1);
   k.schueler.splice(position, 0, person);
   k.schuelerReihenfolgeManuell = true;
@@ -2325,7 +2359,24 @@ function schuelerVerschieben(kid, sid, zielId, nach) {
   notenAnzeigen();
   speichern();
   hinweis(person.name + " steht nun an Position " + (position + 1) + ".");
+  schuelerLetzteVerschiebung = vorher;
+  document.getElementById("hinweis-rueckgaengig").hidden = false;
   return true;
+}
+function schuelerVerschiebungRueckgaengig() {
+  const vorher = schuelerLetzteVerschiebung;
+  const k = vorher && klasseById(vorher.kid);
+  if (!k) return;
+  k.schueler = vorher.schueler;
+  if (vorher.hatteManuelleReihenfolge) k.schuelerReihenfolgeManuell = vorher.manuelleReihenfolge;
+  else delete k.schuelerReihenfolgeManuell;
+  vorher.sortierungen.forEach(([key, sortierung]) => {
+    if (noten.tabellen[key]) noten.tabellen[key].sortierung = sortierung;
+  });
+  klassenUebersicht();
+  notenAnzeigen();
+  speichern();
+  hinweis("Verschiebung rückgängig gemacht.");
 }
 let schuelerDrag = null;
 function schuelerDragEnd() {
