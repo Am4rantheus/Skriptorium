@@ -4,12 +4,12 @@ Skriptorium ist eine lokal betriebene Webanwendung zur Verwaltung von Klassen, N
 
 ## Funktionsumfang
 
-- **Klassenverwaltung:** Klassen und Kurse nach Schuljahr verwalten, Fächer und Gewichtungen festlegen sowie Schülerlisten pflegen. Bei Klassen- und Schuljahreswechseln lassen sich vorhandene Schüler-IDs wiederverwenden; der Export enthält einen ID-Index und weist auf mögliche Namensduplikate mit unterschiedlichen IDs hin.
+- **Klassenverwaltung:** Klassen und Kurse nach Schuljahr verwalten, Fächer und Gewichtungen festlegen sowie Schülerlisten pflegen. Die Reihenfolge lässt sich am Griff durch Ziehen oder mit den Pfeiltasten ändern; sie gilt auch in der Notentabelle und bleibt beim Hinzufügen und Umbenennen erhalten. Eine aktive Notentabellen-Sortierung wird dabei zurückgesetzt. Bei Klassen- und Schuljahreswechseln lassen sich vorhandene Schüler-IDs wiederverwenden; der Export enthält einen ID-Index und weist auf mögliche Namensduplikate mit unterschiedlichen IDs hin.
 - **Notenverwaltung:** Leistungen je Fach und Halbjahr erfassen, Noten und Notenpunkte eintragen und gewichtete Durchschnitte und Tendenzen automatisch berechnen lassen.
-- **Erwartungsbilder und Korrekturen:** Erwartungsbilder mit Aufgaben, Kriterien und Bewertungspunkten erstellen und bearbeiten. Schülerarbeiten können anhand dieser Kriterien korrigiert und ausgewertet werden; Korrekturen und Ergebnisse lassen sich als PDF ausgeben.
+- **Erwartungsbilder und Korrekturen:** Erwartungsbilder mit Aufgaben, Kriterien und Bewertungspunkten erstellen und bearbeiten. Gehört eine Klassenstufe zu genau einer Klasse, wird sie beim Öffnen automatisch ausgewählt. Im Viewer zeigt die Notenübersicht die Leistungen und Halbjahresdurchschnitte des aktuellen Fachs und öffnet per Namensklick die jeweilige Korrektur. Epochalnotizen werden diesem Fach zugeordnet; dafür muss das Fach in Erwartungsbild und Klasse übereinstimmen. Über „Alternatives Erwartungsbild“ kann einer Person für dieselbe Leistung eine andere Arbeit desselben Fachs zugeordnet werden. Die bisherige Note bleibt bis zur Korrektur erhalten; das Ergebnis der Alternative wird in dieselbe Leistungsspalte übernommen. Die Zuordnung lässt sich dort auch zurücksetzen. Korrekturen und Ergebnisse lassen sich als PDF ausgeben.
 - **Epochal- und Prozessnoten:** Beobachtungen je Schülerin oder Schüler mit Notizen, Kriterien, Anhängen und Bewertungen dokumentieren. Notiz-PDFs führen die Schüler-ID sichtbar und als PDF-Gliederungseintrag; beim Import wird jede markierte Seite anhand der ID automatisch zugeordnet. Für Prozessnotizen enthält die Vorlage außerdem den Prozesstitel. Optional kann vor dem Speichern jede zugeordnete Seite geprüft und ihr Datum manuell bestätigt werden. Vektorbasierte E-Ink-Handschrift aus PDF-Ink-Annotationen wird in die Seite übernommen und angezeigt. Druckdialoge und Scans können PDF-Lesezeichen entfernen; Scan-OCR wird nicht unterstützt. Prozessnoten und Epochalnoten samt Worturteilen können festgehalten und als Bögen ausgegeben werden.
 - **Seitenhilfe und Mobilansicht:** Der Fragezeichen-Button in der Kopfzeile erklärt kontextbezogen die jeweils geöffnete Seite. Epochal- und Prozessnotentabellen bleiben auf schmalen Bildschirmen innerhalb ihres eigenen horizontal scrollbar.
-- **Kopfnoten:** In Klassen der Sekundarstufe I Beobachtungen zu Mitarbeit, Fleiß, Ordnung und Betragen erfassen und zusammenstellen.
+- **Kopfnoten:** In Klassen der Sekundarstufe I Beobachtungen zu Mitarbeit, Fleiß, Ordnung und Betragen erfassen und zusammenstellen. „Speichern“ übernimmt auch eine noch nicht hinzugefügte Notiz des gewählten Bereichs.
 - **Sicherung und Auswertung:** Schuljahresdaten exportieren und wieder importieren; Notenverläufe und Auswertungen zu Erwartungsbildern anzeigen.
 - **Benutzerkonto:** Anmeldung, Kennwortänderung, automatische Abmeldung und anpassbare Bewertungsraster.
 
@@ -58,7 +58,7 @@ Die Anwendungsdaten werden im lokalen Ordner `data/` gespeichert. Für Zugriffe 
 
 ## Erstanmeldung und Daten
 
-Beim ersten Start wird der Benutzer `lehrkraft` mit einem zufälligen Erstkennwort angelegt. Das Kennwort wird einmalig in der Server-Konsole ausgegeben; nach der Anmeldung sollte es geändert werden. Konsolen- und Docker-Logs mit dem Erstkennwort vertraulich behandeln.
+Beim ersten Start wird der Benutzer `lehrkraft` mit einem zufälligen Erstkennwort angelegt. Auf der Anmeldeseite kann der Startzugang einmalig angezeigt werden; das Kennwort wird dabei aus dem Datenordner entfernt. Rufe es nur über ein vertrauenswürdiges lokales Netz ab, notiere es sicher und ändere es nach der Anmeldung. Der Container muss dafür nicht über eine Konsole erreichbar sein.
 
 Das öffentliche Repository enthält keinen Anwendungsdatenbestand. Reale Namen, Noten und andere vertrauliche oder personenbezogene Daten gehören nicht in GitHub; der Ordner `data/` ist deshalb in `.gitignore` ausgeschlossen.
 

@@ -23,6 +23,7 @@ const PROZESS_META = path.join(DATA, "prozessnoten.json");
 const EPOCHALNOTE_META = path.join(DATA, "epochalnoten.json"); // vergebene Epochalnoten (Bögen, Noten, Worturteile)
 const EPOCHALNOTE_ARBEIT = path.join(DATA, "epochalnoten-arbeit.json"); // Arbeitstabelle: Note und Worturteil je Schüler/in je Klasse
 const BENUTZER_FILE = path.join(DATA, "benutzer.json");
+const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
@@ -239,6 +240,9 @@ function hashKennwort(kennwort, salz) {
   return crypto.scryptSync(String(kennwort), String(salz), 32).toString("hex");
 }
 function leseBenutzer() { return leseJson(BENUTZER_FILE, null); }
+function erstzugangLoeschen() {
+  if (fs.existsSync(ERSTZUGANG_FILE)) fs.unlinkSync(ERSTZUGANG_FILE);
+}
 
 // ---------- Härtung der Anmeldung (Fassung 1.1) ----------
 // Raten-Limit: fehlgeschlagene Anmeldeversuche je Client-Adresse begrenzen,
@@ -359,10 +363,10 @@ function erstelleStandardBenutzer() {
   const salz = crypto.randomBytes(16).toString("hex");
   const kennwort = crypto.randomBytes(24).toString("hex");
   const b = { nutzer: "lehrkraft", salz, hash: hashKennwort(kennwort, salz) };
+  const tmp = ERSTZUGANG_FILE + "." + crypto.randomBytes(8).toString("hex") + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify({ nutzer: b.nutzer, kennwort }), { encoding: "utf8", mode: 0o600 });
+  fs.renameSync(tmp, ERSTZUGANG_FILE);
   schreibeJson(BENUTZER_FILE, b);
-  console.log("Erstzugang angelegt (Kennwort nach der ersten Anmeldung ändern):");
-  console.log("  Nutzer: lehrkraft");
-  console.log("  Kennwort (nur bei der Erstanlage ausgegeben): " + kennwort);
   return b;
 }
 if (!fs.existsSync(BENUTZER_FILE)) erstelleStandardBenutzer();
@@ -456,7 +460,29 @@ async function api(req, res, url) {
   // Status (öffentlich; meldet, ob eine Anmeldung besteht)
   if (req.method === "GET" && url.pathname === "/api/status") {
     const b = angemeldet(req) ? leseBenutzer() : null;
-    return sendeJson(res, 200, { server: "skriptorium", version: 1, nutzer: angemeldet(req) || null, theme: (b && b.einstellungen && b.einstellungen.theme) || "supernote" });
+    return sendeJson(res, 200, { server: "skriptorium", version: 1, nutzer: angemeldet(req) || null, theme: (b && b.einstellungen && b.einstellungen.theme) || "supernote", erstzugangVerfuegbar: fs.existsSync(ERSTZUGANG_FILE) });
+  }
+
+  // Das zufällige Erstkennwort lässt sich einmalig über die Anmeldeseite
+  // abrufen; der temporäre Klartext wird dabei sofort aus dem Datenordner entfernt.
+  if (req.method === "POST" && url.pathname === "/api/erstzugang") {
+    let originHost = "";
+    try { originHost = new URL(req.headers.origin || "").host.toLowerCase(); } catch (e) {}
+    if (!originHost || originHost !== String(req.headers.host || "").toLowerCase())
+      return sendeJson(res, 403, { fehler: "Der Erstzugang kann nur direkt über diese Anmeldeseite abgerufen werden." });
+    if (!fs.existsSync(ERSTZUGANG_FILE))
+      return sendeJson(res, 404, { fehler: "Der Erstzugang wurde bereits abgerufen oder ist nicht verfügbar." });
+    let erstzugang;
+    try {
+      erstzugang = JSON.parse(fs.readFileSync(ERSTZUGANG_FILE, "utf8"));
+      if (!erstzugang || typeof erstzugang.nutzer !== "string" || typeof erstzugang.kennwort !== "string")
+        throw new Error("Ungültige Erstzugangsdaten.");
+      erstzugangLoeschen();
+    } catch (e) {
+      console.error("Erstzugang konnte nicht sicher gelesen oder entfernt werden:", e.message);
+      return sendeJson(res, 500, { fehler: "Der Erstzugang konnte nicht sicher ausgegeben werden. Bitte Datenordner und Berechtigungen prüfen." });
+    }
+    return sendeJson(res, 200, erstzugang);
   }
 
   // Farbwelt (Einstellung je Benutzerkonto; gilt global für den gesamten Nutzer)
@@ -547,6 +573,7 @@ async function api(req, res, url) {
       return sendeJson(res, 401, { fehler: "Nutzer oder Kennwort ist falsch." });
     }
     loginFehler.delete(ip);
+    erstzugangLoeschen();
     sitzungenBegrenzen();
     const token = crypto.randomBytes(24).toString("hex");
     sitzungen.set(token, { nutzer: b.nutzer, bis: Date.now() + SITZUNG_DAUER });
@@ -575,9 +602,49 @@ async function api(req, res, url) {
     b.salz = salz;
     b.hash = hashKennwort(neu, salz);
     schreibeJson(BENUTZER_FILE, b);
+    erstzugangLoeschen();
     // Alle übrigen Sitzungen verwerfen: nach einer Kennwortänderung sind
     // ältere Anmeldungen nicht mehr gültig (die aktuelle bleibt bestehen)
     sitzungenInvalidieren(cookieToken(req));
+    return sendeJson(res, 200, { ok: true });
+  }
+
+  // Alternative Arbeiten gehören zur Leistungsspalte des ursprünglichen Erwartungsbilds.
+  if (url.pathname === "/api/noten/alternative" && req.method === "PUT") {
+    const d = await leseJsonBody(req);
+    const ebId = safeId(d && d.ebId), sid = safeId(d && d.schuelerId), alternativeId = safeId(d && d.alternativeId);
+    const klassen = leseJson(path.join(DATA, "klassen.json"), { klassen: [] }).klassen || [];
+    const k = klassen.find((x) => x.name === String(d && d.klasse || ""));
+    const eb = leseJson(path.join(EB_DIR, ebId + ".json"), null);
+    const alternative = alternativeId ? leseJson(path.join(EB_DIR, alternativeId + ".json"), null) : null;
+    if (!k || !ebId || !sid || !eb || !(k.schueler || []).some((s) => s.id === sid))
+      return sendeJson(res, 400, { fehler: "Klasse, Schülerin oder Schüler und Erwartungsbild müssen gültig sein." });
+    const fachName = String(eb.fach || "").trim().toLocaleLowerCase("de");
+    const faecher = (k.faecher || []).filter((x) => String(x.name || "").trim().toLocaleLowerCase("de") === fachName);
+    if (!fachName || faecher.length !== 1) return sendeJson(res, 400, { fehler: "Das Fach des Erwartungsbilds ist der Klasse nicht eindeutig zugeordnet." });
+    const f = faecher[0];
+    if (alternativeId && (!alternative || alternativeId === ebId || String(alternative.fach || "").trim().toLocaleLowerCase("de") !== fachName))
+      return sendeJson(res, 400, { fehler: "Bitte ein anderes Erwartungsbild desselben Fachs wählen." });
+    const datei = path.join(DATA, "noten.json");
+    const noten = leseJson(datei, { tabellen: {} });
+    if (!noten.tabellen) noten.tabellen = {};
+    const key = k.id + "|" + f.id;
+    if (!noten.tabellen[key]) noten.tabellen[key] = { leistungen: [], werte: {} };
+    const t = noten.tabellen[key];
+    if (!Array.isArray(t.leistungen)) t.leistungen = [];
+    const passendeLeistungen = t.leistungen.filter((x) => x.ebId === ebId);
+    if (passendeLeistungen.length > 1)
+      return sendeJson(res, 409, { fehler: "Das Erwartungsbild ist mit mehreren Leistungen verknüpft. Bitte die Zuordnung in der Notenverwaltung zuerst eindeutig machen." });
+    let l = passendeLeistungen[0];
+    if (!l && !alternativeId) return sendeJson(res, 200, { ok: true });
+    if (!l) {
+      l = { id: "L" + crypto.randomBytes(6).toString("hex"), bezeichnung: (eb.anzeigeTitel && String(eb.anzeigeTitel).trim()) || (eb.meta && eb.meta.titel) || ebId, kategorieId: ((f.kategorien || [])[0] || {}).id || "", ebId, halbjahr: 1 };
+      t.leistungen.push(l);
+    }
+    if (!l.ebAlternativen || typeof l.ebAlternativen !== "object") l.ebAlternativen = {};
+    if (alternativeId) l.ebAlternativen[sid] = alternativeId;
+    else delete l.ebAlternativen[sid];
+    schreibeJson(datei, noten);
     return sendeJson(res, 200, { ok: true });
   }
 
@@ -603,11 +670,27 @@ async function api(req, res, url) {
     // passende Tabelle verwendet (Abwärtskompatibilität).
     const klassenName = String(d.klasse || "").trim() || String(eb.klasse || "").trim();
     const ziel = klassenName ? klassen.find((x) => String(x.name || "").trim() === klassenName) : null;
+    if (klassenName && !ziel) return sendeJson(res, 404, { fehler: "Die ausgewählte Klasse wurde nicht gefunden." });
+    const basisEbId = safeId(d.basisEbId) || ebId;
+    const basisEb = basisEbId === ebId ? eb : leseJson(path.join(EB_DIR, basisEbId + ".json"), null);
+    if (!basisEb) return sendeJson(res, 404, { fehler: "Das ursprüngliche Erwartungsbild wurde nicht gefunden." });
+    const fachName = String(basisEb.fach || "").trim().toLocaleLowerCase("de");
+    const zielFaecher = ziel && fachName ? (ziel.faecher || []).filter((x) => String(x.name || "").trim().toLocaleLowerCase("de") === fachName) : [];
+    if (basisEbId !== ebId && zielFaecher.length !== 1)
+      return sendeJson(res, 400, { fehler: "Das Fach des ursprünglichen Erwartungsbilds ist der Klasse nicht eindeutig zugeordnet." });
     const tabellen = Object.entries(notenDaten.tabellen)
-      .filter(([schluessel]) => !ziel || schluessel.split("|")[0] === ziel.id);
+      .filter(([schluessel]) => (!ziel || schluessel.split("|")[0] === ziel.id) &&
+        (zielFaecher.length !== 1 || schluessel.split("|")[1] === zielFaecher[0].id));
+    if (basisEbId === ebId && tabellen.some(([, t]) => (t.leistungen || []).some((l) => l.ebId !== ebId && l.ebAlternativen && l.ebAlternativen[sid] === ebId)))
+      return sendeJson(res, 409, { fehler: "Dieses Erwartungsbild ist als Alternative zugeordnet. Bitte über die ursprüngliche Leistung öffnen." });
     for (const [schluessel, t] of tabellen) {
-      const l = (t.leistungen || []).find((x) => x.ebId === ebId);
+      const passendeLeistungen = (t.leistungen || []).filter((x) => x.ebId === basisEbId);
+      if (basisEbId !== ebId && passendeLeistungen.length > 1)
+        return sendeJson(res, 409, { fehler: "Das ursprüngliche Erwartungsbild ist mit mehreren Leistungen verknüpft. Die Note wurde nicht geändert." });
+      const l = passendeLeistungen[0];
       if (!l) continue;
+      const erwartet = (l.ebAlternativen && l.ebAlternativen[sid]) || l.ebId;
+      if (erwartet !== ebId) return sendeJson(res, 409, { fehler: "Für diese Person ist ein anderes Erwartungsbild zugeordnet. Die Note wurde nicht geändert." });
       if (!t.werte) t.werte = {};
       if (!t.werte[sid]) t.werte[sid] = {};
       t.werte[sid][l.id] = wert;
@@ -617,6 +700,7 @@ async function api(req, res, url) {
       const f = k && (k.faecher || []).find((x) => x.id === fid);
       return sendeJson(res, 200, { ok: true, klasse: k ? k.name : "", fach: f ? f.name : "", leistung: l.bezeichnung, neu: false });
     }
+    if (basisEbId !== ebId) return sendeJson(res, 404, { fehler: "Die Leistung für das ursprüngliche Erwartungsbild wurde nicht gefunden." });
     const k = ziel || klassen.find((x) => String(x.name || "").trim() === String(eb.klasse || "").trim());
     const f = k && (k.faecher || []).find((x) => String(x.name || "").trim().toLowerCase() === String(eb.fach || "").trim().toLowerCase());
     if (!k || !f)
@@ -1135,7 +1219,7 @@ const server = http.createServer(async (req, res) => {
       if (originHost && originHost !== req.headers.host && !hostIstLokal(req.headers.host))
         return sendeJson(res, 403, { fehler: "Unerlaubter Ursprung." });
     }
-    const frei = url.pathname === "/login.html" || url.pathname === "/api/login" || url.pathname === "/api/status";
+    const frei = url.pathname === "/login.html" || url.pathname === "/api/login" || url.pathname === "/api/status" || url.pathname === "/api/erstzugang";
     if (!frei && !angemeldet(req)) {
       if (url.pathname.startsWith("/api/")) return sendeJson(res, 401, { fehler: "Nicht angemeldet. Bitte anmelden." });
       res.writeHead(302, { Location: "/login.html" });
