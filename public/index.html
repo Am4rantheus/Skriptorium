@@ -18,11 +18,12 @@
   .screen-header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #111; flex-wrap: wrap; border-bottom: none; position: sticky; top: 0; z-index: 30; color: #fff; }
   .screen-header .titel { font-size: 16px; font-weight: bold; flex: 1; color: #fff; letter-spacing: 0.3px; }
   .screen-header .klein { color: #d8d8d8; }
-  .tabs { display: flex; gap: 8px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #111; flex-wrap: wrap; align-items: center; }
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #111; align-items: stretch; }
   /* Reiter-Leiste exakt im Modell der Werkzeugleiste des Skriptorium-Viewers:
      weiße Knöpfe mit schwarzem Rand, bei Mauskontakt invertiert; der gewählte
      Reiter bleibt invertiert (gleiche Maße wie die Viewer-Werkzeugleiste) */
-  .tabbtn { border: 1px solid #111; background: #fff; color: #111; padding: 10px 18px; font-size: 15px; cursor: pointer; font-family: inherit; font-weight: bold; display: inline-flex; align-items: center; gap: 7px; }
+  .tabbtn { border: 1px solid #111; background: #fff; color: #111; padding: 10px 18px; font-size: 15px; cursor: pointer; font-family: inherit; font-weight: bold; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; text-align: left; overflow-wrap: anywhere; gap: 7px; }
+  #tab-ebs { margin-left: 0 !important; }
   .tabbtn:hover { background: #111; color: #fff; }
   .tabbtn.aktiv { background: #111; color: #fff; }
   .tabbtn svg { flex: none; }
@@ -168,7 +169,8 @@
   /* Einheitliches Eingaberaster fuer Overlays: Bezeichner links in fester
      Spalte, Eingabefelder rechtsbündig im Grid (Blocksatz über die Breite),
      Aktionsknoepfe über die volle Breite */
-  .ov-form { display: grid; grid-template-columns: 150px 1fr; gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+  .ov-form { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+  .ov-form > * { min-width: 0; max-width: 100%; }
   .ov-form label { font-size: 12px; font-weight: bold; }
   .ov-form input[type="text"], .ov-form input[type="date"], .ov-form select { width: 100%; box-sizing: border-box; }
   .ov-voll { grid-column: 2 / 3; }
@@ -566,7 +568,7 @@
   html.theme-dunkel .pn-prozess-eintrag.aktiv { border-color: #e6e8ea; }
   .ep-notizblock-text { font-size: 11px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .ep-loesch { font-size: 11px; padding: 2px 7px; }
-  .ep-viewer-text { border: 1px solid #111; background: #fff; padding: 4px 8px; margin: 0 0 6px; white-space: pre-wrap; }
+  .ep-viewer-text { border: 1px solid #111; background: #fff; padding: 4px 8px; margin: 0 0 6px; }
   .ep-viewer-text-titel { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4px; color: #555; margin-bottom: 2px; }
   .ep-viewer-rahmen { border: 1px solid #111; height: 26vh; background: #fff; overflow: hidden; }
   /* Beide Notiz-Betrachter (Epochalnoten und Prozessnoten) sind gleich
@@ -657,14 +659,14 @@
   /* werden kompakter.                                                          */
   @media (max-width: 900px) {
     .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; padding: 8px 10px; }
-    .tabbtn { justify-content: center; margin-left: 0 !important; padding: 8px 10px; font-size: 13px; }
+    .tabbtn { grid-template-columns: 22px minmax(0, 1fr); padding: 8px 10px; font-size: 13px; }
     .tabbtn svg { width: 22px; height: 22px; }
     .status { right: 8px; bottom: 8px; max-width: calc(100vw - 16px); font-size: 11px; padding: 6px 8px; }
     .hinweisbox { left: 8px; bottom: 8px; max-width: calc(100vw - 16px); font-size: 11px; padding: 8px 10px; }
   }
   @media (max-width: 560px) {
-    .tabs { grid-template-columns: repeat(2, 1fr); }
-    .tabbtn { font-size: 12px; gap: 5px; padding: 7px 6px; }
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tabbtn { grid-template-columns: 18px minmax(0, 1fr); font-size: 12px; gap: 5px; padding: 7px 6px; }
     .tabbtn svg { width: 18px; height: 18px; }
     .inhalt { padding: 10px; min-width: 0; }
     .panel, .tab-ihalt { min-width: 0; }
@@ -684,7 +686,7 @@
     .modal.skalierbar { width: 100%; min-width: 0; max-width: 100%; resize: none; }
     .modal.skalierbar .ep-viewer-rahmen { height: 40vh; min-height: 180px; }
     .ov-form { grid-template-columns: 96px minmax(0, 1fr); gap: 6px; }
-    .kopfnote-art { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kopfnote-reiter, .kopfnote-art { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ep-wertung-wahl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .verlauf-filter { max-height: 120px; }
     .stat-table { font-size: 12px; }
@@ -869,7 +871,7 @@
       <div class="ov-form" style="margin-bottom:8px;">
         <label for="kopfnote-datum">Datum</label><input type="date" id="kopfnote-datum" class="ov-voll" title="Datum der Beobachtung; die Anzeige färbt sich in der Pastellfarbe der gewählten Wertung (Sehr gut: Pastellgrün bis Ausreichend: Pastellgelb)" />
         <label>Wertung</label><span class="ov-voll kopfnote-art" id="kopfnote-art"><button type="button" class="btn" data-w="Sehr gut" onclick="kopfnoteArtWaehlen('Sehr gut')" title="Wertung Sehr gut (Note 1): Das Datum erscheint in Pastellgrün">Sehr gut</button><button type="button" class="btn" data-w="Gut" onclick="kopfnoteArtWaehlen('Gut')" title="Wertung Gut (Note 2): Das Datum erscheint in Pastellgrün">Gut</button><button type="button" class="btn" data-w="Befriedigend" onclick="kopfnoteArtWaehlen('Befriedigend')" title="Wertung Befriedigend (Note 3): Das Datum erscheint in Pastellgelb">Befriedigend</button><button type="button" class="btn" data-w="Ausreichend" onclick="kopfnoteArtWaehlen('Ausreichend')" title="Wertung Ausreichend (Note 4): Das Datum erscheint in Pastellgelb">Ausreichend</button></span>
-        <label for="kopfnote-text">Notiz</label><textarea id="kopfnote-text" rows="3" class="ov-voll" placeholder="Beobachtung zu diesem Bereich …" title="Beobachtung mit Datum und Wertung; wird über „Notiz hinzufügen“ zum gewählten Bereich gespeichert" style="resize:vertical;"></textarea>
+        <label for="kopfnote-text">Notiz</label><textarea id="kopfnote-text" rows="3" class="ov-voll" placeholder="Beobachtung zu diesem Bereich …" title="Beobachtung mit Datum und Wertung; wird über „Notiz hinzufügen“ oder „Speichern“ zum gewählten Bereich gespeichert" style="resize:vertical;"></textarea>
         <label class="lo-check" for="kopfnote-epochal" title="Die Notiz zusätzlich als Epochalnotiz dieser Schülerin oder dieses Schülers festhalten: mit dem Bereich als Tag, dem gewählten Fach und der Pastellfarbe der Wertung"><input type="checkbox" id="kopfnote-epochal" /> Auch als Epochalnotiz festhalten</label>
         <label for="kopfnote-fach">Fach der Epochalnotiz</label><select id="kopfnote-fach" class="ov-voll" title="Fach, dem die über den Haken festgehaltene Epochalnotiz zugeordnet wird (erforderlich; mehrere Fächer je Klasse möglich)"></select>
       </div>
@@ -3258,7 +3260,8 @@ async function kopfnoteNotizHinzufuegen() {
   const text = document.getElementById("kopfnote-text").value.trim();
   if (!text) { hinweis("Bitte eine Notiz eingeben."); return; }
   const datum = document.getElementById("kopfnote-datum").value || "";
-  kopfnoteEintraege(k, kopfnoteSid, kopfnoteBereich).push({ id: neueId(), datum: datum, art: kopfnoteArt, text: text });
+  const art = kopfnoteArt;
+  kopfnoteEintraege(k, kopfnoteSid, kopfnoteBereich).push({ id: neueId(), datum: datum, art: art, text: text });
   speichern();
   document.getElementById("kopfnote-text").value = "";
   kopfnoteListe();
@@ -3273,11 +3276,11 @@ async function kopfnoteNotizHinzufuegen() {
       epochalText = " Die Epochalnotiz konnte nicht festgehalten werden: Epochalnotizen erfordern eine Fachzuweisung. Bitte in der Klassenverwaltung ein Fach anlegen.";
     } else {
     try {
-      const r = await fetch("/api/epochalnotiz", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ klasseId: k.id, klasseName: k.name, schuelerId: kopfnoteSid, schuelerName: s.name, datum: datum, notiz: text, tag: bereichLabel, wertung: kopfnoteArt, fachId: fachId, fachName: fach ? fach.name : "" }) });
+      const r = await fetch("/api/epochalnotiz", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ klasseId: k.id, klasseName: k.name, schuelerId: kopfnoteSid, schuelerName: s.name, datum: datum, notiz: text, tag: bereichLabel, wertung: art, fachId: fachId, fachName: fach ? fach.name : "" }) });
       if (r.ok) {
         await epochalNotizenLaden();
         epochalPanel();
-        epochalText = " Zugleich als Epochalnotiz festgehalten (Tag: " + bereichLabel + (fach ? ", Fach: " + fach.name : "") + (kopfnoteArt ? ", Wertung: " + kopfnoteArt : "") + ").";
+        epochalText = " Zugleich als Epochalnotiz festgehalten (Tag: " + bereichLabel + (fach ? ", Fach: " + fach.name : "") + (art ? ", Wertung: " + art : "") + ").";
       } else {
         const antw = await r.json().catch(() => null);
         epochalText = " Die Epochalnotiz konnte nicht festgehalten werden: " + ((antw && antw.fehler) || "unbekannter Fehler.");
@@ -3323,9 +3326,11 @@ function kopfnoteNoteSetzen(feld, wert) {
   speichern();
 }
 function kopfnoteSpeichern() {
+  const notizAusstehend = !!document.getElementById("kopfnote-text").value.trim();
+  if (notizAusstehend) kopfnoteNotizHinzufuegen();
   speichern();
   kopfnoteSchliessen();
-  hinweis("Kopfnoten gespeichert.");
+  if (!notizAusstehend) hinweis("Kopfnoten gespeichert.");
 }
 function kopfnoteSchliessen() {
   speichern();

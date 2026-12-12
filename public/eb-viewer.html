@@ -25,7 +25,7 @@
   .toolbar .btn { font-size: 15px; line-height: 17px; padding: 10px 18px; }
   .menu-group { position: relative; display: inline-block; }
   .menu-group > .btn::after { content: " ▾"; }
-  .dropdown { display: none; position: absolute; top: calc(100% + 5px); left: 0; background: #fff; border: 1px solid #111; box-shadow: none; z-index: 50; min-width: 320px; padding: 8px; }
+  .dropdown { display: none; position: absolute; top: calc(100% + 5px); left: 0; background: #fff; border: 1px solid #111; box-shadow: none; z-index: 50; min-width: 320px; padding: 8px; overflow-y: auto; }
   .menu-group.open .dropdown { display: block; }
   .dropdown .btn { display: block; width: 100%; text-align: left; font-size: 14px; padding: 10px 12px; margin-bottom: 6px; }
   .dropdown .btn:last-child { margin-bottom: 0; }
@@ -192,7 +192,8 @@
   #notiz-overlay h2 { margin: 0 0 12px; padding-right: 48px; }
   /* Epochalnotiz-Dialog: Eingabefelder im Dokumentstil des Viewers */
   #notiz-overlay input[type="date"], #notiz-overlay input[type="text"], #notiz-overlay textarea, #notiz-overlay select { font-size: 13px; border: 1px solid #111; padding: 5px 8px; background: #fff; color: #111; font-family: inherit; border-radius: 0; box-sizing: border-box; }
-  .ov-form { display: grid; grid-template-columns: 150px 1fr; gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+  .ov-form { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 10px; align-items: center; margin-bottom: 8px; }
+  .ov-form > * { min-width: 0; max-width: 100%; }
   .ov-form label { font-size: 12px; font-weight: bold; }
   .ov-form input[type="text"], .ov-form input[type="date"], .ov-form select { width: 100%; box-sizing: border-box; }
   .ov-voll { grid-column: 2 / 3; }
@@ -416,6 +417,7 @@
     .sidebar, .sidebar-links { width: 100vw; max-width: none; }
     .modal-overlay { padding: 12px 8px; }
     .modal { max-height: 92vh; }
+    .ov-form { grid-template-columns: 96px minmax(0, 1fr); gap: 6px; }
     .status { right: 8px; bottom: 8px; max-width: calc(100vw - 16px); font-size: 11px; padding: 6px 8px; }
     .hinweis { font-size: 11px; padding: 0 8px 6px; }
   }
@@ -1898,10 +1900,30 @@ function toggleMenu(id, ev) {
   const el = document.getElementById(id);
   const open = el.classList.contains("open");
   closeMenus();
-  if (!open) el.classList.add("open");
+  if (!open) {
+    el.classList.add("open");
+    const dropdown = el.querySelector(".dropdown");
+    dropdown.style.left = "0px";
+    dropdown.style.top = "calc(100% + 5px)";
+    dropdown.style.bottom = "auto";
+    dropdown.style.maxHeight = "";
+    const groupRect = el.getBoundingClientRect();
+    const menuRect = dropdown.getBoundingClientRect();
+    dropdown.style.left = (Math.max(8, Math.min(menuRect.left, window.innerWidth - menuRect.width - 8)) - groupRect.left) + "px";
+    const unten = window.innerHeight - groupRect.bottom - 13;
+    const oben = groupRect.top - 13;
+    if (menuRect.height > unten && oben > unten) {
+      dropdown.style.top = "auto";
+      dropdown.style.bottom = "calc(100% + 5px)";
+      dropdown.style.maxHeight = Math.max(0, oben) + "px";
+    } else {
+      dropdown.style.maxHeight = Math.max(0, unten) + "px";
+    }
+  }
 }
 function closeMenus() { document.querySelectorAll(".menu-group.open").forEach((m) => m.classList.remove("open")); }
 document.addEventListener("click", (ev) => { if (!ev.target.closest(".menu-group")) closeMenus(); });
+window.addEventListener("resize", closeMenus);
 
 // Aktuell gewählte Schülerin oder gewählter Schüler (aus Notenverwaltung oder
 // aus der geladenen Korrektur); Grundlage der Kursübersicht in der Seitenleiste
