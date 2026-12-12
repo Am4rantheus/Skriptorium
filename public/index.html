@@ -154,12 +154,10 @@
   .notentab td.sname { font-weight: bold; white-space: nowrap; }
   .notentab td.hj { text-align: center; white-space: nowrap; }
   .notentab td.hj strong { font-size: 13px; }
-  /* Klare Abgrenzung der Blöcke: Name | Halbjahr 1 | Halbjahr 2 | Leistungen */
-  .notentab th.hj1, .notentab td.hj1, .notentab th.hj2, .notentab td.hj2 { border-left: 1px solid #111; }
-  .notentab th.trenn, .notentab td.trenn { border-left: 1px solid #111; }
-  .notentab tbody tr:nth-child(5n) > td { border-bottom: 1px solid #a00000; }
+  .notentab tbody tr:nth-child(5n) > td { border-bottom: 2px solid #a00000; }
+  html.theme-dunkel .notentab tbody tr:nth-child(5n) > td { border-bottom-color: #ff7777; }
   /* Durchschnittszeile des Kurses am Tabellenende */
-  .notentab tfoot td { font-weight: bold; background: #f7f7f7; border-top: 1px solid #111; }
+  .notentab tfoot td { font-weight: bold; background: #f7f7f7; }
   /* In der Durchschnittszeile steht der Kursdurchschnitt mittig und die
      Schaltfläche Auswertung unterhalb des Wertes (nicht daneben) */
   .notentab tfoot .nz { flex-direction: column; justify-content: center; gap: 3px; }
@@ -514,7 +512,6 @@
   #epochal-print { display: none; }
   /* Epochalnoten-Tab: schmale Namensspalte, gespeicherte Seiten als Karten
      mit Datum und PDF-Miniatur (3:4), interner Viewer als Overlay */
-  .ep-tabelle { table-layout: auto; }
   .ep-tabelle th { white-space: normal; }
   .ep-tabelle td:nth-last-child(2), .ep-tabelle td:last-child { white-space: nowrap; }
   .ep-tab-name { font-size: 12.5px; font-weight: bold; overflow-wrap: anywhere; }
@@ -643,23 +640,25 @@
   .pn-notiz-kriterium { font-weight: normal; }
   html.theme-sepia .pn-notiz-kriterium { color: #5c4d36; }
   html.theme-dunkel .pn-notiz-kriterium { color: #b9bfc6; }
-  .pn-tab-name { font-weight: bold; }
+  .pn-tab-name { font-weight: bold; overflow-wrap: anywhere; }
   .ep-tabellen-scroll, .pn-tabellen-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
-  .ep-tabelle, .pn-tabelle { min-width: 760px; }
+  .ep-tabelle, .pn-tabelle { min-width: 760px; table-layout: fixed; }
   .ep-tabelle th:first-child, .ep-tabelle td:first-child,
   .pn-tabelle th:first-child, .pn-tabelle td:first-child { position: sticky; left: 0; z-index: 3; width: 36px; min-width: 36px; max-width: 36px; padding-left: 4px; padding-right: 4px; }
   .ep-tabelle th:nth-child(2), .ep-tabelle td:nth-child(2),
   .pn-tabelle th:nth-child(2), .pn-tabelle td:nth-child(2) { position: sticky; left: 36px; z-index: 2; }
-  .notentab tr > :is(th, td):is(:first-child, :nth-child(2)),
-  .ep-tabelle tr > :is(th, td):is(:first-child, :nth-child(2)),
-  .pn-tabelle tr > :is(th, td):is(:first-child, :nth-child(2)) { background-clip: padding-box; }
+  /* Separate Zellränder bewegen sich mit den fixierten Spalten mit. */
+  .notentab, .ep-tabelle, .pn-tabelle { border-collapse: separate; border-spacing: 0; }
+  :is(.notentab, .ep-tabelle, .pn-tabelle) tr > :is(th, td) { border-top-width: 0; border-left-width: 0; }
+  :is(.notentab, .ep-tabelle, .pn-tabelle) tr > :is(th, td):first-child { border-left-width: 1px; }
+  :is(.notentab, .ep-tabelle, .pn-tabelle) thead tr:first-child > :is(th, td) { border-top-width: 1px; }
   .notentab th:first-child, .notentab td:first-child,
   .ep-tabelle th:first-child, .ep-tabelle td:first-child,
   .pn-tabelle th:first-child, .pn-tabelle td:first-child,
   .schuelerliste th:first-child, .schuelerliste td:first-child { text-align: center; vertical-align: middle; }
   .notentab th:nth-child(2), .notentab td:nth-child(2),
   .ep-tabelle th:nth-child(2), .ep-tabelle td:nth-child(2),
-  .pn-tabelle th:nth-child(2), .pn-tabelle td:nth-child(2) { text-align: center; vertical-align: middle; }
+  .pn-tabelle th:nth-child(2), .pn-tabelle td:nth-child(2) { text-align: left; vertical-align: middle; }
   .schuelerliste th:nth-child(2) { text-align: center; vertical-align: middle; }
   .schuelerliste td:nth-child(2) { text-align: left; vertical-align: middle; }
   .ep-tabelle th, .pn-tabelle th { background: #111; color: #fff; }
