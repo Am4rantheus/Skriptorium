@@ -174,6 +174,7 @@
   .nts-tab th, .nts-tab td { border: 1px solid #111; padding: 2px 4px; text-align: center; white-space: nowrap; }
   .nts-tab th { background: #f0f0f0; font-size: 10px; }
   .nts-tab td.nts-name, .nts-tab th.nts-name { text-align: left; white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  .nts-schueler { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
   /* Hervorgehobene Zeile: ein halbtransparenter Schleier über jeder Zelle, damit
      die Kennfarben der Leistungsspalten in der markierten Zeile sichtbar bleiben */
   .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(0,0,0,0.14), rgba(0,0,0,0.14)); font-weight: bold; }
@@ -519,6 +520,7 @@
           <input type="date" id="korrdatum" class="korrdatum-input" onchange="setKorrDatum(this.value)" title="Datum der Korrektur; erscheint im Kopf der gespeicherten Korrektur, nicht im Ausdruck des Erwartungsbilds" />
         </span>
       <button class="btn" id="notiz-btn" onclick="notizDialogOeffnen()" title="Epochalnotiz für die geladene Schülerin oder den geladenen Schüler anlegen; erscheint auch in der Epochalnoten-Übersicht der Verwaltung" style="display:none">Notiz</button>
+      <button class="btn" onclick="alternativeOeffnen()">Alternatives Erwartungsbild</button>
       <button class="btn" onclick="toggleSidebar(true)" title="Gespeicherte Korrekturen öffnen">Gespeicherte Korrekturen ☰</button>
       </span>
     </div>
@@ -551,6 +553,19 @@
     <div class="sidebar-liste" id="noten-sidebar-liste"></div>
   </div>
 
+  <div class="modal-overlay" id="alternative-overlay" onclick="if (event.target === this) alternativeSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="alternative-titel" style="max-width:600px">
+      <button class="btn modal-close" onclick="alternativeSchliessen()" title="Schließen">X</button>
+      <h2 id="alternative-titel">Alternatives Erwartungsbild</h2>
+      <p>Für eine Person eine andere Arbeit derselben Leistung zuordnen. Eine vorhandene Note bleibt bis zur Korrektur erhalten.</p>
+      <div class="ov-form">
+        <label for="alternative-schueler">Schülerin oder Schüler</label><select id="alternative-schueler" onchange="alternativeAuswahlAktualisieren()"></select>
+        <label for="alternative-eb">Erwartungsbild</label><select id="alternative-eb"></select>
+      </div>
+      <button class="btn" onclick="alternativeSpeichern()">Zuordnung speichern</button>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="auswertung-overlay" onclick="if (event.target === this) closeAuswertung()">
     <div class="modal">
       <button class="btn modal-close" onclick="closeAuswertung()" title="Schließen">X</button>
@@ -578,7 +593,7 @@
       <h2 id="notiz-titel">Epochalnotiz</h2>
       <div class="ov-form">
         <label for="notiz-datum">Datum</label><input type="date" id="notiz-datum" title="Datum der Beobachtung" />
-        <label for="notiz-fach">Fach</label><select id="notiz-fach" class="ov-voll" title="Fach, dem diese Epochalnotiz zugeordnet wird (erforderlich; erscheint in der Epochalnoten-Übersicht der Verwaltung und ist Grundlage des Verlaufsdiagramms)"></select>
+        <span>Fach</span><strong id="notiz-fach"></strong>
         <label for="notiz-tag">Tag</label><input type="text" id="notiz-tag" maxlength="120" placeholder="mehrere Tags mit Komma trennen, z. B. Mündlich, 🔴" title="Ein oder mehrere Tags, durch Komma getrennt; erscheinen in der Epochalnoten-Übersicht der Verwaltung" />
         <label class="ov-check" title="Das Worturteil der laufenden Korrektur in das Notizfeld übernehmen"><input type="checkbox" id="notiz-worturteil" onchange="notizWorturteilUebernehmen(this.checked)" /> Worturteil der laufenden Korrektur als Notiz übernehmen</label>
         <label class="ov-check" title="Automatisch eine PDF des ausgefüllten Erwartungsbilds (aktueller Korrekturstand) als Anhang der Notiz hinterlegen"><input type="checkbox" id="notiz-pdf" checked /> Ausgefülltes Erwartungsbild als PDF anhängen</label>
@@ -1114,20 +1129,26 @@ function korrKey() {
   if (!AKTIVE_KLASSE) return EB_ID_AKTUELL;
   return EB_ID_AKTUELL + "__" + AKTIVE_KLASSE.replace(/[^A-Za-z0-9_\-]/g, "_");
 }
+function basisEbId() {
+  const p = new URLSearchParams(location.search);
+  return p.get("eb") === EB_ID_AKTUELL && p.get("basis") ? p.get("basis") : EB_ID_AKTUELL;
+}
 function speicherGeplant() {
   if (!SERVER_MODE) return;
   clearTimeout(speicherTimer);
   speicherTimer = setTimeout(speicherAufServer, 700);
 }
 async function speicherAufServer() {
-  if (!SERVER_MODE || !EB_GELADEN || !EB_ID_AKTUELL) return;
+  if (!SERVER_MODE || !EB_GELADEN || !EB_ID_AKTUELL) return false;
   try {
-    await fetch("/api/korrekturen/" + encodeURIComponent(korrKey()), {
+    const r = await fetch("/api/korrekturen/" + encodeURIComponent(korrKey()), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ version: 1, korrDatum, liste, entwurf: { mode, meta, werte, marks, kommentare, worturteil } })
     });
-  } catch (e) {}
+    if (!r.ok) throw new Error("Server meldet Fehler " + r.status);
+    return true;
+  } catch (e) { updateHinweis("Korrektur konnte nicht gespeichert werden: " + e.message); return false; }
 }
 function saveDraft() {
   if (SERVER_MODE) { speicherGeplant(); return; }
@@ -1177,17 +1198,17 @@ async function notenUebertragen(eintrag) {
     const r = await fetch("/api/noten/ergebnis", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ebId: EB_ID_AKTUELL, schuelerId: sid, wert, klasse: AKTIVE_KLASSE })
+      body: JSON.stringify({ ebId: EB_ID_AKTUELL, basisEbId: basisEbId(), schuelerId: sid, wert, klasse: AKTIVE_KLASSE })
     });
     const a = await r.json().catch(() => null);
     if (r.ok && a && a.ok) {
       updateHinweis((eintrag.mode === "sek2" ? "Notenpunkte " + wert : "Note " + wert) + " automatisch in die Notentabelle übernommen (" + [a.klasse, a.fach, a.leistung].filter(Boolean).join(" · ") + ").");
       // Geöffnete Notenübersicht zeigt die übernommene Note sofort
       if (document.getElementById("noten-sidebar").classList.contains("open")) renderNotenSidebar();
-    } else if (a && a.fehler) {
-      updateHinweis("Ergebnis wurde nicht in die Notentabelle übernommen: " + a.fehler);
+    } else {
+      updateHinweis("Ergebnis wurde nicht in die Notentabelle übernommen: " + ((a && a.fehler) || "Serverfehler " + r.status));
     }
-  } catch (e) {}
+  } catch (e) { updateHinweis("Ergebnis wurde nicht in die Notentabelle übernommen: Server nicht erreichbar."); }
 }
 
 // ---------- Automatisches Speichern (ab v28) ----------
@@ -1258,6 +1279,7 @@ function lade(id) {
   kommentare = { ...(e.kommentare || {}) };
   worturteil = e.worturteil || "";
   geladenId = id;
+  offenerSchueler = e.schuelerId ? { id: e.schuelerId, name: e.meta?.name || "" } : null;
   if (e.korrDatum) { korrDatum = e.korrDatum; document.getElementById("korrdatum").value = e.korrDatum; }
   saveDraft();
   renderMain();
@@ -1266,37 +1288,6 @@ function lade(id) {
   updateHinweis();
   // Geöffnete Notenübersicht folgt dem Schülerwechsel (Markierung und Noten)
   if (document.getElementById("noten-sidebar").classList.contains("open")) renderNotenSidebar();
-}
-
-function loesche(id) {
-  const e = liste.find((x) => x.id === id);
-  if (!e) return;
-  if (!confirm("Diese Korrektur („" + (e.meta?.name || "Ohne Namen") + "“) wirklich löschen? Der Eintrag kann anschließend nicht wiederhergestellt werden.")) return;
-  liste = liste.filter((x) => x.id !== id);
-  exportAuswahl.delete(id);
-  if (geladenId === id) geladenId = null;
-  saveListe();
-  renderSidebar();
-  updateHinweis();
-}
-
-// Korrektur duplizieren (z. B. gleiche Aufgabe für eine weitere Lerngruppe)
-function dupliziere(id) {
-  const idx = liste.findIndex((x) => x.id === id);
-  if (idx === -1) return;
-  const e = liste[idx];
-  const kopie = {
-    ...e,
-    id: neueId(),
-    meta: { ...e.meta, name: (e.meta?.name || "Ohne Namen") + " (Kopie)" },
-    werte: { ...e.werte }, marks: { ...(e.marks || {}) }, kommentare: { ...(e.kommentare || {}) },
-    historie: [],
-    gespeichertAm: new Date().toLocaleString("de-DE")
-  };
-  liste.splice(idx + 1, 0, kopie);
-  saveListe();
-  renderSidebar();
-  updateHinweis("Kopie erstellt: " + (kopie.meta?.name || "Ohne Namen") + ".");
 }
 
 // Versionsverlauf eines Eintrags ein-/ausklappen
@@ -1409,40 +1400,133 @@ function ntsGesamt(t, sid, f, hj, kumulativ) {
 // Zuletzt geladene Noten der Notenübersicht; die Echtzeit-Aktualisierung vergleicht
 // damit und rendert nur bei Änderungen neu
 let ntsLetzteNoten = "";
+function aktuellesFach(k) {
+  const eb = ALLE_EBS.find((e) => e.id === EB_ID_AKTUELL);
+  const name = String((eb && eb.fach) || "").trim().toLocaleLowerCase("de");
+  const treffer = name && k ? (k.faecher || []).filter((f) => String(f.name || "").trim().toLocaleLowerCase("de") === name) : [];
+  return treffer.length === 1 ? treffer[0] : null;
+}
+let alternativeNoten = null;
+function alternativeLeistung(notenDaten, k, f) {
+  const t = notenDaten && notenDaten.tabellen && notenDaten.tabellen[k.id + "|" + f.id];
+  return t && (t.leistungen || []).find((l) => l.ebId === basisEbId());
+}
+async function alternativeOeffnen() {
+  const k = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
+  const f = aktuellesFach(k);
+  if (!k || !f) { updateHinweis("Bitte eine Klasse wählen und das Fach des Erwartungsbilds in der Verwaltung zuordnen."); return; }
+  try {
+    const r = await fetch("/api/noten");
+    if (!r.ok) throw new Error("Noten konnten nicht geladen werden.");
+    alternativeNoten = await r.json();
+  } catch (e) { updateHinweis("Alternative Zuordnung nicht verfügbar: " + e.message); return; }
+  const schueler = document.getElementById("alternative-schueler");
+  schueler.innerHTML = (k.schueler || []).map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>").join("");
+  const st = aktiverSchueler();
+  if (st && (k.schueler || []).some((s) => s.id === st.id)) schueler.value = st.id;
+  const jahrgang = jahrgangVonKlasse(k);
+  const ebs = ALLE_EBS.filter((e) => e.id !== basisEbId() &&
+    String(e.fach || "").trim().toLocaleLowerCase("de") === String(f.name).trim().toLocaleLowerCase("de") &&
+    (e.klasse && ALLE_KLASSEN.some((x) => x.name === e.klasse) ? e.klasse === k.name : !e.stufe || String(e.stufe) === jahrgang));
+  document.getElementById("alternative-eb").innerHTML = '<option value="">Ursprüngliches Erwartungsbild</option>' +
+    ebs.map((e) => '<option value="' + esc(e.id) + '">' + esc(e.titel) + "</option>").join("");
+  alternativeAuswahlAktualisieren();
+  document.getElementById("alternative-overlay").classList.add("open");
+}
+function alternativeAuswahlAktualisieren() {
+  const k = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
+  const f = aktuellesFach(k);
+  const l = k && f && alternativeLeistung(alternativeNoten, k, f);
+  const sid = document.getElementById("alternative-schueler").value;
+  const select = document.getElementById("alternative-eb");
+  const vorher = select.querySelector("option[data-nicht-verfuegbar]");
+  if (vorher) vorher.remove();
+  const auswahl = (l && l.ebAlternativen && l.ebAlternativen[sid]) || "";
+  if (auswahl && !Array.from(select.options).some((o) => o.value === auswahl)) {
+    const option = document.createElement("option");
+    option.value = auswahl;
+    option.textContent = "Nicht verfügbares Erwartungsbild: " + auswahl;
+    option.disabled = true;
+    option.dataset.nichtVerfuegbar = "true";
+    select.appendChild(option);
+  }
+  select.value = auswahl;
+}
+function alternativeSchliessen() { document.getElementById("alternative-overlay").classList.remove("open"); }
+async function alternativeSpeichern() {
+  const sid = document.getElementById("alternative-schueler").value;
+  const alternativeId = document.getElementById("alternative-eb").value;
+  if (!sid) { updateHinweis("Bitte eine Schülerin oder einen Schüler wählen."); return; }
+  try {
+    const r = await fetch("/api/noten/alternative", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ebId: basisEbId(), klasse: AKTIVE_KLASSE, schuelerId: sid, alternativeId })
+    });
+    const a = await r.json();
+    if (!r.ok) throw new Error(a.fehler || "Zuordnung konnte nicht gespeichert werden.");
+    alternativeSchliessen();
+    updateHinweis("Zuordnung gespeichert. Eine vorhandene Note bleibt bis zur Korrektur erhalten.");
+    if (document.getElementById("noten-sidebar").classList.contains("open")) renderNotenSidebar();
+  } catch (e) { updateHinweis("Alternative Zuordnung nicht gespeichert: " + e.message); }
+}
+async function schuelerOeffnen(s, notenDaten, k, f) {
+  const l = alternativeLeistung(notenDaten, k, f);
+  const ziel = (l && l.ebAlternativen && l.ebAlternativen[s.id]) || basisEbId();
+  if (ziel === EB_ID_AKTUELL) {
+    const eintrag = liste.find((e) => e.schuelerId === s.id);
+    if (eintrag) lade(eintrag.id);
+    else updateHinweis("Für diese Person ist keine Korrektur vorhanden.");
+    return;
+  }
+  if (autoSpeicherTimer) { clearTimeout(autoSpeicherTimer); autoSpeicherTimer = null; }
+  autoSpeichernJetzt(true);
+  clearTimeout(speicherTimer);
+  if (!await speicherAufServer()) return;
+  const params = new URLSearchParams({ eb: ziel, klasse: k.name, schueler: s.id, name: s.name });
+  if (ziel !== basisEbId()) params.set("basis", basisEbId());
+  location.href = "/eb-viewer.html?" + params.toString();
+}
+async function ladeAusSidebar(id) {
+  const eintrag = liste.find((e) => e.id === id);
+  const k = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
+  const f = aktuellesFach(k);
+  const s = k && eintrag && (k.schueler || []).find((person) => person.id === eintrag.schuelerId);
+  if (!SERVER_MODE || !s || !f) { lade(id); return; }
+  try {
+    const r = await fetch("/api/noten");
+    if (!r.ok) throw new Error("Noten konnten nicht geladen werden.");
+    await schuelerOeffnen(s, await r.json(), k, f);
+  } catch (e) { updateHinweis("Korrektur konnte nicht geöffnet werden: " + e.message); }
+}
 async function renderNotenSidebar() {
   const el = document.getElementById("noten-sidebar-liste");
   const klasseName = AKTIVE_KLASSE || (document.getElementById("klasse-wahl") ? document.getElementById("klasse-wahl").value : "");
   const k = ALLE_KLASSEN.find((x) => x.name === klasseName);
   if (!k) { el.innerHTML = '<div class="sidebar-leer">Keine Klasse gewählt: Bitte im Menü „Erwartungsbild“ eine Klasse wählen.</div>'; return; }
+  const fach = aktuellesFach(k);
+  if (!fach) { el.innerHTML = '<div class="sidebar-leer">Das Fach des Erwartungsbilds ist dieser Klasse nicht eindeutig zugeordnet. Bitte das Fach in der Erwartungsbild-Verwaltung festlegen.</div>'; return; }
   let tabellen = {};
   try {
     const r = await fetch("/api/noten");
-    if (r.ok) { const d = await r.json(); tabellen = (d && d.tabellen) || {}; ntsLetzteNoten = JSON.stringify(d); }
-  } catch (e) {}
+    if (!r.ok) throw new Error("Server meldet Fehler " + r.status);
+    const d = await r.json(); tabellen = (d && d.tabellen) || {}; ntsLetzteNoten = JSON.stringify(d);
+  } catch (e) { el.innerHTML = '<div class="sidebar-leer">Notenübersicht konnte nicht geladen werden: ' + esc(e.message) + "</div>"; return; }
   const kumulativ = k.typ !== "kurs";
   const sek2 = k.stufe === "sek2";
   let h = '<div class="sidebar-kurs"><div class="sidebar-kurs-kopf">' + esc(k.name) + ": Notenübersicht</div></div>";
-  let vorhanden = false;
-  (k.faecher || []).forEach((f) => {
-    const t = tabellen[k.id + "|" + f.id];
-    if (!t || !(t.leistungen || []).length) return;
-    vorhanden = true;
-    // Alle Spalten der Notenverwaltung: Nummer, Name, Leistungsspalten,
-    // Ø und Note je Halbjahr, Tendenz; ausgeblendete Halbjahre entfallen
+  [fach].forEach((f) => {
+    const t = tabellen[k.id + "|" + f.id] || { leistungen: [], werte: {} };
+    // Ausgeblendete Halbjahre entfallen; Durchschnitte stehen vor den Leistungen.
     const hj1Da = !t.hj1Aus, hj2Da = !t.hj2Aus;
     const sichtbar = (t.leistungen || []).filter((l) => (ntsHalbjahr(l) === 1 ? hj1Da : hj2Da));
     h += '<div class="nts-fach"><div class="nts-fach-kopf">' + esc(f.name) + '</div><div class="nts-scroll"><table class="nts-tab"><thead><tr><th>#</th><th class="nts-name">Name</th>';
-    sichtbar.forEach((l) => { h += "<th" + ntsFarbe(l) + ">" + esc(l.bezeichnung) + "</th>"; });
     if (hj1Da) h += "<th>Ø HJ 1</th><th>Note HJ 1</th>";
     if (hj2Da) h += "<th>" + (kumulativ ? "Ø Jahr" : "Ø HJ 2") + '</th><th>Note HJ 2</th><th title="Vergleich der späteren mit den früheren Leistungen">Tend.</th>';
+    sichtbar.forEach((l) => { h += "<th" + ntsFarbe(l) + ">" + esc(l.bezeichnung) + "</th>"; });
     h += "</tr></thead><tbody>";
     (k.schueler || []).forEach((s, si) => {
       const aktiv = (offenerSchueler && offenerSchueler.id === s.id) || (!!meta.name && meta.name === s.name);
-      h += "<tr" + (aktiv ? ' class="nts-aktiv"' : "") + "><td>" + (si + 1) + '</td><td class="nts-name">' + esc(s.name) + "</td>";
-      sichtbar.forEach((l) => {
-        const w = (((t.werte || {})[s.id]) || {})[l.id];
-        h += "<td" + ntsFarbe(l) + ">" + (w === undefined || w === null || w === "" ? "–" : esc(w)) + "</td>";
-      });
+      h += "<tr" + (aktiv ? ' class="nts-aktiv"' : "") + "><td>" + (si + 1) + '</td><td class="nts-name"><button type="button" class="nts-schueler" data-sid="' + esc(s.id) + '">' + esc(s.name) + "</button></td>";
       const g1 = ntsGesamt(t, s.id, f, 1, false);
       const g2 = ntsGesamt(t, s.id, f, 2, kumulativ);
       if (hj1Da) h += "<td>" + (g1 === null ? "–" : g1.toFixed(2).replace(".", ",")) + "</td>" + "<td>" + esc(ntsHalbjahrNote(t, s.id, "hj1") || "–") + "</td>";
@@ -1462,12 +1546,19 @@ async function renderNotenSidebar() {
         } else h += "–";
         h += "</td>";
       }
+      sichtbar.forEach((l) => {
+        const w = (((t.werte || {})[s.id]) || {})[l.id];
+        h += "<td" + ntsFarbe(l) + ">" + (w === undefined || w === null || w === "" ? "–" : esc(w)) + "</td>";
+      });
       h += "</tr>";
     });
     h += "</tbody></table></div></div>";
   });
-  if (!vorhanden) h += '<div class="sidebar-leer">Noch keine Leistung in dieser Klasse erfasst (siehe Notenverwaltung).</div>';
   el.innerHTML = h;
+  el.querySelectorAll(".nts-schueler").forEach((button) => button.addEventListener("click", () => {
+    const s = (k.schueler || []).find((person) => person.id === button.dataset.sid);
+    if (s) schuelerOeffnen(s, { tabellen }, k, fach);
+  }));
 }
 // Notenübersicht aktuell halten: Geänderte Noten (aus der Notenverwaltung oder
 // aus gespeicherten Korrekturen) erscheinen automatisch, ohne die Seitenleiste
@@ -1509,14 +1600,10 @@ function notizDialogOeffnen() {
   if (!s) { updateHinweis("Keine Schülerin und kein Schüler geladen: Bitte zuerst eine Korrektur laden, bevor eine Epochalnotiz angelegt wird."); return; }
   document.getElementById("notiz-titel").textContent = "Epochalnotiz · " + (s.name || "Schülerin oder Schüler");
   document.getElementById("notiz-datum").value = new Date().toISOString().slice(0, 10);
-  // Fachzuweisung ist erforderlich (Fassung 1.6.2): Fächer der gewählten
-  // Klasse anbieten, das erste Fach ist vorgewählt
   const nKlasse = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
-  const fachSel = document.getElementById("notiz-fach");
-  fachSel.innerHTML = (nKlasse && (nKlasse.faecher || []).length)
-    ? nKlasse.faecher.map((f) => '<option value="' + esc(f.id) + '">' + esc(f.name) + "</option>").join("")
-    : '<option value="">– kein Fach angelegt –</option>';
-  if (nKlasse && (nKlasse.faecher || []).length) fachSel.value = nKlasse.faecher[0].id;
+  const fach = aktuellesFach(nKlasse);
+  if (!fach) { updateHinweis("Das Fach des Erwartungsbilds ist dieser Klasse nicht zugeordnet. Bitte das Fach in der Erwartungsbild-Verwaltung festlegen."); return; }
+  document.getElementById("notiz-fach").textContent = fach.name;
   document.getElementById("notiz-tag").value = "";
   document.getElementById("notiz-worturteil").checked = false;
   document.getElementById("notiz-pdf").checked = true;
@@ -1539,11 +1626,9 @@ async function notizSpeichern() {
   if (!s) { notizDialogSchliessen(); updateHinweis("Keine Schülerin und kein Schüler geladen: Die Epochalnotiz wurde nicht gespeichert."); return; }
   const text = document.getElementById("notiz-text").value.trim();
   if (!text) { updateHinweis("Bitte eine eigene Notiz festhalten oder das Worturteil per Haken übernehmen."); return; }
-  // Fachzuweisung ist erforderlich (Fassung 1.6.2)
-  const fachId = document.getElementById("notiz-fach").value || "";
   const nKlasse2 = ALLE_KLASSEN.find((x) => x.name === AKTIVE_KLASSE);
-  const nFach = nKlasse2 ? (nKlasse2.faecher || []).find((f) => f.id === fachId) : null;
-  if (!fachId || !nFach) { updateHinweis("Epochalnotizen erfordern eine Fachzuweisung: Bitte ein Fach wählen (Fächer werden in der Klassenverwaltung angelegt)."); return; }
+  const nFach = aktuellesFach(nKlasse2);
+  if (!nFach) { updateHinweis("Das Fach des Erwartungsbilds ist dieser Klasse nicht zugeordnet. Die Notiz wurde nicht gespeichert."); return; }
   // Herkunft der Notiz vermerken: aus welchem Erwartungsbild sie stammt
   const ebTitel = String(meta.titel || EB_DATEI || "").trim();
   const ebThema = String(meta.thema || "").trim();
@@ -1568,7 +1653,7 @@ async function notizSpeichern() {
         datum: document.getElementById("notiz-datum").value,
         notiz: notizText,
         tag: document.getElementById("notiz-tag").value,
-        fachId: fachId,
+        fachId: nFach.id,
         fachName: nFach ? nFach.name : "",
         dataBase64: dataBase64
       })
@@ -1977,11 +2062,8 @@ function renderSidebar() {
     return '<div class="sidebar-eintrag">' +
       '<label class="echeck"><input type="checkbox" ' + (exportAuswahl.has(e.id) ? "checked" : "") + ' onchange="toggleExportAuswahl(\'' + e.id + '\', this.checked)" /> Für Export markieren</label>' +
       '<div class="ename">' + esc(e.meta?.name || "Ohne Namen") + '</div>' +
-      '<div class="edatum">' + esc(e.korrDatum || e.gespeichertAm) + " · " + (e.mode === "sek2" ? "Sek II (BE)" : "Sek I (Punkte)") + '</div>' +
       '<div class="esumme">Gesamt: <strong>' + g + " / " + EB.gesamtMax + (e.mode === "sek2" ? " BE" : " Punkte") + '</strong> · ' + erg + '</div>' +
-      '<div class="row"><button class="btn" onclick="lade(\'' + e.id + '\')">Laden</button>' +
-      '<button class="btn" onclick="dupliziere(\'' + e.id + '\')">Duplizieren</button>' +
-      '<button class="btn" onclick="loesche(\'' + e.id + '\')">Löschen</button></div>' +
+      '<div class="row"><button class="btn" onclick="ladeAusSidebar(\'' + e.id + '\')">Laden</button></div>' +
       (Array.isArray(e.historie) && e.historie.length ? '<div class="row" style="margin-top:4px;"><button class="btn" onclick="toggleVerlauf(\'' + e.id + '\')">Verlauf (' + e.historie.length + ')</button></div>' : "") +
       verlauf + '</div>';
   }).join("");

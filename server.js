@@ -609,6 +609,45 @@ async function api(req, res, url) {
     return sendeJson(res, 200, { ok: true });
   }
 
+  // Alternative Arbeiten gehören zur Leistungsspalte des ursprünglichen Erwartungsbilds.
+  if (url.pathname === "/api/noten/alternative" && req.method === "PUT") {
+    const d = await leseJsonBody(req);
+    const ebId = safeId(d && d.ebId), sid = safeId(d && d.schuelerId), alternativeId = safeId(d && d.alternativeId);
+    const klassen = leseJson(path.join(DATA, "klassen.json"), { klassen: [] }).klassen || [];
+    const k = klassen.find((x) => x.name === String(d && d.klasse || ""));
+    const eb = leseJson(path.join(EB_DIR, ebId + ".json"), null);
+    const alternative = alternativeId ? leseJson(path.join(EB_DIR, alternativeId + ".json"), null) : null;
+    if (!k || !ebId || !sid || !eb || !(k.schueler || []).some((s) => s.id === sid))
+      return sendeJson(res, 400, { fehler: "Klasse, Schülerin oder Schüler und Erwartungsbild müssen gültig sein." });
+    const fachName = String(eb.fach || "").trim().toLocaleLowerCase("de");
+    const faecher = (k.faecher || []).filter((x) => String(x.name || "").trim().toLocaleLowerCase("de") === fachName);
+    if (!fachName || faecher.length !== 1) return sendeJson(res, 400, { fehler: "Das Fach des Erwartungsbilds ist der Klasse nicht eindeutig zugeordnet." });
+    const f = faecher[0];
+    if (alternativeId && (!alternative || alternativeId === ebId || String(alternative.fach || "").trim().toLocaleLowerCase("de") !== fachName))
+      return sendeJson(res, 400, { fehler: "Bitte ein anderes Erwartungsbild desselben Fachs wählen." });
+    const datei = path.join(DATA, "noten.json");
+    const noten = leseJson(datei, { tabellen: {} });
+    if (!noten.tabellen) noten.tabellen = {};
+    const key = k.id + "|" + f.id;
+    if (!noten.tabellen[key]) noten.tabellen[key] = { leistungen: [], werte: {} };
+    const t = noten.tabellen[key];
+    if (!Array.isArray(t.leistungen)) t.leistungen = [];
+    const passendeLeistungen = t.leistungen.filter((x) => x.ebId === ebId);
+    if (passendeLeistungen.length > 1)
+      return sendeJson(res, 409, { fehler: "Das Erwartungsbild ist mit mehreren Leistungen verknüpft. Bitte die Zuordnung in der Notenverwaltung zuerst eindeutig machen." });
+    let l = passendeLeistungen[0];
+    if (!l && !alternativeId) return sendeJson(res, 200, { ok: true });
+    if (!l) {
+      l = { id: "L" + crypto.randomBytes(6).toString("hex"), bezeichnung: (eb.anzeigeTitel && String(eb.anzeigeTitel).trim()) || (eb.meta && eb.meta.titel) || ebId, kategorieId: ((f.kategorien || [])[0] || {}).id || "", ebId, halbjahr: 1 };
+      t.leistungen.push(l);
+    }
+    if (!l.ebAlternativen || typeof l.ebAlternativen !== "object") l.ebAlternativen = {};
+    if (alternativeId) l.ebAlternativen[sid] = alternativeId;
+    else delete l.ebAlternativen[sid];
+    schreibeJson(datei, noten);
+    return sendeJson(res, 200, { ok: true });
+  }
+
   // Notenübernahme aus dem EB-Viewer: Ergebnis einer Korrektur in die Notentabelle schreiben.
   // Gesucht wird zuerst eine Leistungsspalte mit genau diesem Erwartungsbild; gibt es keine,
   // wird in der zum Erwartungsbild passenden Klasse/Fach-Tabelle eine neue Leistung angelegt.
@@ -631,11 +670,27 @@ async function api(req, res, url) {
     // passende Tabelle verwendet (Abwärtskompatibilität).
     const klassenName = String(d.klasse || "").trim() || String(eb.klasse || "").trim();
     const ziel = klassenName ? klassen.find((x) => String(x.name || "").trim() === klassenName) : null;
+    if (klassenName && !ziel) return sendeJson(res, 404, { fehler: "Die ausgewählte Klasse wurde nicht gefunden." });
+    const basisEbId = safeId(d.basisEbId) || ebId;
+    const basisEb = basisEbId === ebId ? eb : leseJson(path.join(EB_DIR, basisEbId + ".json"), null);
+    if (!basisEb) return sendeJson(res, 404, { fehler: "Das ursprüngliche Erwartungsbild wurde nicht gefunden." });
+    const fachName = String(basisEb.fach || "").trim().toLocaleLowerCase("de");
+    const zielFaecher = ziel && fachName ? (ziel.faecher || []).filter((x) => String(x.name || "").trim().toLocaleLowerCase("de") === fachName) : [];
+    if (basisEbId !== ebId && zielFaecher.length !== 1)
+      return sendeJson(res, 400, { fehler: "Das Fach des ursprünglichen Erwartungsbilds ist der Klasse nicht eindeutig zugeordnet." });
     const tabellen = Object.entries(notenDaten.tabellen)
-      .filter(([schluessel]) => !ziel || schluessel.split("|")[0] === ziel.id);
+      .filter(([schluessel]) => (!ziel || schluessel.split("|")[0] === ziel.id) &&
+        (zielFaecher.length !== 1 || schluessel.split("|")[1] === zielFaecher[0].id));
+    if (basisEbId === ebId && tabellen.some(([, t]) => (t.leistungen || []).some((l) => l.ebId !== ebId && l.ebAlternativen && l.ebAlternativen[sid] === ebId)))
+      return sendeJson(res, 409, { fehler: "Dieses Erwartungsbild ist als Alternative zugeordnet. Bitte über die ursprüngliche Leistung öffnen." });
     for (const [schluessel, t] of tabellen) {
-      const l = (t.leistungen || []).find((x) => x.ebId === ebId);
+      const passendeLeistungen = (t.leistungen || []).filter((x) => x.ebId === basisEbId);
+      if (basisEbId !== ebId && passendeLeistungen.length > 1)
+        return sendeJson(res, 409, { fehler: "Das ursprüngliche Erwartungsbild ist mit mehreren Leistungen verknüpft. Die Note wurde nicht geändert." });
+      const l = passendeLeistungen[0];
       if (!l) continue;
+      const erwartet = (l.ebAlternativen && l.ebAlternativen[sid]) || l.ebId;
+      if (erwartet !== ebId) return sendeJson(res, 409, { fehler: "Für diese Person ist ein anderes Erwartungsbild zugeordnet. Die Note wurde nicht geändert." });
       if (!t.werte) t.werte = {};
       if (!t.werte[sid]) t.werte[sid] = {};
       t.werte[sid][l.id] = wert;
@@ -645,6 +700,7 @@ async function api(req, res, url) {
       const f = k && (k.faecher || []).find((x) => x.id === fid);
       return sendeJson(res, 200, { ok: true, klasse: k ? k.name : "", fach: f ? f.name : "", leistung: l.bezeichnung, neu: false });
     }
+    if (basisEbId !== ebId) return sendeJson(res, 404, { fehler: "Die Leistung für das ursprüngliche Erwartungsbild wurde nicht gefunden." });
     const k = ziel || klassen.find((x) => String(x.name || "").trim() === String(eb.klasse || "").trim());
     const f = k && (k.faecher || []).find((x) => String(x.name || "").trim().toLowerCase() === String(eb.fach || "").trim().toLowerCase());
     if (!k || !f)

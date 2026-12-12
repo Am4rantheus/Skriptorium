@@ -4091,7 +4091,11 @@ function noteSetzen(sid, lid, wert) {
 function ebFuerSchueler(ebId, sid) {
   const k = klasseById(document.getElementById("no-klasse").value);
   const s = k && k.schueler.find((x) => x.id === sid);
-  const url = "/eb-viewer.html?eb=" + encodeURIComponent(ebId) + "&klasse=" + encodeURIComponent(k ? k.name : "") +
+  const f = document.getElementById("no-fach").value;
+  const t = k && noten.tabellen[k.id + "|" + f];
+  const leistung = t && (t.leistungen || []).find((l) => l.ebId === ebId);
+  const alternative = leistung && leistung.ebAlternativen && leistung.ebAlternativen[sid];
+  const url = "/eb-viewer.html?eb=" + encodeURIComponent(alternative || ebId) + (alternative ? "&basis=" + encodeURIComponent(ebId) : "") + "&klasse=" + encodeURIComponent(k ? k.name : "") +
     "&schueler=" + encodeURIComponent(sid) + "&name=" + encodeURIComponent(s ? s.name : "");
   window.location.href = url; // gleicher Tab: der Zurück-Knopf des Browsers führt zurück in die Verwaltung
 }
