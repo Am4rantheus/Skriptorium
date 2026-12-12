@@ -198,6 +198,12 @@
   .ov-knoepfe { display: grid; gap: 8px; margin-top: 12px; }
   .ov-knoepfe .btn { width: 100%; box-sizing: border-box; }
   .stat-hinweis { font-size: 12px; color: #444; margin: 4px 0 8px; }
+  .stat-chart-scroll { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .stat-chart-scroll svg { min-width: 760px; }
+  .auswertung-filter { border: 1px solid #d8d8d8; padding: 8px; margin: 8px 0; }
+  .auswertung-filter-kopf, .auswertung-filter-liste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .auswertung-filter-kopf { margin-bottom: 6px; }
+  .auswertung-filter-liste label { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
   .stat-leer { font-size: 13px; color: #444; }
   .stat-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 12px; }
   .stat-table th, .stat-table td { border: 1px solid #111; padding: 5px 10px; text-align: left; vertical-align: top; line-height: 1.45; }
@@ -551,6 +557,7 @@
           <option value="diagramm">Diagramm</option>
         </select>
       </div>
+      <div id="auswertung-filter"></div>
       <div id="auswertung-inhalt"></div>
       <div class="row" style="display:flex;gap:8px;margin-top:12px;">
         <button class="btn" onclick="exportAuswertungCsv()">Als CSV exportieren</button>
@@ -2098,14 +2105,57 @@ function eintragErgebnis(e) {
 }
 function eintragErgebnisLabel(e) { return e.mode === "sek2" ? eintragErgebnis(e) + " NP" : "Note " + noteMitTendenz(eintragProzent(e)); }
 
-function openAuswertung() { if (!ebGeladen()) return; renderAuswertung(); document.getElementById("auswertung-overlay").classList.add("open"); }
+let auswertungSichtbarSchueler = new Set();
+function auswertungSchuelerSchluessel(e) {
+  if (e.schuelerId) return "id:" + e.schuelerId;
+  const name = String(e.meta?.name || "").trim();
+  return name ? "name:" + name.toLocaleLowerCase("de-DE") : "entry:" + e.id;
+}
+function auswertungSchuelerGruppen(eintraege) {
+  const gruppen = new Map();
+  eintraege.forEach((e) => {
+    const key = auswertungSchuelerSchluessel(e);
+    if (!gruppen.has(key)) gruppen.set(key, String(e.meta?.name || "Ohne Namen"));
+  });
+  return Array.from(gruppen, ([key, name]) => ({ key, name }));
+}
+function auswertungSchuelerSichtbarkeitAendern(key, sichtbar) {
+  if (sichtbar) auswertungSichtbarSchueler.add(key);
+  else auswertungSichtbarSchueler.delete(key);
+  renderAuswertung();
+}
+function auswertungAlleSchuelerSichtbar(sichtbar) {
+  auswertungSichtbarSchueler = new Set(sichtbar
+    ? auswertungSchuelerGruppen(bearbeiteteEintraege()).map((s) => s.key)
+    : []);
+  renderAuswertung();
+}
+function openAuswertung() {
+  if (!ebGeladen()) return;
+  auswertungSichtbarSchueler = new Set(auswertungSchuelerGruppen(bearbeiteteEintraege()).map((s) => s.key));
+  renderAuswertung();
+  document.getElementById("auswertung-overlay").classList.add("open");
+}
 function closeAuswertung() { document.getElementById("auswertung-overlay").classList.remove("open"); }
 
 function renderAuswertung() {
   const el = document.getElementById("auswertung-inhalt");
-  const b = bearbeiteteEintraege();
+  const alle = bearbeiteteEintraege();
+  const schueler = auswertungSchuelerGruppen(alle);
+  const filter = document.getElementById("auswertung-filter");
+  filter.innerHTML = schueler.length
+    ? '<div class="auswertung-filter"><div class="auswertung-filter-kopf"><strong>Kinder in Auswertung und Diagrammen</strong>' +
+      '<button class="btn" type="button" onclick="auswertungAlleSchuelerSichtbar(true)">Alle</button>' +
+      '<button class="btn" type="button" onclick="auswertungAlleSchuelerSichtbar(false)">Keine</button></div>' +
+      '<div class="auswertung-filter-liste">' + schueler.map((s) =>
+        '<label><input type="checkbox" value="' + esc(s.key) + '"' + (auswertungSichtbarSchueler.has(s.key) ? " checked" : "") +
+        ' onchange="auswertungSchuelerSichtbarkeitAendern(this.value,this.checked)" />' + esc(s.name) + "</label>").join("") + "</div></div>"
+    : "";
+  const b = alle.filter((e) => auswertungSichtbarSchueler.has(auswertungSchuelerSchluessel(e)));
   if (!b.length) {
-    el.innerHTML = '<div class="stat-leer">Noch keine bearbeiteten Korrekturen gespeichert. Grundlage der Auswertung sind Einträge mit mindestens einem vergebenen Punkt.</div>';
+    el.innerHTML = alle.length
+      ? '<div class="stat-leer">Keine Kinder ausgewählt. Bitte mindestens ein Kind für die Auswertung auswählen.</div>'
+      : '<div class="stat-leer">Noch keine bearbeiteten Korrekturen gespeichert. Grundlage der Auswertung sind Einträge mit mindestens einem vergebenen Punkt.</div>';
     return;
   }
   const n = b.length;
@@ -2155,13 +2205,22 @@ function renderAuswertung() {
       svg += '<text x="' + (208 + breite) + '" y="' + (y + 15) + '" font-size="12" font-family="inherit">' + pair[1] + ' (' + (pair[1] / n * 100).toFixed(1).replace(".", ",") + ' %)</text>';
     });
     svg += "</svg>";
-    h += '<h3>Notenverteilung (Diagramm)</h3>' + svg;
+    h += '<h3>Notenverteilung (Diagramm)</h3><div class="stat-chart-scroll">' + svg + "</div>";
     // Kriterienanalyse als Diagramm: Ø Erfüllung und vollständige Erfüllung je Kriterium
     const kBalken = 280, kX = 224, kLabelX = 216;
     const kZeilen = (text) => {
       const worte = String(text || "").split(/\s+/).filter(Boolean);
       const zeilen = []; let z = "";
-      worte.forEach((w) => { if (z && (z + " " + w).length > 34) { zeilen.push(z); z = w; } else z = z ? z + " " + w : w; });
+      worte.forEach((wort) => {
+        const worteTeile = [];
+        let rest = Array.from(wort);
+        while (rest.length > 34) worteTeile.push(rest.splice(0, 34).join(""));
+        if (rest.length) worteTeile.push(rest.join(""));
+        worteTeile.forEach((w) => {
+          if (z && (z + " " + w).length > 34) { zeilen.push(z); z = w; }
+          else z = z ? z + " " + w : w;
+        });
+      });
       if (z) zeilen.push(z);
       return zeilen;
     };
@@ -2185,7 +2244,7 @@ function renderAuswertung() {
       '<text x="' + (kX + 20) + '" y="17" font-size="11" font-family="inherit">Ø Erfüllung</text>' +
       '<rect x="' + (kX + 110) + '" y="8" width="14" height="10" fill="#fff" stroke="#111" stroke-width="1" stroke-dasharray="4,3"></rect>' +
       '<text x="' + (kX + 130) + '" y="17" font-size="11" font-family="inherit">vollständig erreicht (gestrichelt: nachbereiten)</text>' + kBody + "</svg>";
-    h += '<h3>Kriterienanalyse (Diagramm)</h3><div class="stat-hinweis">Oberer Balken: Ø Erfüllung je Kriterium. Unterer Balken: Anteil der Lernenden mit vollständiger Erfüllung; gestrichelte Balken mit „nachbereiten“: weniger als die Hälfte hat das Kriterium vollständig erreicht. Die Beschriftung wird vollständig angezeigt.</div>' + svg2;
+    h += '<h3>Kriterienanalyse (Diagramm)</h3><div class="stat-hinweis">Oberer Balken: Ø Erfüllung je Kriterium. Unterer Balken: Anteil der Lernenden mit vollständiger Erfüllung; gestrichelte Balken mit „nachbereiten“: weniger als die Hälfte hat das Kriterium vollständig erreicht. Die Beschriftung wird vollständig angezeigt.</div><div class="stat-chart-scroll">' + svg2 + "</div>";
   } else {
     h += '<h3>Notenverteilung</h3><table class="stat-table"><thead><tr><th>Ergebnis</th><th>Anzahl</th><th>Anteil</th></tr></thead><tbody>';
     Array.from(verteilung.entries()).forEach((pair) => {

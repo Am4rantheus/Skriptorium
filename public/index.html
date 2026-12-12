@@ -81,6 +81,7 @@
   .schuelerliste input[type="text"] { font-weight: bold; }
   .schuelerliste td.lfd { color: #555; font-size: 12px; text-align: right; width: 36px; }
   .schuelerliste th.lfd { width: 36px; text-align: right; }
+  .table-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
   /* Notentabelle: Spaltenköpfe editierbar, SpaltenDetails einklappbar */
   .notentab th.lcol { padding: 3px 4px; }
   .lsub-stack { display: flex; flex-direction: column; gap: 2px; }
@@ -472,6 +473,7 @@
   /* Festes Spaltenraster: Lange Titel brechen automatisch um, die schmalen
      Spalten (Kl.-St., Sek, Aufg., Max.) behalten ihre Breite ohne Umbruch */
   .eb-liste { table-layout: fixed; }
+  .eb-gruppe { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
   .eb-liste td.eb-titelzelle { font-weight: bold; }
   .eb-liste th.eb-kurzzelle, .eb-liste td.eb-kurzzelle { white-space: nowrap; width: 1%; }
   .eb-aktionen { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
@@ -485,7 +487,7 @@
   /* Epochalnoten-Tab: schmale Namensspalte, gespeicherte Seiten als Karten
      mit Datum und PDF-Miniatur (3:4), interner Viewer als Overlay */
   .ep-tabelle { table-layout: auto; }
-  .ep-tabelle th { white-space: nowrap; }
+  .ep-tabelle th { white-space: normal; }
   .ep-tabelle td:nth-last-child(2), .ep-tabelle td:last-child { white-space: nowrap; }
   .ep-tab-name { font-size: 12.5px; font-weight: bold; overflow-wrap: anywhere; }
   .ep-karten { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
@@ -616,6 +618,32 @@
   .pn-tab-name { font-weight: bold; }
   .ep-tabellen-scroll, .pn-tabellen-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
   .ep-tabelle, .pn-tabelle { min-width: 760px; }
+  .ep-tabelle th:first-child, .ep-tabelle td:first-child,
+  .pn-tabelle th:first-child, .pn-tabelle td:first-child { position: sticky; left: 0; z-index: 3; }
+  .ep-tabelle th:nth-child(2), .ep-tabelle td:nth-child(2),
+  .pn-tabelle th:nth-child(2), .pn-tabelle td:nth-child(2) { position: sticky; left: 34px; z-index: 2; }
+  .ep-tabelle th, .pn-tabelle th { background: #111; color: #fff; }
+  .ep-tabelle td:first-child, .ep-tabelle td:nth-child(2),
+  .pn-tabelle td:first-child, .pn-tabelle td:nth-child(2) { background: #fff; }
+  .ep-tabelle tbody tr:nth-child(even) td:first-child, .ep-tabelle tbody tr:nth-child(even) td:nth-child(2),
+  .pn-tabelle tbody tr:nth-child(even) td:first-child, .pn-tabelle tbody tr:nth-child(even) td:nth-child(2) { background: #efefef; }
+  html.theme-sepia .ep-tabelle th, html.theme-sepia .pn-tabelle th { background: #4a3b28; color: #f7f0dd; }
+  html.theme-sepia .ep-tabelle td:first-child, html.theme-sepia .ep-tabelle td:nth-child(2),
+  html.theme-sepia .pn-tabelle td:first-child, html.theme-sepia .pn-tabelle td:nth-child(2) { background: #f7f0dd; }
+  html.theme-sepia .ep-tabelle tbody tr:nth-child(even) td:first-child, html.theme-sepia .ep-tabelle tbody tr:nth-child(even) td:nth-child(2),
+  html.theme-sepia .pn-tabelle tbody tr:nth-child(even) td:first-child, html.theme-sepia .pn-tabelle tbody tr:nth-child(even) td:nth-child(2) { background: #eee3ca; }
+  html.theme-dunkel .ep-tabelle th, html.theme-dunkel .pn-tabelle th { background: #22262a; color: #e6e8ea; }
+  html.theme-dunkel .ep-tabelle td:first-child, html.theme-dunkel .ep-tabelle td:nth-child(2),
+  html.theme-dunkel .pn-tabelle td:first-child, html.theme-dunkel .pn-tabelle td:nth-child(2) { background: #383e44; }
+  html.theme-dunkel .ep-tabelle tbody tr:nth-child(even) td:first-child, html.theme-dunkel .ep-tabelle tbody tr:nth-child(even) td:nth-child(2),
+  html.theme-dunkel .pn-tabelle tbody tr:nth-child(even) td:first-child, html.theme-dunkel .pn-tabelle tbody tr:nth-child(even) td:nth-child(2) { background: #414850; }
+  .verlauf-filter { border: 1px solid #d8d8d8; padding: 8px; margin: 8px 0; max-height: 150px; overflow-y: auto; }
+  .verlauf-filter[hidden] { display: none; }
+  .verlauf-filter-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .verlauf-filter-liste { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .verlauf-filter-liste label { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+  .verlauf-chart-scroll { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .verlauf-chart-scroll svg { min-width: 760px; }
 
   /* ---------- Tablet und Mobil: Reiterleiste gleichmäßig umbrechen ---------- */
   /* Die fünf Reiter teilen sich die Breite in einem Raster; der letzte Reiter */
@@ -635,6 +663,26 @@
     .inhalt { padding: 10px; min-width: 0; }
     .panel, .tab-ihalt { min-width: 0; }
     .panel { padding: 12px 10px; }
+    .kl-inhalt { padding: 10px; min-width: 0; }
+    .kl-inhalt > .zeile { align-items: stretch; }
+    .kl-inhalt > .zeile > input, .kl-inhalt > .zeile > select { flex: 1 1 140px; min-width: 0; max-width: 100%; }
+    .kl-inhalt .btn, .ep-tabelle .btn, .pn-tabelle .btn { padding: 5px 8px; }
+    .kl-kopfbtn { padding: 10px; font-size: 14px; }
+    .kl-kopfbtn strong { font-size: 15px; }
+    .kl-kopfbtn .pfeil { margin-right: 4px; }
+    .ep-tabelle th, .ep-tabelle td, .pn-tabelle th, .pn-tabelle td { padding: 5px 6px; font-size: 12px; }
+    .ep-tabelle .ep-tab-name, .pn-tabelle .pn-tab-name { font-size: 12px; }
+    .panel > .zeile > select { max-width: 100%; min-width: 0; }
+    .modal-overlay { padding: 8px; }
+    .modal { max-height: calc(100dvh - 16px); padding: 10px; }
+    .modal.skalierbar { width: 100%; min-width: 0; max-width: 100%; resize: none; }
+    .modal.skalierbar .ep-viewer-rahmen { height: 40vh; min-height: 180px; }
+    .ov-form { grid-template-columns: 96px minmax(0, 1fr); gap: 6px; }
+    .kopfnote-art { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ep-wertung-wahl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .verlauf-filter { max-height: 120px; }
+    .stat-table { font-size: 12px; }
+    .stat-table th, .stat-table td { padding: 5px 6px; }
     .screen-header { padding: 10px; }
     .panel-titelzeile h2 { font-size: 15px; }
   }
@@ -1067,6 +1115,7 @@
         <span class="klein">Ansicht:</span>
         <select id="verlauf-auswahl" onchange="verlaufRendern()"></select>
       </div>
+      <div id="verlauf-gruppenfilter" class="verlauf-filter" hidden></div>
       <div id="verlauf-inhalt"></div>
     </div>
   </div>
@@ -2149,13 +2198,13 @@ function klassenPanelHtml(k) {
   k.faecher.forEach((f) => {
     h += '<div style="border:1px solid #d9d9d9;padding:8px;margin-bottom:8px;"><strong>' + esc(f.name) + "</strong> " +
       '<button class="btn gefahr" style="float:right" onclick="fachLoeschen(\'' + k.id + '\',\'' + f.id + '\')">Fach entfernen</button>';
-    h += '<table class="tabelle"><thead><tr><th>Kategorie</th><th>Gewichtung (%)</th><th></th></tr></thead><tbody>';
+    h += '<div class="table-scroll"><table class="tabelle"><thead><tr><th>Kategorie</th><th>Gewichtung (%)</th><th></th></tr></thead><tbody>';
     f.kategorien.forEach((kat) => {
       h += '<tr><td><input type="text" value="' + esc(kat.name) + '" onchange="kategorieAendern(\'' + k.id + '\',\'' + f.id + '\',\'' + kat.id + '\',\'name\',this.value)" /></td>' +
         '<td class="num"><input type="number" min="0" step="1" value="' + esc(kat.gewicht) + '" onchange="kategorieAendern(\'' + k.id + '\',\'' + f.id + '\',\'' + kat.id + '\',\'gewicht\',this.value)" /></td>' +
         '<td><button class="btn gefahr" onclick="kategorieLoeschen(\'' + k.id + '\',\'' + f.id + '\',\'' + kat.id + '\')">Entfernen</button></td></tr>';
     });
-    h += '</tbody></table><div class="zeile"><button class="btn" onclick="kategorieNeu(\'' + k.id + '\',\'' + f.id + '\')">Kategorie hinzufügen</button></div></div>';
+    h += '</tbody></table></div><div class="zeile"><button class="btn" onclick="kategorieNeu(\'' + k.id + '\',\'' + f.id + '\')">Kategorie hinzufügen</button></div></div>';
   });
   h += '<div class="zeile">Neues Fach: <input type="text" id="neues-fach-' + k.id + '" placeholder="z. B. Geschichte" /> <button class="btn" onclick="fachNeu(\'' + k.id + '\')">Fach hinzufügen</button></div>';
   } else {
@@ -2164,12 +2213,12 @@ function klassenPanelHtml(k) {
   // Schüler
   h += "<h3>Schülerinnen und Schüler</h3>";
   if (k.schueler.length) {
-    h += '<table class="tabelle schuelerliste"><thead><tr><th class="num" style="width:40px">#</th><th>Name</th><th></th></tr></thead><tbody>';
+    h += '<div class="table-scroll"><table class="tabelle schuelerliste"><thead><tr><th class="num" style="width:40px">#</th><th>Name</th><th></th></tr></thead><tbody>';
     k.schueler.forEach((s, si) => {
       h += '<tr><td class="lfd">' + (si + 1) + '</td><td><input type="text" value="' + esc(s.name) + '" onchange="schuelerUmbenennen(\'' + k.id + '\',\'' + s.id + '\',this.value)" /><div class="klein" style="margin:2px 0">ID: <code>' + esc(s.id) + '</code></div></td>' +
         '<td><button class="btn gefahr" onclick="schuelerLoeschen(\'' + k.id + '\',\'' + s.id + '\')">Entfernen</button></td></tr>';
     });
-    h += "</tbody></table>";
+    h += "</tbody></table></div>";
   } else h += '<div class="leer">Noch keine Schülerinnen und Schüler angelegt.</div>';
   h += '<div class="zeile" style="margin-top:8px;">Name: <input type="text" id="neuer-schueler-' + k.id + '" placeholder="Vorname Nachname" /> Vorhandene Person: <select id="neuer-schueler-id-' + k.id + '" onchange="schuelerIdentitaetWaehlen(\'' + k.id + '\')" title="Dieselbe Person aus einer anderen Klasse oder einem anderen Schuljahr auswählen, um ihre ID beizubehalten"><option value="">Neue Person (neue ID)</option>' +
     schuelerIdentitaeten(k.id).map((person) => '<option value="' + esc(person.id) + '" data-name="' + esc(person.name) + '">' + esc(person.namen.join(" / ") + " — " + person.kontext + " · ID " + person.id.slice(0, 8)) + "</option>").join("") +
@@ -4091,6 +4140,7 @@ function auswertungImViewer() {
 // Notenpunkte 15 bis 0 (15 oben).
 let verlaufDaten = null; // { daten: [{l, noten}], schueler, sek2, art }
 const VERLAUF_FARBEN = ["#1a56c4", "#1e7a34", "#a86a00", "#b0345e", "#6a4a9e", "#0e7a8a", "#7a4a1e", "#4a5e1e", "#8a2a3a", "#3a3a3a"];
+let verlaufSichtbarSchueler = new Set();
 function verlaufSchliessen() {
   document.getElementById("verlauf-overlay").classList.remove("open");
 }
@@ -4105,20 +4155,36 @@ function verlaufNoteWert(note, sek2) {
   const m = String(note || "").trim().match(/^([1-6])([+-])$/);
   return m ? n + (m[2] === "+" ? -1 / 3 : 1 / 3) : n;
 }
-// Auswahl des Diagramms fuellen: gesamte Gruppe, Gesamtdurchschnitt ohne
-// Namen oder eine einzelne Schuelerin beziehungsweise ein einzelner Schueler
-function verlaufAuswahlFuellen(schueler) {
+function verlaufAuswahlFuellen(schueler, art) {
+  verlaufSichtbarSchueler = new Set(schueler.map((s) => s.id));
   document.getElementById("verlauf-auswahl").innerHTML =
-    '<option value="">Gesamte Gruppe (Linie je Kind und Ø)</option>' +
+    '<option value="">Gesamtansicht (Kinder und Durchschnitt)</option>' +
     '<option value="avg">Gesamtdurchschnitt (ohne Namen)</option>' +
+    ((art === "prozess" || art === "epochal") ? '<option value="median">Gesamtmedian (ohne Namen)</option>' : "") +
     schueler.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name) + "</option>").join("");
+  document.getElementById("verlauf-gruppenfilter").innerHTML =
+    '<div class="verlauf-filter-kopf"><strong>Kinder in Gruppenansicht, Durchschnitt und Median</strong>' +
+      '<button class="btn mini" type="button" onclick="verlaufAlleSchuelerSichtbar(true)">Alle</button>' +
+      '<button class="btn mini" type="button" onclick="verlaufAlleSchuelerSichtbar(false)">Keine</button></div>' +
+    '<div class="verlauf-filter-liste">' + schueler.map((s) =>
+      '<label><input type="checkbox" value="' + esc(s.id) + '" checked onchange="verlaufSchuelerSichtbarkeitAendern(this.value,this.checked)" />' +
+      esc(s.name) + "</label>").join("") + "</div>";
+}
+function verlaufAlleSchuelerSichtbar(sichtbar) {
+  verlaufSichtbarSchueler = new Set(sichtbar ? verlaufDaten.schueler.map((s) => s.id) : []);
+  verlaufRendern();
+}
+function verlaufSchuelerSichtbarkeitAendern(sid, sichtbar) {
+  if (sichtbar) verlaufSichtbarSchueler.add(sid);
+  else verlaufSichtbarSchueler.delete(sid);
+  verlaufRendern();
 }
 function verlaufOeffnen() {
   const k = klasseById(document.getElementById("no-klasse").value);
   const f = k && k.faecher.find((x) => x.id === document.getElementById("no-fach").value);
   if (!k || !f) return;
   document.getElementById("verlauf-titel").textContent = "Notenverlauf: " + esc(k.name) + " · " + esc(f.name);
-  verlaufAuswahlFuellen(k.schueler);
+  verlaufAuswahlFuellen(k.schueler, "noten");
   document.getElementById("verlauf-overlay").classList.add("open");
   // Je datierter Leistung die Werte der Notentabelle je Schülerin und Schüler
   const t = notenTabelle(k, f);
@@ -4165,7 +4231,7 @@ function prozessVerlaufOeffnen(pid) {
     return { l: { datum: d, bezeichnung: "Beobachtung" }, noten };
   }).filter((x) => Object.keys(x.noten).length);
   document.getElementById("verlauf-titel").textContent = "Beobachtungsverlauf: " + esc(p.titel || "Prozess") + " · " + esc(p.klasseName || "");
-  verlaufAuswahlFuellen(schueler);
+  verlaufAuswahlFuellen(schueler, "prozess");
   document.getElementById("verlauf-overlay").classList.add("open");
   verlaufDaten = { daten, schueler, sek2, art: "prozess" };
   verlaufRendern();
@@ -4196,7 +4262,7 @@ function epochalVerlaufOeffnen() {
   }).filter((x) => Object.keys(x.noten).length);
   const fach = epFachFilter && epFachFilter !== "ohne" ? (k.faecher || []).find((f) => f.id === epFachFilter) : null;
   document.getElementById("verlauf-titel").textContent = "Notizverlauf: " + esc(k.name) + (fach ? " · " + esc(fach.name) : "");
-  verlaufAuswahlFuellen(k.schueler);
+  verlaufAuswahlFuellen(k.schueler, "epochal");
   document.getElementById("verlauf-overlay").classList.add("open");
   verlaufDaten = { daten, schueler: k.schueler, sek2, art: "epochal" };
   verlaufRendern();
@@ -4205,6 +4271,12 @@ function verlaufRendern() {
   const el = document.getElementById("verlauf-inhalt");
   if (!verlaufDaten) { el.innerHTML = ""; return; }
   const { daten, schueler, sek2, art } = verlaufDaten;
+  const sid = (document.getElementById("verlauf-auswahl") || {}).value || "";
+  const gruppenfilter = document.getElementById("verlauf-gruppenfilter");
+  gruppenfilter.hidden = sid !== "";
+  gruppenfilter.querySelectorAll('input[type="checkbox"]').forEach((feld) => {
+    feld.checked = verlaufSichtbarSchueler.has(feld.value);
+  });
   if (!daten.length) {
     el.innerHTML = '<div class="stat-leer">' + (art === "prozess"
       ? "Keine Beobachtungen mit Datum und Kriterium beziehungsweise BE vorhanden."
@@ -4212,16 +4284,25 @@ function verlaufRendern() {
     return;
   }
   daten.sort((a, b) => (a.l.datum < b.l.datum ? -1 : a.l.datum > b.l.datum ? 1 : 0));
-  const sid = (document.getElementById("verlauf-auswahl") || {}).value || "";
-  // Rechter Rand mit Platz, damit die Beschriftung der letzten Leistung
-  // nicht am Rahmen abgeschnitten wird
-  const breite = 860, hoehe = 400, randL = 56, randR = 70, randO = 18, randU = 76;
+  const gruppenSchueler = schueler.filter((s) => verlaufSichtbarSchueler.has(s.id));
+  if ((sid === "" || sid === "avg" || sid === "median") && !gruppenSchueler.length) {
+    el.innerHTML = '<div class="stat-leer">Bitte mindestens ein Kind für die Gruppenansicht auswählen.</div>';
+    return;
+  }
+  const beschriftungsZeilen = daten.map((d) => verlaufBeschriftungZeilen(d.l.bezeichnung || "", 16));
+  const maxBeschriftungsZeilen = Math.max(1, ...beschriftungsZeilen.map((z) => z.length));
+  const randL = 56, randR = 70, randO = 18;
+  const randU = 76 + (maxBeschriftungsZeilen - 1) * 12;
+  const hoehe = 400 + (maxBeschriftungsZeilen - 1) * 12;
+  const xAbstand = 48;
+  const breite = Math.max(860, randL + randR + (daten.length - 1) * 90 + xAbstand * 2);
   // Zwei Skalenmodelle: Sek I Noten 1 bis 6 (1 oben), Sek II Notenpunkte
   // 15 bis 0 (15 oben); je ein halber Schritt Rand oben und unten
   const yOben = sek2 ? 15.5 : 0.5;
   const yUnten = sek2 ? -0.5 : 6.5;
   const y = (v) => randO + (hoehe - randO - randU) * ((yOben - v) / (yOben - yUnten));
-  const x = (i) => randL + (breite - randL - randR) * (daten.length === 1 ? 0.5 : i / (daten.length - 1));
+  const xStart = randL + xAbstand, xEnde = breite - randR - xAbstand;
+  const x = (i) => xStart + (xEnde - xStart) * (daten.length === 1 ? 0.5 : i / (daten.length - 1));
   let svg = '<svg viewBox="0 0 ' + breite + " " + hoehe + '" style="width:100%;background:#fff;border:1px solid #111;display:block" role="img" aria-label="Liniendiagramm des Notenverlaufs">';
   // Geschlossener Rahmen: x- und y-Achse vollstaendig um den Zeichenbereich
   svg += '<rect x="' + randL + '" y="' + randO + '" width="' + (breite - randL - randR) + '" height="' + (hoehe - randO - randU) + '" fill="none" stroke="#111" stroke-width="1"></rect>';
@@ -4232,12 +4313,13 @@ function verlaufRendern() {
     svg += '<text x="' + (randL - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end" font-size="12" font-family="inherit">' + v + "</text>";
   }
   svg += '<text x="14" y="' + Math.round(hoehe / 2) + '" font-size="12" font-family="inherit" transform="rotate(-90 14 ' + Math.round(hoehe / 2) + ')" text-anchor="middle">' + (sek2 ? "Notenpunkte" : "Note") + "</text>";
-  // x-Achse: Datum und Bezeichnung je Leistung
+  // x-Achse: Datum und vollständiger, bei Bedarf umbrochener Leistungstitel
   const xAchse = y(yUnten);
   daten.forEach((d, i) => {
     svg += '<line x1="' + x(i).toFixed(1) + '" y1="' + xAchse.toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y2="' + (xAchse + 5).toFixed(1) + '" stroke="#111" stroke-width="1"></line>';
     svg += '<text x="' + x(i).toFixed(1) + '" y="' + (xAchse + 18).toFixed(1) + '" text-anchor="middle" font-size="11" font-family="inherit">' + esc(datumKurz(d.l.datum)) + "</text>";
-    svg += '<text x="' + x(i).toFixed(1) + '" y="' + (xAchse + 33).toFixed(1) + '" text-anchor="middle" font-size="10" font-family="inherit">' + esc(String(d.l.bezeichnung || "").slice(0, 14)) + "</text>";
+    svg += '<text x="' + x(i).toFixed(1) + '" y="' + (xAchse + 33) + '" text-anchor="middle" font-size="10" font-family="inherit"><title>' + esc(d.l.bezeichnung || "") + "</title>" +
+      beschriftungsZeilen[i].map((zeile, zi) => '<tspan x="' + x(i).toFixed(1) + '"' + (zi ? ' dy="12"' : "") + ">" + esc(zeile) + "</tspan>").join("") + "</text>";
   });
   const linie = (werte, farbe, staerke, gestrichelt) => {
     const teile = [];
@@ -4267,15 +4349,21 @@ function verlaufRendern() {
     return verlaufNoteWert(n, sek2);
   };
   const werteZu = (roh) => roh.map((n) => (n === undefined ? null : wertVon(n)));
-  // Kursdurchschnitt je Leistung (Mittel der vorhandenen Werte)
+  // Mittelwert und Median je Leistung aus den ausgewählten Kindern
   const mittelWerte = () => daten.map((d) => {
     const w = [];
-    schueler.forEach((s) => { const n = d.noten[s.id]; if (n !== undefined) { const v = wertVon(n); if (v !== null) w.push(v); } });
+    gruppenSchueler.forEach((s) => { const n = d.noten[s.id]; if (n !== undefined) { const v = wertVon(n); if (v !== null) w.push(v); } });
     return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null;
+  });
+  const medianWerte = () => daten.map((d) => {
+    const werte = gruppenSchueler.map((s) => wertVon(d.noten[s.id])).filter((v) => v !== null).sort((a, b) => a - b);
+    if (!werte.length) return null;
+    const mitte = Math.floor(werte.length / 2);
+    return werte.length % 2 ? werte[mitte] : (werte[mitte - 1] + werte[mitte]) / 2;
   });
   let legende = "";
   if (sid === "avg") {
-    // Gesamtdurchschnitt ohne Schuelernamen: nur die gestrichelte Mittelwertlinie
+    // Durchschnitt ohne Namen, berechnet aus der aktuellen Kinderauswahl
     const werte = mittelWerte();
     if (werte.every((w) => w === null)) {
       el.innerHTML = '<div class="stat-leer">Keine Werte vorhanden.</div>';
@@ -4283,6 +4371,16 @@ function verlaufRendern() {
     }
     const roh = werte.map((w) => (w === null ? null : "Ø " + String(Math.round(w * 10) / 10).replace(".", ",")));
     svg += linie(werte, "#111", 2.5, true) + marker(werte, roh, "#111");
+    werte.forEach((w, i) => { if (w !== null) svg += '<text x="' + x(i).toFixed(1) + '" y="' + (y(w) - 10).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="bold" font-family="inherit">' + esc(String(roh[i])) + "</text>"; });
+  } else if (sid === "median") {
+    const werte = medianWerte();
+    if (werte.every((w) => w === null)) {
+      el.innerHTML = '<div class="stat-leer">Keine Werte vorhanden.</div>';
+      return;
+    }
+    const roh = werte.map((w) => (w === null ? null : "Median " + String(Math.round(w * 10) / 10).replace(".", ",")));
+    svg += linie(werte, "#a86a00", 2.5, true) + marker(werte, roh, "#a86a00");
+    legende = '<span class="klein">Median der ausgewählten Kinder je Beobachtung</span>';
     werte.forEach((w, i) => { if (w !== null) svg += '<text x="' + x(i).toFixed(1) + '" y="' + (y(w) - 10).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="bold" font-family="inherit">' + esc(String(roh[i])) + "</text>"; });
   } else if (sid) {
     // Einzelne Schülerin oder einzelner Schüler: eine Linie mit Wertmarken
@@ -4295,9 +4393,10 @@ function verlaufRendern() {
     svg += linie(werte, "#111", 2.5, false) + marker(werte, roh, "#111");
     werte.forEach((w, i) => { if (w !== null) svg += '<text x="' + x(i).toFixed(1) + '" y="' + (y(w) - 10).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="bold" font-family="inherit">' + esc(String(roh[i])) + "</text>"; });
   } else {
-    // Gesamte Gruppe: eine Linie je Kind (Farben im Zyklus) und der
-    // Kursdurchschnitt je Leistung als kräftige, gestrichelte Linie
-    schueler.forEach((s, si) => {
+    // Gruppenansicht: Linien je ausgewähltem Kind, dazu Mittelwert und
+    // bei Prozess- und Epochalnoten der Median je Beobachtung.
+    gruppenSchueler.forEach((s) => {
+      const si = schueler.indexOf(s);
       const roh = daten.map((d) => d.noten[s.id]);
       const werte = werteZu(roh);
       if (werte.every((w) => w === null)) return;
@@ -4308,9 +4407,32 @@ function verlaufRendern() {
     const mittel = mittelWerte();
     svg += linie(mittel, "#111", 3, true);
     legende += '<span class="klein" style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0"><span style="width:14px;height:3px;background:repeating-linear-gradient(90deg,#111 0 7px,transparent 7px 11px);display:inline-block"></span>Ø je Leistung</span>';
+    if (art === "prozess" || art === "epochal") {
+      const median = medianWerte();
+      svg += linie(median, "#a86a00", 2.5, true);
+      legende += '<span class="klein" style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0"><span style="width:14px;height:3px;background:repeating-linear-gradient(90deg,#a86a00 0 4px,transparent 4px 7px);display:inline-block"></span>Median je Beobachtung</span>';
+    }
   }
   svg += "</svg>";
-  el.innerHTML = '<div style="overflow-x:auto">' + svg + "</div>" + (legende ? '<div style="margin-top:8px">' + legende + "</div>" : "");
+  el.innerHTML = '<div class="verlauf-chart-scroll">' + svg + "</div>" + (legende ? '<div style="margin-top:8px">' + legende + "</div>" : "");
+}
+function verlaufBeschriftungZeilen(text, maxZeichen) {
+  const zeilen = [];
+  let aktuell = "";
+  String(text || "").trim().split(/\s+/).filter(Boolean).forEach((wort) => {
+    const teile = [];
+    let rest = Array.from(wort);
+    while (rest.length > maxZeichen) { teile.push(rest.splice(0, maxZeichen).join("")); }
+    if (rest.length) teile.push(rest.join(""));
+    teile.forEach((teil) => {
+      if (aktuell && Array.from(aktuell + " " + teil).length > maxZeichen) {
+        zeilen.push(aktuell);
+        aktuell = teil;
+      } else aktuell = aktuell ? aktuell + " " + teil : teil;
+    });
+  });
+  if (aktuell) zeilen.push(aktuell);
+  return zeilen.length ? zeilen : ["–"];
 }
 
 // ---------- Epochalnoten: Notiz-PDF und Notizen (PDF je Schüler) ----------
@@ -5559,12 +5681,12 @@ function epochalNotenPanel() {
   if (!k) { el.innerHTML = ""; return; }
   const eigene = epochalNoten.filter((n) => n.klasseId === k.id);
   if (!eigene.length) { el.innerHTML = '<div class="leer">Für diese Klasse wurde noch keine Epochalnote vergeben.</div>'; return; }
-  let h = '<table class="tabelle"><colgroup><col style="width:170px" /><col style="width:130px" /><col style="width:90px" /><col style="width:110px" /><col /></colgroup><thead><tr><th>Bezeichnung</th><th>Fach</th><th>Halbjahr</th><th>vergeben am</th><th></th></tr></thead><tbody>';
+  let h = '<div class="table-scroll"><table class="tabelle"><colgroup><col style="width:170px" /><col style="width:130px" /><col style="width:90px" /><col style="width:110px" /><col /></colgroup><thead><tr><th>Bezeichnung</th><th>Fach</th><th>Halbjahr</th><th>vergeben am</th><th></th></tr></thead><tbody>';
   eigene.forEach((n) => {
     h += '<tr><td>' + esc(n.bezeichnung || "Epochalnote") + '</td><td>' + esc(n.fachName || "–") + '</td><td>Halbjahr ' + esc(String(n.halbjahr)) + '</td><td>' + epDatumText(n.vergebenAm) + '</td>' +
       '<td><button class="btn mini" onclick="epochalBogenDrucken(\'' + esc(n.id) + '\')" title="Bögen je Schülerin und Schüler über den Druckdialog ausgeben (fester A4-Rand von 15 mm): Notizen (ohne Erwartungsbild-Verweis), Note und Worturteil; Drucktitel Skriptorium_Epochalnote_Bezeichnung_Klasse_Schuljahr.pdf">Bögen drucken</button> <button class="btn gefahr mini" onclick="epochalNoteLoeschen(\'' + esc(n.id) + '\')" title="Vergebene Epochalnote entfernen (eine angelegte Leistungsspalte bleibt unverändert)">Entfernen</button></td></tr>';
   });
-  h += "</tbody></table>";
+  h += "</tbody></table></div>";
   el.innerHTML = h;
 }
 // Dialog öffnen: Kopffelder befüllen und je Schülerin und Schüler Note samt
