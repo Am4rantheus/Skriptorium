@@ -58,7 +58,7 @@ Die Anwendungsdaten werden im lokalen Ordner `data/` gespeichert. Für Zugriffe 
 
 ## Erstanmeldung und Daten
 
-Beim ersten Start wird der Benutzer `lehrkraft` mit einem zufälligen Erstkennwort angelegt. Das Kennwort wird einmalig in der Server-Konsole ausgegeben; nach der Anmeldung sollte es geändert werden. Konsolen- und Docker-Logs mit dem Erstkennwort vertraulich behandeln.
+Beim ersten Start wird der Benutzer `lehrkraft` mit einem zufälligen Erstkennwort angelegt. Auf der Anmeldeseite kann der Startzugang einmalig angezeigt werden; das Kennwort wird dabei aus dem Datenordner entfernt. Rufe es nur über ein vertrauenswürdiges lokales Netz ab, notiere es sicher und ändere es nach der Anmeldung. Der Container muss dafür nicht über eine Konsole erreichbar sein.
 
 Das öffentliche Repository enthält keinen Anwendungsdatenbestand. Reale Namen, Noten und andere vertrauliche oder personenbezogene Daten gehören nicht in GitHub; der Ordner `data/` ist deshalb in `.gitignore` ausgeschlossen.
 

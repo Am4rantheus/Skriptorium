@@ -23,6 +23,7 @@ const PROZESS_META = path.join(DATA, "prozessnoten.json");
 const EPOCHALNOTE_META = path.join(DATA, "epochalnoten.json"); // vergebene Epochalnoten (Bögen, Noten, Worturteile)
 const EPOCHALNOTE_ARBEIT = path.join(DATA, "epochalnoten-arbeit.json"); // Arbeitstabelle: Note und Worturteil je Schüler/in je Klasse
 const BENUTZER_FILE = path.join(DATA, "benutzer.json");
+const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
@@ -239,6 +240,9 @@ function hashKennwort(kennwort, salz) {
   return crypto.scryptSync(String(kennwort), String(salz), 32).toString("hex");
 }
 function leseBenutzer() { return leseJson(BENUTZER_FILE, null); }
+function erstzugangLoeschen() {
+  if (fs.existsSync(ERSTZUGANG_FILE)) fs.unlinkSync(ERSTZUGANG_FILE);
+}
 
 // ---------- Härtung der Anmeldung (Fassung 1.1) ----------
 // Raten-Limit: fehlgeschlagene Anmeldeversuche je Client-Adresse begrenzen,
@@ -359,10 +363,10 @@ function erstelleStandardBenutzer() {
   const salz = crypto.randomBytes(16).toString("hex");
   const kennwort = crypto.randomBytes(24).toString("hex");
   const b = { nutzer: "lehrkraft", salz, hash: hashKennwort(kennwort, salz) };
+  const tmp = ERSTZUGANG_FILE + "." + crypto.randomBytes(8).toString("hex") + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify({ nutzer: b.nutzer, kennwort }), { encoding: "utf8", mode: 0o600 });
+  fs.renameSync(tmp, ERSTZUGANG_FILE);
   schreibeJson(BENUTZER_FILE, b);
-  console.log("Erstzugang angelegt (Kennwort nach der ersten Anmeldung ändern):");
-  console.log("  Nutzer: lehrkraft");
-  console.log("  Kennwort (nur bei der Erstanlage ausgegeben): " + kennwort);
   return b;
 }
 if (!fs.existsSync(BENUTZER_FILE)) erstelleStandardBenutzer();
@@ -456,7 +460,29 @@ async function api(req, res, url) {
   // Status (öffentlich; meldet, ob eine Anmeldung besteht)
   if (req.method === "GET" && url.pathname === "/api/status") {
     const b = angemeldet(req) ? leseBenutzer() : null;
-    return sendeJson(res, 200, { server: "skriptorium", version: 1, nutzer: angemeldet(req) || null, theme: (b && b.einstellungen && b.einstellungen.theme) || "supernote" });
+    return sendeJson(res, 200, { server: "skriptorium", version: 1, nutzer: angemeldet(req) || null, theme: (b && b.einstellungen && b.einstellungen.theme) || "supernote", erstzugangVerfuegbar: fs.existsSync(ERSTZUGANG_FILE) });
+  }
+
+  // Das zufällige Erstkennwort lässt sich einmalig über die Anmeldeseite
+  // abrufen; der temporäre Klartext wird dabei sofort aus dem Datenordner entfernt.
+  if (req.method === "POST" && url.pathname === "/api/erstzugang") {
+    let originHost = "";
+    try { originHost = new URL(req.headers.origin || "").host.toLowerCase(); } catch (e) {}
+    if (!originHost || originHost !== String(req.headers.host || "").toLowerCase())
+      return sendeJson(res, 403, { fehler: "Der Erstzugang kann nur direkt über diese Anmeldeseite abgerufen werden." });
+    if (!fs.existsSync(ERSTZUGANG_FILE))
+      return sendeJson(res, 404, { fehler: "Der Erstzugang wurde bereits abgerufen oder ist nicht verfügbar." });
+    let erstzugang;
+    try {
+      erstzugang = JSON.parse(fs.readFileSync(ERSTZUGANG_FILE, "utf8"));
+      if (!erstzugang || typeof erstzugang.nutzer !== "string" || typeof erstzugang.kennwort !== "string")
+        throw new Error("Ungültige Erstzugangsdaten.");
+      erstzugangLoeschen();
+    } catch (e) {
+      console.error("Erstzugang konnte nicht sicher gelesen oder entfernt werden:", e.message);
+      return sendeJson(res, 500, { fehler: "Der Erstzugang konnte nicht sicher ausgegeben werden. Bitte Datenordner und Berechtigungen prüfen." });
+    }
+    return sendeJson(res, 200, erstzugang);
   }
 
   // Farbwelt (Einstellung je Benutzerkonto; gilt global für den gesamten Nutzer)
@@ -547,6 +573,7 @@ async function api(req, res, url) {
       return sendeJson(res, 401, { fehler: "Nutzer oder Kennwort ist falsch." });
     }
     loginFehler.delete(ip);
+    erstzugangLoeschen();
     sitzungenBegrenzen();
     const token = crypto.randomBytes(24).toString("hex");
     sitzungen.set(token, { nutzer: b.nutzer, bis: Date.now() + SITZUNG_DAUER });
@@ -575,6 +602,7 @@ async function api(req, res, url) {
     b.salz = salz;
     b.hash = hashKennwort(neu, salz);
     schreibeJson(BENUTZER_FILE, b);
+    erstzugangLoeschen();
     // Alle übrigen Sitzungen verwerfen: nach einer Kennwortänderung sind
     // ältere Anmeldungen nicht mehr gültig (die aktuelle bleibt bestehen)
     sitzungenInvalidieren(cookieToken(req));
@@ -1135,7 +1163,7 @@ const server = http.createServer(async (req, res) => {
       if (originHost && originHost !== req.headers.host && !hostIstLokal(req.headers.host))
         return sendeJson(res, 403, { fehler: "Unerlaubter Ursprung." });
     }
-    const frei = url.pathname === "/login.html" || url.pathname === "/api/login" || url.pathname === "/api/status";
+    const frei = url.pathname === "/login.html" || url.pathname === "/api/login" || url.pathname === "/api/status" || url.pathname === "/api/erstzugang";
     if (!frei && !angemeldet(req)) {
       if (url.pathname.startsWith("/api/")) return sendeJson(res, 401, { fehler: "Nicht angemeldet. Bitte anmelden." });
       res.writeHead(302, { Location: "/login.html" });

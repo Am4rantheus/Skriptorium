@@ -41,7 +41,8 @@
      Benutzermenü und Farbwelt (Aa) sitzen wieder im schwarzen Kopf (links
      Dashboard und Menüs, rechts die schwarzen Knöpfe mit weißem Hover-Rand) */
   .toolbar-rechts { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  #zurueck-btn { white-space: nowrap; }
+  #zurueck-btn { white-space: nowrap; font-size: 0; width: 35px; height: 39px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  #zurueck-btn svg { width: 19px; height: 19px; vertical-align: middle; }
   #benutzer-knopf { white-space: nowrap; }
   #benutzer-knopf, .theme-btn { background: #111; color: #fff; border-color: #111; }
   #benutzer-knopf:hover, .theme-btn:hover { background: #111; color: #fff; border-color: #fff; }
@@ -407,6 +408,7 @@
     .menubtn { margin-left: 0; }
     .toolbar-rechts { margin-left: 0; width: 100%; }
     .toolbar-rechts .btn { flex: 1 1 100%; }
+    #zurueck-btn { width: 34px; height: 34px; }
     .dropdown { min-width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
     .eb-paper { padding: 10mm 6mm 8mm; }
     .worturteil-box, .gradmesser-box, .arbeit-box { max-width: none; }
