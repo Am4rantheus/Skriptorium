@@ -42,27 +42,38 @@ test("Öffnen eines Erwartungsbilds übernimmt die eindeutige Klasse in Auswahl 
   assert.equal(korrekturKlasse, "9a");
 });
 
-test("Notenübersicht zeigt nur Fachleistungen, Halbjahresdurchschnitte und Tendenz", async () => {
-  const klasse = { id: "k", name: "9a", typ: "klasse", stufe: "sek1", schueler: [{ id: "s", name: "Anna" }], faecher: [{ id: "f", name: "Geschichte", kategorien: [{ id: "kat", gewicht: 100 }] }] };
+test("Notenübersicht zeigt Fachleistungen und öffnet die gewählte Person eindeutig", async () => {
+  const klasse = { id: "k", name: "9a", typ: "klasse", stufe: "sek1", schueler: [{ id: "s", name: "Anna" }, { id: "s2", name: "Anna" }], faecher: [{ id: "f", name: "Geschichte", kategorien: [{ id: "kat", gewicht: 100 }] }] };
   const noten = { tabellen: {
     "k|f": { leistungen: [{ id: "a", bezeichnung: "Arbeit 1", kategorieId: "kat", halbjahr: 1 }, { id: "b", bezeichnung: "Arbeit 2", kategorieId: "kat", halbjahr: 2, farbe: "blau" }], werte: { s: { a: "1", b: "3" } }, halbjahre: { s: { hj1: "2", hj2: "4" } } },
     "k|anderes": { leistungen: [{ bezeichnung: "Anderes Fach" }] },
   } };
-  const container = { innerHTML: "", querySelectorAll: () => [] };
+  const buttons = ["s", "s2"].map((sid) => ({
+    dataset: { sid },
+    addEventListener(event, callback) { if (event === "click") this.onclick = callback; },
+  }));
+  const container = { innerHTML: "", querySelectorAll: () => buttons };
   const context = vm.createContext({
-    ALLE_KLASSEN: [klasse], ALLE_EBS: [{ id: "eb", fach: "Geschichte" }], EB_ID_AKTUELL: "eb", AKTIVE_KLASSE: "9a", offenerSchueler: { id: "s" }, meta: {},
+    ALLE_KLASSEN: [klasse], ALLE_EBS: [{ id: "eb", fach: "Geschichte" }], EB_ID_AKTUELL: "eb", AKTIVE_KLASSE: "9a", offenerSchueler: { id: "s" }, meta: { name: "Anna" },
     document: { getElementById: () => container },
     fetch: async () => ({ ok: true, json: async () => noten }), esc: (s) => String(s),
   });
   vm.runInContext(section("function ntsParseNote(", "// Notenübersicht aktuell halten:"), context);
+  let geoeffnet;
+  context.schuelerOeffnen = (s) => { geoeffnet = s; };
   await context.renderNotenSidebar();
   assert.match(container.innerHTML, /Ø HJ 1/);
   assert.match(container.innerHTML, /Ø HJ 2/);
   assert.match(container.innerHTML, /Tend\./);
   assert.match(container.innerHTML, /1,00.*3,00.*▼/s);
   assert.match(container.innerHTML, /Arbeit 1.*Arbeit 2/s);
+  assert.match(container.innerHTML, /<th style="background-color:#8fb2d9">Arbeit 2<\/th>/);
   assert.match(container.innerHTML, /background-color:#dbe5f4/);
   assert.doesNotMatch(container.innerHTML, /Note HJ|Ø Jahr|Anderes Fach/);
+  assert.equal((container.innerHTML.match(/class="nts-aktiv"/g) || []).length, 1);
+  assert.match(container.innerHTML, /data-sid="s" aria-current="true"/);
+  buttons[1].onclick();
+  assert.equal(geoeffnet, klasse.schueler[1]);
 });
 
 test("PDF bricht lange Aufgabenüberschriften innerhalb der Tabellenbreite um", () => {

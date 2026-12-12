@@ -170,16 +170,25 @@
   .nts-fach { padding: 8px; }
   .nts-fach-kopf { font-size: 12px; font-weight: bold; margin-bottom: 6px; }
   .nts-scroll { overflow-x: auto; }
-  .nts-tab { width: auto; border-collapse: collapse; font-size: 11px; }
+  .nts-tab { width: auto; border-collapse: collapse; font-size: 11px; --nts-auswahl: #164c93; }
   .nts-tab th, .nts-tab td { border: 1px solid #111; padding: 2px 4px; text-align: center; white-space: nowrap; }
   .nts-tab th { background: #f0f0f0; font-size: 10px; }
   .nts-tab tbody tr:nth-child(even) td { background-color: #e6e6e6; }
+  .nts-tab tbody tr:nth-child(even) td[style*="#dbe5f4"] { background-color: #c2d4ea !important; }
+  .nts-tab tbody tr:nth-child(even) td[style*="#d9ead7"] { background-color: #c3dcb8 !important; }
+  .nts-tab tbody tr:nth-child(even) td[style*="#fdf1c9"] { background-color: #f6e3a3 !important; }
+  .nts-tab tbody tr:nth-child(even) td[style*="#f7dbe4"] { background-color: #efc6d3 !important; }
+  .nts-tab tbody tr:nth-child(even) td[style*="#e6ddf0"] { background-color: #d6cae0 !important; }
+  .nts-tab tbody tr:nth-child(even) td[style*="#fae4d2"] { background-color: #f2d1b5 !important; }
   .nts-tab tbody tr:nth-child(5n) td { border-bottom: 2px solid #a00000; }
-  .nts-tab td.nts-name, .nts-tab th.nts-name { text-align: left; white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
-  .nts-schueler { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+  .nts-tab td.nts-name, .nts-tab th.nts-name { text-align: left; white-space: nowrap; }
+  .nts-schueler { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; font-weight: bold; text-align: left; cursor: pointer; }
+  .nts-schueler:hover, .nts-schueler:focus-visible { text-decoration: underline; }
   /* Hervorgehobene Zeile: ein halbtransparenter Schleier über jeder Zelle, damit
      die Kennfarben der Leistungsspalten in der markierten Zeile sichtbar bleiben */
-  .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(0,0,0,0.14), rgba(0,0,0,0.14)); font-weight: bold; }
+  .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(0,0,0,0.14), rgba(0,0,0,0.14)); box-shadow: inset 0 2px var(--nts-auswahl), inset 0 -2px var(--nts-auswahl); font-weight: bold; }
+  .nts-tab tr.nts-aktiv td:first-child { box-shadow: inset 2px 0 var(--nts-auswahl), inset 0 2px var(--nts-auswahl), inset 0 -2px var(--nts-auswahl); }
+  .nts-tab tr.nts-aktiv td:last-child { box-shadow: inset -2px 0 var(--nts-auswahl), inset 0 2px var(--nts-auswahl), inset 0 -2px var(--nts-auswahl); }
   .everlauf { margin-top: 6px; border-top: 1px dashed #bfbfbf; padding-top: 6px; }
   .everlauf-eintrag { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: #404040; margin-bottom: 4px; }
   .everlauf-eintrag .btn { padding: 2px 6px; font-size: 10.5px; flex: none; }
@@ -275,23 +284,30 @@
   html.theme-sepia .sidebar-tools input[type="text"], html.theme-sepia .sidebar-tools select { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
   html.theme-sepia .sidebar-eintrag .echeck { color: #5c4d36; }
   html.theme-sepia .sidebar-links { background: #f7f0dd; border-right-color: #4a3b28; }
+  html.theme-sepia .nts-tab { --nts-auswahl: #68410c; }
   html.theme-sepia .nts-tab th, html.theme-sepia .nts-tab td { border-color: #4a3b28; }
   html.theme-sepia .nts-tab th { background: #f1e8d2; color: #3a3020; }
   html.theme-sepia .nts-tab tbody tr:nth-child(even) td { background-color: #eee3ca; }
   html.theme-sepia .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(74,59,40,0.16), rgba(74,59,40,0.16)); }
   /* Farbkennzeichnung der Leistungsspalten: sepia-angepasste Töne wie in der Notenverwaltung */
   html.theme-sepia .nts-tab td[style*="#dbe5f4"] { background-color: #b0c0dc !important; }
-  html.theme-sepia .nts-tab th[style*="#dbe5f4"] { background-color: #8fa2c2 !important; }
+  html.theme-sepia .nts-tab th[style*="#8fb2d9"] { background-color: #8fa2c2 !important; }
   html.theme-sepia .nts-tab td[style*="#d9ead7"] { background-color: #b5d1a0 !important; }
-  html.theme-sepia .nts-tab th[style*="#d9ead7"] { background-color: #84a86a !important; }
+  html.theme-sepia .nts-tab th[style*="#8cc484"] { background-color: #84a86a !important; }
   html.theme-sepia .nts-tab td[style*="#fdf1c9"] { background-color: #ecd89b !important; }
-  html.theme-sepia .nts-tab th[style*="#fdf1c9"] { background-color: #c4a349 !important; }
+  html.theme-sepia .nts-tab th[style*="#ddbe5f"] { background-color: #c4a349 !important; }
   html.theme-sepia .nts-tab td[style*="#f7dbe4"] { background-color: #eabcc9 !important; }
-  html.theme-sepia .nts-tab th[style*="#f7dbe4"] { background-color: #cb8ea4 !important; }
+  html.theme-sepia .nts-tab th[style*="#d68fb4"] { background-color: #cb8ea4 !important; }
   html.theme-sepia .nts-tab td[style*="#e6ddf0"] { background-color: #cdbbe4 !important; }
-  html.theme-sepia .nts-tab th[style*="#e6ddf0"] { background-color: #a792c9 !important; }
+  html.theme-sepia .nts-tab th[style*="#ab97cd"] { background-color: #a792c9 !important; }
   html.theme-sepia .nts-tab td[style*="#fae4d2"] { background-color: #eec5a2 !important; }
-  html.theme-sepia .nts-tab th[style*="#fae4d2"] { background-color: #cb9a5e !important; }
+  html.theme-sepia .nts-tab th[style*="#d9a05e"] { background-color: #cb9a5e !important; }
+  html.theme-sepia .nts-tab tbody tr:nth-child(even) td[style*="#dbe5f4"] { background-color: #97abd0 !important; }
+  html.theme-sepia .nts-tab tbody tr:nth-child(even) td[style*="#d9ead7"] { background-color: #9fc087 !important; }
+  html.theme-sepia .nts-tab tbody tr:nth-child(even) td[style*="#fdf1c9"] { background-color: #dfc678 !important; }
+  html.theme-sepia .nts-tab tbody tr:nth-child(even) td[style*="#f7dbe4"] { background-color: #dda3b6 !important; }
+  html.theme-sepia .nts-tab tbody tr:nth-child(even) td[style*="#e6ddf0"] { background-color: #bca5d9 !important; }
+  html.theme-sepia .nts-tab tbody tr:nth-child(even) td[style*="#fae4d2"] { background-color: #e2af83 !important; }
   html.theme-sepia .everlauf { border-top-color: #cdbb95; }
   html.theme-sepia .everlauf-eintrag { color: #5c4d36; }
   html.theme-sepia .modal { background: #f7f0dd; border-color: #4a3b28; }
@@ -349,6 +365,7 @@
   html.theme-dunkel .sidebar-tools { border-bottom-color: #6a727a; }
   html.theme-dunkel .sidebar-tools input[type="text"], html.theme-dunkel .sidebar-tools select { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
   html.theme-dunkel .sidebar-links { background: #383e44; border-right-color: #e6e8ea; }
+  html.theme-dunkel .nts-tab { --nts-auswahl: #a5d6ff; }
   html.theme-dunkel .nts-fach-kopf { color: #e6e8ea; }
   html.theme-dunkel .nts-tab th, html.theme-dunkel .nts-tab td { border-color: #e6e8ea; color: #e6e8ea; }
   html.theme-dunkel .nts-tab th { background: #414850; }
@@ -356,17 +373,23 @@
   html.theme-dunkel .nts-tab tbody tr:nth-child(5n) td { border-bottom-color: #ff7777; }
   /* Farbkennzeichnung der Leistungsspalten: dunkel-angepasste Töne wie in der Notenverwaltung */
   html.theme-dunkel .nts-tab td[style*="#dbe5f4"] { background-color: #4a6b99 !important; }
-  html.theme-dunkel .nts-tab th[style*="#dbe5f4"] { background-color: #293c54 !important; }
+  html.theme-dunkel .nts-tab th[style*="#8fb2d9"] { background-color: #293c54 !important; }
   html.theme-dunkel .nts-tab td[style*="#d9ead7"] { background-color: #3f7346 !important; }
-  html.theme-dunkel .nts-tab th[style*="#d9ead7"] { background-color: #223c28 !important; }
+  html.theme-dunkel .nts-tab th[style*="#8cc484"] { background-color: #223c28 !important; }
   html.theme-dunkel .nts-tab td[style*="#fdf1c9"] { background-color: #7f6a2c !important; }
-  html.theme-dunkel .nts-tab th[style*="#fdf1c9"] { background-color: #463817 !important; }
+  html.theme-dunkel .nts-tab th[style*="#ddbe5f"] { background-color: #463817 !important; }
   html.theme-dunkel .nts-tab td[style*="#f7dbe4"] { background-color: #94486a !important; }
-  html.theme-dunkel .nts-tab th[style*="#f7dbe4"] { background-color: #54263c !important; }
+  html.theme-dunkel .nts-tab th[style*="#d68fb4"] { background-color: #54263c !important; }
   html.theme-dunkel .nts-tab td[style*="#e6ddf0"] { background-color: #6b4f9d !important; }
-  html.theme-dunkel .nts-tab th[style*="#e6ddf0"] { background-color: #3a2b58 !important; }
+  html.theme-dunkel .nts-tab th[style*="#ab97cd"] { background-color: #3a2b58 !important; }
   html.theme-dunkel .nts-tab td[style*="#fae4d2"] { background-color: #93542a !important; }
-  html.theme-dunkel .nts-tab th[style*="#fae4d2"] { background-color: #4e2e15 !important; }
+  html.theme-dunkel .nts-tab th[style*="#d9a05e"] { background-color: #4e2e15 !important; }
+  html.theme-dunkel .nts-tab tbody tr:nth-child(even) td[style*="#dbe5f4"] { background-color: #3d5a82 !important; }
+  html.theme-dunkel .nts-tab tbody tr:nth-child(even) td[style*="#d9ead7"] { background-color: #33603a !important; }
+  html.theme-dunkel .nts-tab tbody tr:nth-child(even) td[style*="#fdf1c9"] { background-color: #6c5a24 !important; }
+  html.theme-dunkel .nts-tab tbody tr:nth-child(even) td[style*="#f7dbe4"] { background-color: #7d3a59 !important; }
+  html.theme-dunkel .nts-tab tbody tr:nth-child(even) td[style*="#e6ddf0"] { background-color: #594285 !important; }
+  html.theme-dunkel .nts-tab tbody tr:nth-child(even) td[style*="#fae4d2"] { background-color: #7c4823 !important; }
   html.theme-dunkel .nts-tab tr.nts-aktiv td { background-image: linear-gradient(rgba(255,255,255,0.12), rgba(255,255,255,0.12)); }
   html.theme-dunkel .sidebar-eintrag .echeck { color: #b9bfc6; }
   html.theme-dunkel .everlauf { border-top-color: #6a727a; }
@@ -1367,7 +1390,11 @@ function ntsParseNote(v) {
 function ntsHalbjahr(l) { return String(l && l.halbjahr) === "2" ? 2 : 1; }
 // Farbkennzeichnung der Leistungsspalten wie in der Notenverwaltung
 const NTS_FARBEN = { blau: "#dbe5f4", gruen: "#d9ead7", gelb: "#fdf1c9", rosa: "#f7dbe4", lila: "#e6ddf0", orange: "#fae4d2" };
-function ntsFarbe(l) { return l && l.farbe && NTS_FARBEN[l.farbe] ? ' style="background-color:' + NTS_FARBEN[l.farbe] + '"' : ""; }
+const NTS_FARBEN_KOPF = { blau: "#8fb2d9", gruen: "#8cc484", gelb: "#ddbe5f", rosa: "#d68fb4", lila: "#ab97cd", orange: "#d9a05e" };
+function ntsFarbe(l, kopf) {
+  const farben = kopf ? NTS_FARBEN_KOPF : NTS_FARBEN;
+  return l && l.farbe && farben[l.farbe] ? ' style="background-color:' + farben[l.farbe] + '"' : "";
+}
 // Tendenz nach Schreibdatum wie in der Notenverwaltung: datierte Leistungen
 // der Schülerin oder des Schülers zeitlich ordnen, späte gegen frühe Hälfte
 // mitteln; null bei weniger als zwei datierten Leistungen mit Noten
@@ -1521,11 +1548,11 @@ async function renderNotenSidebar() {
     h += '<div class="nts-fach"><div class="nts-fach-kopf">' + esc(f.name) + '</div><div class="nts-scroll"><table class="nts-tab"><thead><tr><th>#</th><th class="nts-name">Name</th>';
     if (hj1Da) h += "<th>Ø HJ 1</th>";
     if (hj2Da) h += '<th>Ø HJ 2</th><th title="Vergleich der späteren mit den früheren Leistungen">Tend.</th>';
-    sichtbar.forEach((l) => { h += "<th" + ntsFarbe(l) + ">" + esc(l.bezeichnung) + "</th>"; });
+    sichtbar.forEach((l) => { h += "<th" + ntsFarbe(l, true) + ">" + esc(l.bezeichnung) + "</th>"; });
     h += "</tr></thead><tbody>";
     (k.schueler || []).forEach((s, si) => {
-      const aktiv = (offenerSchueler && offenerSchueler.id === s.id) || (!!meta.name && meta.name === s.name);
-      h += "<tr" + (aktiv ? ' class="nts-aktiv"' : "") + "><td>" + (si + 1) + '</td><td class="nts-name"><button type="button" class="nts-schueler" data-sid="' + esc(s.id) + '">' + esc(s.name) + "</button></td>";
+      const aktiv = offenerSchueler ? offenerSchueler.id === s.id : (!!meta.name && meta.name === s.name);
+      h += "<tr" + (aktiv ? ' class="nts-aktiv"' : "") + "><td>" + (si + 1) + '</td><td class="nts-name"><button type="button" class="nts-schueler" data-sid="' + esc(s.id) + '"' + (aktiv ? ' aria-current="true"' : "") + ' title="Korrektur öffnen">' + esc(s.name) + "</button></td>";
       const g1 = ntsGesamt(t, s.id, f, 1, false);
       const g2 = ntsGesamt(t, s.id, f, 2, false);
       if (hj1Da) h += "<td>" + (g1 === null ? "–" : g1.toFixed(2).replace(".", ",")) + "</td>";
