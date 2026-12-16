@@ -18,7 +18,7 @@
   .screen-header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #111; flex-wrap: wrap; border-bottom: none; position: sticky; top: 0; z-index: 30; color: #fff; }
   .screen-header .titel { font-size: 16px; font-weight: bold; flex: 1; color: #fff; letter-spacing: 0.3px; }
   .screen-header .klein { color: #d8d8d8; }
-  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #111; align-items: stretch; }
+  .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; padding: 8px 16px; background: #fff; border-bottom: 2px solid #111; align-items: stretch; }
   /* Reiter-Leiste exakt im Modell der Werkzeugleiste des Skriptorium-Viewers:
      weiße Knöpfe mit schwarzem Rand, bei Mauskontakt invertiert; der gewählte
      Reiter bleibt invertiert (gleiche Maße wie die Viewer-Werkzeugleiste) */
@@ -58,6 +58,60 @@
   .tabelle th { background: #111; color: #fff; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; font-weight: bold; }
   .tabelle tbody tr:nth-child(even) td { background: #efefef; }
   .tabelle td.num { text-align: right; white-space: nowrap; }
+  .jp-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .jp-kopf h2 { margin: 0; border: 0; padding: 0; }
+  .jp-setup { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #111; margin-bottom: 14px; background: #f5f5f5; }
+  .jp-setup strong { margin-right: auto; }
+  .jp-views { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 14px; }
+  .jp-viewbtn { border: 1px solid #111; background: #fff; color: #111; padding: 7px 12px; font: inherit; font-weight: bold; cursor: pointer; }
+  .jp-viewbtn.aktiv, .jp-viewbtn:hover { background: #111; color: #fff; }
+  .jp-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, 1fr); gap: 14px; align-items: start; }
+  .jp-wochen { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+  .jp-woche { min-width: 0; min-height: 51px; border: 1px solid #111; background: #fff; color: #111; padding: 5px 6px; text-align: left; font: inherit; cursor: pointer; }
+  .jp-woche strong, .jp-woche span { display: block; }
+  .jp-woche strong { font-size: 12px; }
+  .jp-woche span { font-size: 10px; line-height: 1.25; color: #444; }
+  .jp-woche:hover, .jp-woche.aktiv { outline: 2px solid #111; outline-offset: -3px; background: #e6e6e6; }
+  .jp-woche.ferien { background: #fdf1c9; }
+  .jp-woche.feiertag { background: #f7dbe4; }
+  .jp-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 11px; }
+  .jp-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .jp-legende-feld { width: 13px; height: 13px; border: 1px solid #111; display: inline-block; }
+  .jp-legende-feld.ferien { background: #fdf1c9; }
+  .jp-legende-feld.feiertag { background: #f7dbe4; }
+  .jp-statistik { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 14px; }
+  .jp-stat { border: 1px solid #111; padding: 9px; background: #fff; }
+  .jp-stat strong { display: block; font-size: 19px; }
+  .jp-stat span { font-size: 11px; }
+  .jp-agenda { list-style: none; padding: 0; margin: 0; }
+  .jp-agenda li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid #888; }
+  .jp-agenda li:last-child { border-bottom: 0; }
+  .jp-tag { display: inline-block; border: 1px solid #111; padding: 1px 5px; font-size: 10px; font-weight: bold; }
+  .jp-inhalt { display: none; }
+  .jp-inhalt.aktiv { display: block; }
+  .jp-table-wrap { width: 100%; overflow-x: auto; }
+  .jp-sequenz td, .jp-sequenz th { min-width: 100px; }
+  .jp-sequenz td:nth-child(2) { min-width: 180px; }
+  .jp-sequenz td:last-child { min-width: 190px; }
+  .jp-stundenplan th:first-child, .jp-stundenplan td:first-child { white-space: nowrap; }
+  .jp-stundenplan td { min-width: 130px; }
+  .jp-stundenplan .jp-fach { font-weight: bold; }
+  .jp-stundenplan .jp-material { display: block; margin-top: 4px; font-size: 11px; color: #444; }
+  .jp-hinweis { border-left: 5px solid #111; padding: 8px 10px; background: #f5f5f5; font-size: 12px; margin-top: 12px; }
+  html.theme-sepia .jp-setup, html.theme-sepia .jp-hinweis { background: #eee3ca; }
+  html.theme-sepia .jp-viewbtn { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .jp-viewbtn.aktiv, html.theme-sepia .jp-viewbtn:hover { background: #4a3b28; color: #f7f0dd; }
+  html.theme-sepia .jp-woche, html.theme-sepia .jp-stat { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
+  html.theme-sepia .jp-woche span, html.theme-sepia .jp-stundenplan .jp-material { color: #5c4d36; }
+  html.theme-sepia .jp-woche.ferien, html.theme-sepia .jp-legende-feld.ferien { background: #dfc678; }
+  html.theme-sepia .jp-woche.feiertag, html.theme-sepia .jp-legende-feld.feiertag { background: #dda3b6; }
+  html.theme-dunkel .jp-setup, html.theme-dunkel .jp-hinweis { background: #33393f; }
+  html.theme-dunkel .jp-viewbtn { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .jp-viewbtn.aktiv, html.theme-dunkel .jp-viewbtn:hover { background: #e6e8ea; color: #22262a; }
+  html.theme-dunkel .jp-woche, html.theme-dunkel .jp-stat { border-color: #e6e8ea; background: #383e44; color: #e6e8ea; }
+  html.theme-dunkel .jp-woche span, html.theme-dunkel .jp-stundenplan .jp-material { color: #b9bfc6; }
+  html.theme-dunkel .jp-woche.ferien, html.theme-dunkel .jp-legende-feld.ferien { background: #6b5b2c; }
+  html.theme-dunkel .jp-woche.feiertag, html.theme-dunkel .jp-legende-feld.feiertag { background: #693e4d; }
   .tabelle input[type="text"], .tabelle input[type="number"] { width: 100%; border: 1px solid transparent; background: transparent; padding: 3px; }
   .tabelle input[type="text"]:focus, .tabelle input[type="number"]:focus { border: 1px solid #111; background: #fff; }
   .notizinput { width: 64px; text-align: center; }
@@ -694,12 +748,16 @@
     .tabbtn svg { width: 22px; height: 22px; }
     .status { right: 8px; bottom: 8px; max-width: calc(100vw - 16px); font-size: 11px; padding: 6px 8px; }
     .hinweisbox { left: 8px; bottom: 8px; max-width: calc(100vw - 16px); font-size: 11px; padding: 8px 10px; }
+    .jp-grid { grid-template-columns: 1fr; }
+    .jp-wochen { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
   @media (max-width: 560px) {
     .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tabbtn { grid-template-columns: 18px minmax(0, 1fr); min-height: 40px; font-size: 12px; line-height: 1.2; gap: 5px; padding: 4px 6px; }
     .tabbtn svg { width: 18px; height: 18px; }
     .inhalt { padding: 10px; min-width: 0; }
+    .jp-wochen { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .jp-statistik { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .panel, .tab-ihalt { min-width: 0; }
     .panel { padding: 12px 10px; }
     .kl-inhalt { padding: 10px; min-width: 0; }
@@ -761,6 +819,7 @@
     <button class="tabbtn" id="tab-epochalnoten" onclick="tabWechseln('epochalnoten')" title="Epochalnoten: Beobachtungen je Schülerin und Schüler über das Schuljahr"><svg width="28" height="28" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor"><path d="M8.04,41.5H32.7c0.276,0,0.5-0.224,0.5-0.5v-5.233l2.736,2.736c0.023,0.023,0.052,0.034,0.077,0.051 c0.019,0.025,0.029,0.056,0.053,0.079l0.64,0.64c0.417,0.417,0.969,0.646,1.554,0.646c0.592,0,1.146-0.229,1.563-0.646 c0.001-0.001,0.002-0.001,0.003-0.002c0.852-0.864,0.851-2.262-0.006-3.118l-0.646-0.637c-0.023-0.023-0.053-0.034-0.079-0.053 c-0.017-0.026-0.029-0.055-0.051-0.077L33.2,29.543V7c0-0.276-0.224-0.5-0.5-0.5H8.04c-0.276,0-0.5,0.224-0.5,0.5v34 C7.54,41.276,7.764,41.5,8.04,41.5z M26.74,27.239l-0.158,0.157l-1.006-2.367l2.367,1.012L26.74,27.239z M27.619,27.776l9.166,9.166 l-0.496,0.5l-3.235-3.235c0,0,0,0,0,0l-5.934-5.935L27.619,27.776z M39.114,38.568c-0.451,0.451-1.24,0.458-1.701-0.001 l-0.417-0.417l1.459-1.467l0.237-0.237l0.424,0.418C39.582,37.329,39.581,38.094,39.114,38.568z M37.49,36.233l-9.163-9.163 l0.493-0.493l3.526,3.526c0,0,0.001,0.001,0.001,0.001l5.636,5.636L37.49,36.233z M8.54,7.5H32.2v21.043l-3.026-3.026 c-0.04-0.04-0.088-0.067-0.136-0.09c-0.008-0.004-0.013-0.013-0.021-0.016l-4.19-1.79c-0.003-0.001-0.005,0-0.008-0.001 c-0.086-0.071-0.193-0.119-0.313-0.119H13.036c-0.276,0-0.5,0.224-0.5,0.5s0.224,0.5,0.5,0.5h11.229l1.683,3.961c0,0,0,0,0,0.001 l0.002,0.004c0.002,0.005,0.007,0.007,0.009,0.011c0.025,0.054,0.056,0.104,0.098,0.147l6.144,6.144V40.5H8.54V7.5z"/><path d="M13.39,14.293l1.197-1.197c0.416-0.417,1.144-0.417,1.562,0l0.231,0.232c0.796,0.796,2.182,0.795,2.976,0 l0.232-0.232c0.416-0.417,1.144-0.417,1.562,0l0.305,0.306c0.41,0.41,1.013,0.632,1.554,0.615c0.579-0.019,1.13-0.278,1.512-0.711 c0.21-0.238,0.512-0.374,0.828-0.374c0.001,0,0.001,0,0.001,0c0.317,0,0.618,0.137,0.828,0.375l1.088,1.236 c0.099,0.112,0.236,0.17,0.375,0.17c0.117,0,0.235-0.041,0.33-0.125c0.208-0.183,0.228-0.499,0.045-0.706l-1.088-1.236 c-0.398-0.454-0.974-0.714-1.577-0.714c-0.001,0-0.001,0-0.002,0c-0.604,0-1.179,0.26-1.578,0.713 c-0.203,0.231-0.485,0.363-0.793,0.373c-0.31,0.007-0.598-0.105-0.815-0.322l-0.305-0.306c-0.794-0.794-2.18-0.796-2.976,0 l-0.232,0.232c-0.418,0.417-1.146,0.417-1.562,0l-0.231-0.232c-0.795-0.794-2.18-0.796-2.976,0l-1.197,1.197 c-0.195,0.195-0.195,0.512,0,0.707S13.194,14.488,13.39,14.293z"/><path d="M13.39,19.016l1.197-1.197c0.431-0.431,1.131-0.43,1.562,0l0.231,0.232c0.796,0.796,2.182,0.795,2.976,0 l0.232-0.232c0.416-0.417,1.144-0.417,1.562,0l0.305,0.306c0.41,0.41,1.013,0.634,1.554,0.615c0.579-0.019,1.13-0.278,1.512-0.711 c0.21-0.238,0.512-0.374,0.828-0.374c0.001,0,0.001,0,0.002,0c0.316,0,0.617,0.137,0.827,0.375l1.088,1.236 c0.099,0.112,0.236,0.17,0.375,0.17c0.117,0,0.235-0.041,0.33-0.125c0.208-0.183,0.228-0.499,0.045-0.706l-1.087-1.236 c-0.398-0.454-0.974-0.714-1.577-0.714c-0.001,0-0.002,0-0.003,0c-0.604,0-1.179,0.259-1.578,0.712 c-0.203,0.231-0.485,0.363-0.793,0.373c-0.31,0.009-0.598-0.105-0.815-0.322l-0.305-0.306c-0.794-0.794-2.18-0.796-2.976,0 l-0.232,0.232c-0.418,0.417-1.146,0.417-1.562,0l-0.231-0.233c-0.822-0.819-2.155-0.82-2.976,0l-1.197,1.197 c-0.195,0.195-0.195,0.512,0,0.707S13.194,19.211,13.39,19.016z"/></svg>Epochalnoten</button>
     <button class="tabbtn" id="tab-prozessnoten" onclick="tabWechseln('prozessnoten')" title="Prozessnoten: Beobachtungsprozesse mit Kriterien, Notizen und Prozessnote je Klasse"><svg width="28" height="28" viewBox="0 0 512 512" aria-hidden="true"><path d="M 96 416 L 96 352 M 216 416 L 216 272 M 336 416 L 336 192" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round"/><path d="M 120 316 C 210 220, 310 160, 408 120" fill="none" stroke="currentColor" stroke-width="36" stroke-linecap="round"/><path d="M 388 84 L 452 112 L 404 164 Z" fill="currentColor"/></svg>Prozessnoten</button>
     <button class="tabbtn" id="tab-ebs" style="margin-left:auto" onclick="tabWechseln('ebs')" title="Erwartungsbild-Verwaltung: JSON-Dateien hochladen, bearbeiten, Aufgabenstellungen hinterlegen"><svg width="28" height="28" aria-hidden="true" viewBox="0 0 512.035 512.035" fill="currentColor"><g transform="translate(1 1)"><g><g><path d="M501.569,54.501l-9.387-6.827c-8.533-6.827-20.48-5.12-26.453,3.413l-14.355,18.724l-1.005-0.804 c-2.56-1.707-4.267-1.707-6.827-1.707c-2.56,0-4.267,1.707-5.973,3.413l-3.179,4.325l-30.954-7.739 c-2.56-0.853-6.827,0.853-8.533,3.413l-18.773,25.031V84.835c0.086-0.979-0.025-1.936-0.314-2.851 c-0.328-1.149-0.919-2.131-1.773-3.083c-0.151-0.172-0.308-0.341-0.473-0.506l-76.8-76.8c-0.165-0.165-0.334-0.322-0.506-0.473 c-0.952-0.854-1.934-1.445-3.083-1.773c-0.915-0.289-1.872-0.401-2.851-0.314H9.196c-5.12,0-8.533,3.413-8.533,8.533v494.933 c0,5.12,3.413,8.533,8.533,8.533h358.4c5.12,0,8.533-3.413,8.533-8.533V271.658l118.613-156.57 c2.56-3.413,1.707-9.387-1.707-11.947l-1.998-1.598l14.798-20.588C511.809,72.421,510.102,60.475,501.569,54.501z M404.289,85.221l19.282,4.537l-47.442,64.54v-31.362L404.289,85.221z M314.689,320.741l-26.386-17.875l10.35-14.158 l25.241,19.87L314.689,320.741z M334.191,294.971l-25.42-20.011l9.843-13.354l26.044,19.533L334.191,294.971z M280.777,318.56 l21.52,16.14l-29.421,20.174l-3.189-2.392L280.777,318.56z M354.958,267.529l-26.217-19.663l10.189-13.823l26.659,19.439 L354.958,267.529z M375.888,239.872l-26.834-19.566l10.168-13.796l27.147,19.512L375.888,239.872z M347.116,75.835h-47.787 V28.048L347.116,75.835z M359.063,493.968H17.729V16.101h264.533v68.267c0,5.12,3.413,8.533,8.533,8.533h68.267v25.6 l-15.36,20.48c-2.56,3.413-1.707,9.387,1.707,11.947c1.707,0.853,3.413,1.707,5.12,1.707c2.56,0,5.12-0.853,5.973-3.413 l2.56-3.429v31.589l-90.453,122.027c0,0.853-0.853,1.707-0.853,2.56l-17.067,51.2c-0.825,3.3,0.746,6.599,3.165,9.128 l-4.872,7.086c-2.56,4.267-1.707,9.387,2.56,11.947c1.707,0.853,3.413,1.707,5.12,1.707c2.56,0,5.12-0.853,6.827-4.267 l4.161-6.052l0.106,0.079c1.707,0.853,3.413,1.707,5.12,1.707c1.707,0,3.413-0.853,4.267-0.853l44.373-30.72 c0.23-0.23,0.459-0.478,0.685-0.737l0.169-0.117c0.853,0,0.853-0.853,1.707-1.707l34.987-46.182V493.968z M398.152,213.745 l-29.08-20.598l77.031-104.512l29.013,23.04L398.152,213.745z M490.476,70.715l-14.11,19.09l-11.867-9.494l14.031-18.983 c0.853-0.853,1.707-0.853,2.56,0l9.387,6.827C491.329,69.008,491.329,69.861,490.476,70.715z"/><path d="M179.862,161.168h-102.4c-5.12,0-8.533,3.413-8.533,8.533s3.413,8.533,8.533,8.533h102.4c5.12,0,8.533-3.413,8.533-8.533 S184.982,161.168,179.862,161.168z"/><path d="M179.862,263.568h-102.4c-5.12,0-8.533,3.413-8.533,8.533c0,5.12,3.413,8.533,8.533,8.533h102.4 c5.12,0,8.533-3.413,8.533-8.533C188.396,266.981,184.982,263.568,179.862,263.568z"/><path d="M179.862,365.968h-102.4c-5.12,0-8.533,3.413-8.533,8.533s3.413,8.533,8.533,8.533h102.4c5.12,0,8.533-3.413,8.533-8.533 S184.982,365.968,179.862,365.968z"/><path d="M242.156,184.208c1.707,1.707,3.413,2.56,5.973,2.56s5.12-0.853,5.973-3.413l42.667-51.2 c3.413-3.413,2.56-8.533-0.853-11.947s-8.533-2.56-11.947,0.853l-36.693,44.373l-10.24-10.24c-3.413-3.413-8.533-3.413-11.947,0 s-3.413,8.533,0,11.947L242.156,184.208z"/><path d="M254.102,285.755l42.667-51.2c3.413-3.413,2.56-8.533-0.853-11.947s-8.533-2.56-11.947,0.853l-36.693,44.373 l-10.24-10.24c-3.413-3.413-8.533-3.413-11.947,0s-3.413,8.533,0,11.947l17.067,17.067c1.707,1.707,3.413,2.56,5.973,2.56 S253.249,288.315,254.102,285.755z"/></g></g></g></svg>Erwartungsbild-Verwaltung</button>
+    <button class="tabbtn" id="tab-jahresplanung" onclick="tabWechseln('jahresplanung')" title="Jahresplanung: Schulwochen, Sequenzpläne und Stundenplan"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" stroke="currentColor" stroke-width="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3M7 18h3" stroke="currentColor" stroke-width="2"/></svg>Jahresplanung</button>
   </div>
   <div class="status" id="status"></div>
   <div class="hinweisbox" id="hinweis"><span id="hinweis-text"></span><button type="button" class="btn hinweis-rueckgaengig" id="hinweis-rueckgaengig" onclick="schuelerVerschiebungRueckgaengig()" hidden>Rückgängig</button></div>
@@ -885,6 +944,99 @@
         <div class="zeile">
           Klasse/Kurs: <select id="pn-klasse" onchange="prozessPanel()"></select>
           <button class="btn" onclick="prozessNeuOeffnen()" title="Neuen Prozess für die gewählte Klasse anlegen: je Schülerin und Schüler ein Beobachtungsbogen">Neuen Prozess anlegen …</button>
+        </div>
+        <div class="tab-ihalt" id="inhalt-jahresplanung">
+          <div class="inhalt">
+            <div class="panel">
+              <div class="jp-kopf">
+                <h2>Jahresplanung · Schuljahr 2026/27</h2>
+                <div class="zeile" style="margin:0">
+                  Schuljahr: <select aria-label="Schuljahr"><option>2026/27</option><option>2027/28</option></select>
+                  Bundesland: <select id="jp-bundesland" aria-label="Bundesland für Ferien und Feiertage" onchange="jahresplanungBundeslandGeaendert()"><option>Baden-Württemberg</option><option selected>Bayern</option><option>Berlin</option><option>Brandenburg</option><option>Bremen</option><option>Hamburg</option><option>Hessen</option><option>Mecklenburg-Vorpommern</option><option>Niedersachsen</option><option>Nordrhein-Westfalen</option><option>Rheinland-Pfalz</option><option>Saarland</option><option>Sachsen</option><option>Sachsen-Anhalt</option><option>Schleswig-Holstein</option><option>Thüringen</option></select>
+                  <button type="button" class="btn" onclick="jahresplanungKalenderLaden()">Feiertage aktualisieren</button>
+                </div>
+              </div>
+              <div class="jp-setup" role="note">
+                <strong>Einrichtung: Bundesland festlegen</strong>
+                <span class="klein">Ferien- und Feiertage richten sich nach dem gewählten Bundesland. Die Auswahl ist später änderbar.</span>
+                <span id="jp-kalenderstatus" class="jp-tag">Demo-Kalender · nicht live verbunden</span>
+              </div>
+              <div class="jp-views" role="tablist" aria-label="Jahresplanung">
+                <button type="button" class="jp-viewbtn aktiv" id="jp-nav-jahr" onclick="jahresplanungAnsicht('jahr')" role="tab" aria-selected="true">Jahresübersicht</button>
+                <button type="button" class="jp-viewbtn" id="jp-nav-sequenz" onclick="jahresplanungAnsicht('sequenz')" role="tab" aria-selected="false">Sequenzplan</button>
+                <button type="button" class="jp-viewbtn" id="jp-nav-stundenplan" onclick="jahresplanungAnsicht('stundenplan')" role="tab" aria-selected="false">Stundenplan</button>
+              </div>
+              <div class="jp-inhalt aktiv" id="jp-inhalt-jahr" role="tabpanel">
+                <div class="jp-statistik">
+                  <div class="jp-stat"><strong>52</strong><span>Kalenderwochen im Schuljahr</span></div>
+                  <div class="jp-stat"><strong>38</strong><span>Unterrichtswochen (Beispiel)</span></div>
+                  <div class="jp-stat"><strong>6</strong><span>Ferienzeiträume (Beispiel)</span></div>
+                </div>
+                <div class="jp-grid">
+                  <section>
+                    <h3 style="margin-top:0">Schulwochen im Überblick <span class="klein">· KW 36/2026–KW 34/2027</span></h3>
+                    <div class="jp-wochen" id="jp-wochen" aria-label="Kalenderwochen im Schuljahr"></div>
+                    <div class="jp-legend"><span><i class="jp-legende-feld"></i> Unterrichtszeit</span><span><i class="jp-legende-feld ferien"></i> Ferienzeitraum</span><span><i class="jp-legende-feld feiertag"></i> Feiertag</span></div>
+                    <div class="jp-hinweis">Ferien- und Feiertagsmarkierungen sind in diesem Prototyp Beispieldaten. Der geplante Datenabruf aus dem Netz ist noch nicht angebunden.</div>
+                  </section>
+                  <section class="panel" style="margin:0">
+                    <h3 style="margin-top:0">Ausgewählte Woche</h3>
+                    <p><strong id="jp-woche-titel">KW 51 · 14.–20. Dezember 2026</strong><br><span class="klein" id="jp-woche-info">Planungswoche 16 · Bayern</span></p>
+                    <ul class="jp-agenda">
+                      <li><span>Mo</span><span>Geschichte 8a · Revolutionen<br><span class="klein">Quellenblatt A3 · Heft</span></span></li>
+                      <li><span>Di</span><span>Geschichte 8a · Quellenarbeit<br><span class="klein">Schulbuch S. 84–85</span></span></li>
+                      <li><span>Mi</span><span>Deutsch 8a · Erzählperspektive<br><span class="klein">Arbeitsblatt 4</span></span></li>
+                      <li><span>Do</span><span>Geschichte 8a · Auswertung<br><span class="klein">Tafelbild · Heft</span></span></li>
+                      <li><span>Fr</span><span>Deutsch 8a · Schreibwerkstatt<br><span class="klein">Materialmappe</span></span></li>
+                    </ul>
+                    <button type="button" class="btn" style="margin-top:8px" onclick="jahresplanungAnsicht('stundenplan')">Wochenstundenplan öffnen</button>
+                  </section>
+                </div>
+              </div>
+              <div class="jp-inhalt" id="jp-inhalt-sequenz" role="tabpanel">
+                <div class="zeile">
+                  Klasse/Kurs: <select aria-label="Klasse oder Kurs"><option>8a · Geschichte</option><option>8a · Deutsch</option><option>Q1 · Geschichte</option></select>
+                  <span class="klein">Jede Klasse und jeder Kurs erhält einen eigenen Sequenzplan.</span>
+                  <button type="button" class="btn" onclick="jahresplanungSequenzErgaenzen()">Sequenz ergänzen</button>
+                </div>
+                <div class="jp-table-wrap">
+                  <table class="tabelle jp-sequenz" id="jp-sequenztabelle">
+                    <thead><tr><th>Zeitraum</th><th>Sequenz / Thema</th><th>Lernziele und Inhalte</th><th>Std.</th><th>Materialien</th></tr></thead>
+                    <tbody>
+                      <tr><td>KW 36–39</td><td>Aufklärung und Revolution</td><td>Ursachen vergleichen; historische Quellen einordnen</td><td>8</td><td>Schulbuch S. 72–79, Quellenblatt A3</td></tr>
+                      <tr><td>KW 40–46</td><td>Die Französische Revolution</td><td>Wendepunkte erklären und Perspektiven beurteilen</td><td>12</td><td>Bildkarten, Zeitleiste, Heft</td></tr>
+                      <tr><td>KW 47–02</td><td>Europa im Wandel</td><td>Folgen der Revolution an Beispielen darstellen</td><td>10</td><td>Schulbuch S. 84–91, Materialmappe</td></tr>
+                      <tr><td>KW 03–08</td><td>Industrialisierung</td><td>Lebens- und Arbeitsbedingungen untersuchen</td><td>9</td><td>Quellenpaket B1, Diagrammvorlage</td></tr>
+                      <tr><td>KW 09–15</td><td>Wiederholung und Lernprodukt</td><td>Inhalte strukturieren und Ergebnisse präsentieren</td><td>7</td><td>Lernplakat, Checkliste</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="jp-hinweis">Prototyp: Sequenzen und Materialien sind Beispieldaten. In der Umsetzung werden sie je Klasse/Kurs gespeichert und mit den Unterrichtsstunden verknüpft.</div>
+              </div>
+              <div class="jp-inhalt" id="jp-inhalt-stundenplan" role="tabpanel">
+                <div class="zeile">
+                  <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(-1)" aria-label="Vorherige Woche">← Vorwoche</button>
+                  <strong id="jp-stundenplan-woche">KW 51 · 14.–20. Dezember 2026</strong>
+                  <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(1)" aria-label="Nächste Woche">Folgewoche →</button>
+                  <label style="margin-left:auto">Klasse/Kurs: <select aria-label="Klasse oder Kurs im Stundenplan"><option>8a · Geschichte</option><option>8a · Deutsch</option><option>Q1 · Geschichte</option></select></label>
+                </div>
+                <div class="jp-table-wrap">
+                  <table class="tabelle jp-stundenplan">
+                    <thead><tr><th>Stunde</th><th>Montag<br><span id="jp-datum-0">14.12.</span></th><th>Dienstag<br><span id="jp-datum-1">15.12.</span></th><th>Mittwoch<br><span id="jp-datum-2">16.12.</span></th><th>Donnerstag<br><span id="jp-datum-3">17.12.</span></th><th>Freitag<br><span id="jp-datum-4">18.12.</span></th></tr></thead>
+                    <tbody>
+                      <tr><th>1 · 08:00</th><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Revolutionen · Quellenblatt A3</span></td><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Erzählperspektive · AB 4</span></td><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Schreibwerkstatt · Mappe</span></td></tr>
+                      <tr><th>2 · 08:50</th><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Quellenvergleich · Heft</span></td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Quellenarbeit · Schulbuch</span></td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Auswertung · Tafelbild</span></td><td>—</td></tr>
+                      <tr><th>3 · 09:55</th><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Lesestrategien · Textblatt</span></td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Revolutionen · Quellenblatt A3</span></td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Lernjournal · Heft</span></td></tr>
+                      <tr><th>4 · 10:45</th><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Lesestrategien · Schulbuch</span></td><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Übung · AB 4</span></td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Schreibwerkstatt · Mappe</span></td><td>—</td></tr>
+                      <tr><th>5 · 11:45</th><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Europa im Wandel · Schulbuch</span></td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Sicherung · Heft</span></td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Schreibwerkstatt · Mappe</span></td></tr>
+                      <tr><th>6 · 12:35</th><td>—</td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Lernjournal · Heft</span></td><td>—</td><td>—</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="jp-hinweis">Stunden und Materialhinweise folgen später automatisch aus den Sequenzplänen der jeweiligen Klasse bzw. des Kurses.</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="panel">
@@ -1810,7 +1962,7 @@ window.addEventListener("focus", notenAbrufen);
 function tabWechseln(t) {
   aktiverTab = t;
   try { localStorage.setItem("eb-tab", t); } catch (e) {}
-  ["klassen", "ebs", "noten", "epochalnoten", "prozessnoten"].forEach((x) => {
+  ["klassen", "ebs", "noten", "epochalnoten", "prozessnoten", "jahresplanung"].forEach((x) => {
     document.getElementById("tab-" + x).classList.toggle("aktiv", x === t);
     document.getElementById("inhalt-" + x).classList.toggle("aktiv", x === t);
   });
@@ -1823,7 +1975,8 @@ const SEITEN_HILFE = {
   noten: ["Notenverwaltung", "Wähle eine Klasse oder einen Kurs und ein Fach, um Noten und Leistungen zu verwalten. Leistungsspalten lassen sich nach Halbjahr, Wichtung und Farbe organisieren; Durchschnittswerte und Tendenzen werden berechnet. Verknüpfte Erwartungsbilder und Korrekturen können aus der Tabelle geöffnet werden."],
   epochalnoten: ["Epochalnoten", "Erfasse pro Schülerin oder Schüler datierte Beobachtungen mit Text, Tags, Wertung und PDF-Anhang. Die Notiz-PDF-Vorlage enthält Schüler-IDs und PDF-Lesezeichen; beim Import wird jede Seite zugeordnet, Handschrift und Annotationen werden übernommen. Optional kannst du jede Seite prüfen und ein Datum bestätigen. Noten und Worturteile werden in der Tabelle gepflegt und als Bogen ausgegeben."],
   prozessnoten: ["Prozessnoten", "Lege für eine Klasse oder einen Kurs einen benannten Beobachtungsprozess an. Darin speicherst du pro Schülerin oder Schüler datierte Notizen mit Kriterien, Text und PDF-Anhang und trägst die Prozessnote ein. Die Notiz-PDF-Vorlage übernimmt den Prozesstitel und Schüler-IDs; importierte Seiten werden dem passenden Prozess und Kind zugeordnet. Optional prüfst du jede Seite und bestätigst ihr Datum. Prozesse können abgeschlossen, wieder geöffnet und als Bögen ausgegeben werden."],
-  ebs: ["Erwartungsbild-Verwaltung", "Lade Erwartungsbilder als JSON-Dateien hoch, bearbeite sie und hinterlege bei Bedarf die Aufgabenstellung als PDF. Gespeicherte Erwartungsbilder lassen sich nach Fach, Titel oder Klassenstufe durchsuchen, sortieren und im Viewer öffnen."]
+  ebs: ["Erwartungsbild-Verwaltung", "Lade Erwartungsbilder als JSON-Dateien hoch, bearbeite sie und hinterlege bei Bedarf die Aufgabenstellung als PDF. Gespeicherte Erwartungsbilder lassen sich nach Fach, Titel oder Klassenstufe durchsuchen, sortieren und im Viewer öffnen."],
+  jahresplanung: ["Jahresplanung", "Die Jahresplanung zeigt die Schulwochen und markiert Ferien und Feiertage passend zum gewählten Bundesland. Klassen und Kurse erhalten eigene Sequenzpläne mit Unterrichtsinhalten und Materialien. Der Wochenstundenplan verbindet diese Sequenzen mit den jeweiligen Stunden. Die Kalenderdaten in diesem Prototyp sind Beispieldaten."]
 };
 function hilfeOeffnen() {
   const seite = SEITEN_HILFE[aktiverTab] || SEITEN_HILFE.klassen;
@@ -6663,7 +6816,7 @@ function prozessBogenDrucken(pid, sid) {
 // Geöffneten Reiter wiederherstellen (bleibt beim Neuladen der Seite erhalten)
 try {
   const gespeichert = localStorage.getItem("eb-tab");
-  if (["klassen", "ebs", "noten", "epochalnoten", "prozessnoten"].indexOf(gespeichert) !== -1) aktiverTab = gespeichert;
+  if (["klassen", "ebs", "noten", "epochalnoten", "prozessnoten", "jahresplanung"].indexOf(gespeichert) !== -1) aktiverTab = gespeichert;
 } catch (e) {}
 tabWechseln(aktiverTab);
 
@@ -6680,6 +6833,104 @@ if (navigator.userAgent.indexOf("Firefox") !== -1) {
 }
 try { themeAnwenden(localStorage.getItem("eb-theme") || "supernote"); } catch (e) {}
 document.addEventListener("click", () => { themeMenue(false); benutzerMenue(false); });
+</script>
+<script>
+const jpWochenStart = Date.UTC(2026, 7, 31);
+let jpAusgewaehlteWoche = 16;
+const jpFerien = {
+  1: "Sommerferien",
+  2: "Sommerferien",
+  10: "Herbstferien",
+  18: "Weihnachtsferien",
+  19: "Weihnachtsferien",
+  24: "Winterferien",
+  30: "Osterferien",
+  31: "Osterferien",
+  38: "Pfingstferien",
+  39: "Pfingstferien",
+  49: "Sommerferien",
+  50: "Sommerferien",
+  51: "Sommerferien",
+  52: "Sommerferien"
+};
+function jpDatumsbereich(woche) {
+  const start = new Date(jpWochenStart + (woche - 1) * 7 * 86400000);
+  const ende = new Date(start.getTime() + 6 * 86400000);
+  const format = (datum, optionen) => new Intl.DateTimeFormat("de-DE", optionen).format(datum);
+  return {
+    start,
+    text: format(start, { day: "2-digit", month: "2-digit" }) + "–" + format(ende, { day: "2-digit", month: "2-digit" }),
+    titel: format(start, { day: "numeric", month: "long" }) + "–" + format(ende, { day: "numeric", month: "long", year: "numeric" })
+  };
+}
+function jahresplanungWochenRendern() {
+  const ziel = document.getElementById("jp-wochen");
+  if (!ziel) return;
+  ziel.innerHTML = "";
+  for (let nummer = 1; nummer <= 52; nummer++) {
+    const daten = jpDatumsbereich(nummer);
+    const button = document.createElement("button");
+    const ferien = jpFerien[nummer];
+    button.type = "button";
+    button.className = "jp-woche" + (ferien ? " ferien" : "") + (nummer === jpAusgewaehlteWoche ? " aktiv" : "");
+    button.setAttribute("aria-label", "Schulwoche " + nummer + ", " + daten.titel + (ferien ? ", " + ferien : ""));
+    button.title = ferien || "Unterrichtszeit";
+    button.innerHTML = "<strong>KW " + (36 + nummer - 1 > 52 ? 36 + nummer - 1 - 52 : 36 + nummer - 1) + "</strong><span>" + daten.text + "</span>" + (ferien ? '<span class="jp-tag">' + ferien + "</span>" : "");
+    button.addEventListener("click", () => jahresplanungWocheWaehlen(nummer));
+    ziel.appendChild(button);
+  }
+}
+function jahresplanungWocheWaehlen(nummer) {
+  jpAusgewaehlteWoche = Math.max(1, Math.min(52, nummer));
+  const daten = jpDatumsbereich(jpAusgewaehlteWoche);
+  const kalenderwoche = 36 + jpAusgewaehlteWoche - 1;
+  const kw = kalenderwoche > 52 ? kalenderwoche - 52 : kalenderwoche;
+  const titel = document.getElementById("jp-woche-titel");
+  const info = document.getElementById("jp-woche-info");
+  const stundenplanWoche = document.getElementById("jp-stundenplan-woche");
+  for (let tag = 0; tag < 5; tag++) {
+    const datum = document.getElementById("jp-datum-" + tag);
+    if (datum) datum.textContent = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" }).format(new Date(daten.start.getTime() + tag * 86400000));
+  }
+  if (titel) titel.textContent = "KW " + kw + " · " + daten.titel;
+  if (info) info.textContent = "Planungswoche " + jpAusgewaehlteWoche + " · " + (document.getElementById("jp-bundesland")?.value || "Bundesland wählen");
+  if (stundenplanWoche) stundenplanWoche.textContent = "KW " + kw + " · " + daten.titel;
+  document.querySelectorAll(".jp-woche").forEach((knopf, index) => knopf.classList.toggle("aktiv", index + 1 === jpAusgewaehlteWoche));
+}
+function jahresplanungAnsicht(ansicht) {
+  ["jahr", "sequenz", "stundenplan"].forEach((name) => {
+    const nav = document.getElementById("jp-nav-" + name);
+    const inhalt = document.getElementById("jp-inhalt-" + name);
+    if (nav) {
+      nav.classList.toggle("aktiv", name === ansicht);
+      nav.setAttribute("aria-selected", String(name === ansicht));
+    }
+    if (inhalt) inhalt.classList.toggle("aktiv", name === ansicht);
+  });
+}
+function jahresplanungBundeslandGeaendert() {
+  jahresplanungWocheWaehlen(jpAusgewaehlteWoche);
+  const status = document.getElementById("jp-kalenderstatus");
+  if (status) status.textContent = "Demo-Kalender · nicht live verbunden";
+}
+function jahresplanungKalenderLaden() {
+  const status = document.getElementById("jp-kalenderstatus");
+  if (status) status.textContent = "Demo-Daten · Netzabruf noch offen";
+}
+function jahresplanungSequenzErgaenzen() {
+  const tabelle = document.querySelector("#jp-sequenztabelle tbody");
+  if (!tabelle) return;
+  const zeile = tabelle.insertRow();
+  ["Neue Sequenz", "Thema ergänzen", "Lernziele eintragen", "—", "Material hinzufügen"].forEach((text) => {
+    const zelle = zeile.insertCell();
+    zelle.textContent = text;
+  });
+}
+function jahresplanungWocheVerschieben(richtung) {
+  jahresplanungWocheWaehlen(jpAusgewaehlteWoche + richtung);
+}
+jahresplanungWochenRendern();
+jahresplanungWocheWaehlen(jpAusgewaehlteWoche);
 </script>
 </body>
 </html>
