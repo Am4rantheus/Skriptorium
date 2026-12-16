@@ -97,6 +97,18 @@
   .jp-stundenplan td { min-width: 130px; }
   .jp-stundenplan .jp-fach { font-weight: bold; }
   .jp-stundenplan .jp-material { display: block; margin-top: 4px; font-size: 11px; color: #444; }
+  .jp-stundenplan td.jp-geschichte { background: #dbe5f4; color: #111; }
+  .jp-stundenplan td.jp-deutsch { background: #d9ead7; color: #111; }
+  .jp-stundenplan td.jp-aufsicht { background: #fdf1c9; color: #111; }
+  .jp-stundenplan td.jp-geschichte .jp-material, .jp-stundenplan td.jp-deutsch .jp-material, .jp-stundenplan td.jp-aufsicht .jp-material { color: #333; }
+  .jp-sequenz input[type="date"], .jp-sequenz select { width: 100%; min-width: 105px; }
+  .jp-versionen { border: 1px solid #111; padding: 10px 12px; margin: 10px 0; }
+  .jp-versionen .zeile { margin: 0; }
+  .jp-versionen .klein { margin: 6px 0 0; }
+  .jp-farben { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0; }
+  .jp-farben label { display: inline-flex; gap: 5px; align-items: center; }
+  .jp-farbmuster { display: inline-block; width: 16px; height: 16px; border: 1px solid #111; }
+  .jp-zeiten-tabelle input[type="time"] { width: 100%; min-width: 90px; font: inherit; }
   .jp-hinweis { border-left: 5px solid #111; padding: 8px 10px; background: #f5f5f5; font-size: 12px; margin-top: 12px; }
   html.theme-sepia .jp-setup, html.theme-sepia .jp-hinweis { background: #eee3ca; }
   html.theme-sepia .jp-viewbtn { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
@@ -799,6 +811,7 @@
         <button class="theme-eintrag" onclick="benutzerMenue(false); kennwortAendern()">Kennwort ändern</button>
         <button class="theme-eintrag" onclick="benutzerMenue(false); benutzernameAendern()">Benutzernamen ändern</button>
         <button class="theme-eintrag" onclick="benutzerMenue(false); bewertungDialogOeffnen()">Bewertungsraster …</button>
+        <button class="theme-eintrag" onclick="benutzerMenue(false); jpZeitenOeffnen()">Stundenzeiten und Stundenzahl …</button>
         <button class="theme-eintrag menue-gefahr" onclick="benutzerMenue(false); allesLoeschenOeffnen()">Sämtliche Daten löschen …</button>
         <button class="theme-eintrag" onclick="benutzerMenue(false); abmelden()">Abmelden</button>
       </div>
@@ -988,62 +1001,77 @@
                     <div class="jp-hinweis">Ferien- und Feiertagsmarkierungen sind in diesem Prototyp Beispieldaten. Der geplante Datenabruf aus dem Netz ist noch nicht angebunden.</div>
                   </section>
                   <section class="panel" style="margin:0">
-                    <h3 style="margin-top:0">Ausgewählte Woche</h3>
+                    <h3 style="margin-top:0">Ausgewählte Woche · statisches Beispiel</h3>
                     <p><strong id="jp-woche-titel">KW 51 · 14.–20. Dezember 2026</strong><br><span class="klein" id="jp-woche-info">Planungswoche 16 · Bayern</span></p>
-                    <ul class="jp-agenda">
-                      <li><span>Mo</span><span>Geschichte 8a · Revolutionen<br><span class="klein">Quellenblatt A3 · Heft</span></span></li>
-                      <li><span>Di</span><span>Geschichte 8a · Quellenarbeit<br><span class="klein">Schulbuch S. 84–85</span></span></li>
+                    <ul class="jp-agenda" id="jp-demo-agenda">
+                      <li><span>Mo</span><span>Geschichte 8a · Europa nach der Revolution<br><span class="klein">Schulbuch S. 84–85</span></span></li>
+                      <li><span>Di</span><span>Geschichte 8a · Quellen vergleichen<br><span class="klein">Quellenblatt A3</span></span></li>
                       <li><span>Mi</span><span>Deutsch 8a · Erzählperspektive<br><span class="klein">Arbeitsblatt 4</span></span></li>
-                      <li><span>Do</span><span>Geschichte 8a · Auswertung<br><span class="klein">Tafelbild · Heft</span></span></li>
-                      <li><span>Fr</span><span>Deutsch 8a · Schreibwerkstatt<br><span class="klein">Materialmappe</span></span></li>
+                      <li><span>Do</span><span>Aufsicht<br><span class="klein">Pausenhof · Beispiel</span></span></li>
+                      <li><span>Fr</span><span>Geschichte 8a · Ergebnisse auswerten<br><span class="klein">Tafelbild · Heft</span></span></li>
                     </ul>
+                    <p class="klein" id="jp-leere-woche" hidden>Für diese Woche sind im Prototyp keine Beispieldaten hinterlegt.</p>
                     <button type="button" class="btn" style="margin-top:8px" onclick="jahresplanungAnsicht('stundenplan')">Wochenstundenplan öffnen</button>
                   </section>
                 </div>
               </div>
               <div class="jp-inhalt" id="jp-inhalt-sequenz" role="tabpanel">
                 <div class="zeile">
-                  Klasse/Kurs: <select aria-label="Klasse oder Kurs"><option>8a · Geschichte</option><option>8a · Deutsch</option><option>Q1 · Geschichte</option></select>
-                  <span class="klein">Jede Klasse und jeder Kurs erhält einen eigenen Sequenzplan.</span>
-                  <button type="button" class="btn" onclick="jahresplanungSequenzErgaenzen()">Sequenz ergänzen</button>
+                  Klasse/Kurs: <strong>8a</strong> · Fach: <strong>Geschichte</strong> · Sequenz: <strong>Europa im Wandel</strong>
+                  <span class="jp-tag">BEISPIEL · NICHT GESPEICHERT</span>
+                  <button type="button" class="btn" onclick="jpStundeHinzufuegen()">Beispielstunde hinzufügen</button>
                 </div>
+                <p class="klein">Eine Zeile je Unterrichtsstunde: Thema, Material und ein konkreter Stundenplantermin. Die bearbeitbaren Beispielstunden erscheinen unmittelbar im Stundenplan.</p>
+                <p class="klein" id="jp-sequenzmeldung" role="status">Die Terminwahl ist auf drei beispielhafte Fachstunden begrenzt.</p>
                 <div class="jp-table-wrap">
                   <table class="tabelle jp-sequenz" id="jp-sequenztabelle">
-                    <thead><tr><th>Zeitraum</th><th>Sequenz / Thema</th><th>Lernziele und Inhalte</th><th>Std.</th><th>Materialien</th></tr></thead>
-                    <tbody>
-                      <tr><td>KW 36–39</td><td>Aufklärung und Revolution</td><td>Ursachen vergleichen; historische Quellen einordnen</td><td>8</td><td>Schulbuch S. 72–79, Quellenblatt A3</td></tr>
-                      <tr><td>KW 40–46</td><td>Die Französische Revolution</td><td>Wendepunkte erklären und Perspektiven beurteilen</td><td>12</td><td>Bildkarten, Zeitleiste, Heft</td></tr>
-                      <tr><td>KW 47–02</td><td>Europa im Wandel</td><td>Folgen der Revolution an Beispielen darstellen</td><td>10</td><td>Schulbuch S. 84–91, Materialmappe</td></tr>
-                      <tr><td>KW 03–08</td><td>Industrialisierung</td><td>Lebens- und Arbeitsbedingungen untersuchen</td><td>9</td><td>Quellenpaket B1, Diagrammvorlage</td></tr>
-                      <tr><td>KW 09–15</td><td>Wiederholung und Lernprodukt</td><td>Inhalte strukturieren und Ergebnisse präsentieren</td><td>7</td><td>Lernplakat, Checkliste</td></tr>
-                    </tbody>
+                    <thead><tr><th>Stunde</th><th>Termin</th><th>Unterrichtsstunde / Thema</th><th>Lernziel</th><th>Materialien</th><th>Zuordnung</th></tr></thead>
+                    <tbody id="jp-sequenzzeilen"></tbody>
                   </table>
                 </div>
-                <div class="jp-hinweis">Prototyp: Sequenzen und Materialien sind Beispieldaten. In der Umsetzung werden sie je Klasse/Kurs gespeichert und mit den Unterrichtsstunden verknüpft.</div>
+                <div class="jp-hinweis">Konzept bei Planänderung: Vergangene Termine bleiben erhalten. Entfällt ein künftiger Fachtermin, wird die Stunde auf den nächsten freien passenden Fachtermin verschoben; fehlt einer, bleibt sie ungeplant und wird angezeigt. Die automatische Verschiebung ist hier noch nicht implementiert.</div>
               </div>
               <div class="jp-inhalt" id="jp-inhalt-stundenplan" role="tabpanel">
                 <div class="zeile">
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(-1)" aria-label="Vorherige Woche">← Vorwoche</button>
                   <strong id="jp-stundenplan-woche">KW 51 · 14.–20. Dezember 2026</strong>
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(1)" aria-label="Nächste Woche">Folgewoche →</button>
-                  <label style="margin-left:auto">Klasse/Kurs: <select aria-label="Klasse oder Kurs im Stundenplan"><option>8a · Geschichte</option><option>8a · Deutsch</option><option>Q1 · Geschichte</option></select></label>
+                  <span class="jp-tag" style="margin-left:auto">BEISPIEL · NICHT GESPEICHERT</span>
+                </div>
+                <div class="jp-versionen">
+                  <div class="zeile"><strong>Stundenplan-Versionen</strong><span class="jp-tag">bis 16.12.2026 · Plan A</span><span class="jp-tag">ab 17.12.2026 · Plan B</span><span class="jp-tag">ab 01.02.2027 · Plan C</span></div>
+                  <p class="klein">Beispiel: Plan B gilt bis zur nächsten bestehenden Änderung. Plan A und vergangene Wochen bleiben unverändert. Eine spätere Änderung wird mit einem Gültigkeitsdatum angelegt; dies ist im Prototyp noch nicht bearbeitbar.</p>
+                </div>
+                <div class="jp-farben"><strong>Fachfarben:</strong>
+                  <label>Geschichte <select id="jp-farbe-geschichte" aria-label="Farbe Geschichte" onchange="jpStundenplanRendern()"><option value="#dbe5f4">Blau</option><option value="#d9ead7">Grün</option><option value="#f7dbe4">Rosa</option><option value="#fdf1c9">Gelb</option><option value="#e6ddf0">Lila</option></select></label>
+                  <label>Deutsch <select id="jp-farbe-deutsch" aria-label="Farbe Deutsch" onchange="jpStundenplanRendern()"><option value="#d9ead7">Grün</option><option value="#dbe5f4">Blau</option><option value="#f7dbe4">Rosa</option><option value="#fdf1c9">Gelb</option><option value="#e6ddf0">Lila</option></select></label>
+                  <label><i class="jp-farbmuster" style="background:#fdf1c9"></i> Aufsicht</label>
+                  <span class="klein">Farbwahl nur für diese Vorschau</span>
+                  <button type="button" class="btn" onclick="jpZeitenOeffnen()">Stundenzeiten ansehen</button>
                 </div>
                 <div class="jp-table-wrap">
                   <table class="tabelle jp-stundenplan">
                     <thead><tr><th>Stunde</th><th>Montag<br><span id="jp-datum-0">14.12.</span></th><th>Dienstag<br><span id="jp-datum-1">15.12.</span></th><th>Mittwoch<br><span id="jp-datum-2">16.12.</span></th><th>Donnerstag<br><span id="jp-datum-3">17.12.</span></th><th>Freitag<br><span id="jp-datum-4">18.12.</span></th></tr></thead>
-                    <tbody>
-                      <tr><th>1 · 08:00</th><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Revolutionen · Quellenblatt A3</span></td><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Erzählperspektive · AB 4</span></td><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Schreibwerkstatt · Mappe</span></td></tr>
-                      <tr><th>2 · 08:50</th><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Quellenvergleich · Heft</span></td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Quellenarbeit · Schulbuch</span></td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Auswertung · Tafelbild</span></td><td>—</td></tr>
-                      <tr><th>3 · 09:55</th><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Lesestrategien · Textblatt</span></td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Revolutionen · Quellenblatt A3</span></td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Lernjournal · Heft</span></td></tr>
-                      <tr><th>4 · 10:45</th><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Lesestrategien · Schulbuch</span></td><td>—</td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Übung · AB 4</span></td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Schreibwerkstatt · Mappe</span></td><td>—</td></tr>
-                      <tr><th>5 · 11:45</th><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Europa im Wandel · Schulbuch</span></td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Sicherung · Heft</span></td><td><span class="jp-fach">Deutsch 8a</span><span class="jp-material">Schreibwerkstatt · Mappe</span></td></tr>
-                      <tr><th>6 · 12:35</th><td>—</td><td>—</td><td><span class="jp-fach">Geschichte 8a</span><span class="jp-material">Lernjournal · Heft</span></td><td>—</td><td>—</td></tr>
-                    </tbody>
+                    <tbody id="jp-stundenplan-zeilen"></tbody>
                   </table>
                 </div>
-                <div class="jp-hinweis">Stunden und Materialhinweise folgen später automatisch aus den Sequenzplänen der jeweiligen Klasse bzw. des Kurses.</div>
+                <div id="jp-stundenplan-hinweis" class="jp-hinweis">Die blauen Stunden übernehmen Thema und Material aus dem Sequenzplan. Die Planversionen und Aufsichten sind illustrative Beispieldaten, keine gespeicherte Planung.</div>
               </div>
             </div>
+  <div class="modal-overlay" id="jp-zeiten-overlay" onclick="if (event.target === this) jpZeitenSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-zeiten-titel" style="max-width:620px">
+      <button type="button" class="btn modal-close" onclick="jpZeitenSchliessen()" aria-label="Schließen">X</button>
+      <h2 id="jp-zeiten-titel">Stundenzeiten und Stundenzahl</h2>
+      <p class="klein">Vorschau der geplanten Benutzereinstellung. Werte sind hier nicht editierbar und werden nicht gespeichert.</p>
+      <div class="zeile"><strong>Stunden pro Tag:</strong> 6 <span class="klein">· anpassbare Anzahl vorgesehen</span></div>
+      <table class="tabelle jp-zeiten-tabelle"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th></tr></thead><tbody>
+            <tr><td>1</td><td>08:00</td><td>08:45</td></tr><tr><td>2</td><td>08:50</td><td>09:35</td></tr>
+            <tr><td>3</td><td>09:55</td><td>10:40</td></tr><tr><td>4</td><td>10:45</td><td>11:30</td></tr>
+            <tr><td>5</td><td>11:45</td><td>12:30</td></tr><tr><td>6</td><td>12:35</td><td>13:20</td></tr>
+      </tbody></table>
+      <p class="jp-hinweis">Später sollen Anzahl und Zeitfenster je Unterrichtsstunde unter dem Benutzernamen änderbar sein.</p>
+    </div>
+  </div>
           </div>
         </div>
   <div class="modal-overlay" id="kopfnote-overlay" onclick="if (event.target === this) kopfnoteSchliessen()">
@@ -1976,7 +2004,7 @@ const SEITEN_HILFE = {
   epochalnoten: ["Epochalnoten", "Erfasse pro Schülerin oder Schüler datierte Beobachtungen mit Text, Tags, Wertung und PDF-Anhang. Die Notiz-PDF-Vorlage enthält Schüler-IDs und PDF-Lesezeichen; beim Import wird jede Seite zugeordnet, Handschrift und Annotationen werden übernommen. Optional kannst du jede Seite prüfen und ein Datum bestätigen. Noten und Worturteile werden in der Tabelle gepflegt und als Bogen ausgegeben."],
   prozessnoten: ["Prozessnoten", "Lege für eine Klasse oder einen Kurs einen benannten Beobachtungsprozess an. Darin speicherst du pro Schülerin oder Schüler datierte Notizen mit Kriterien, Text und PDF-Anhang und trägst die Prozessnote ein. Die Notiz-PDF-Vorlage übernimmt den Prozesstitel und Schüler-IDs; importierte Seiten werden dem passenden Prozess und Kind zugeordnet. Optional prüfst du jede Seite und bestätigst ihr Datum. Prozesse können abgeschlossen, wieder geöffnet und als Bögen ausgegeben werden."],
   ebs: ["Erwartungsbild-Verwaltung", "Lade Erwartungsbilder als JSON-Dateien hoch, bearbeite sie und hinterlege bei Bedarf die Aufgabenstellung als PDF. Gespeicherte Erwartungsbilder lassen sich nach Fach, Titel oder Klassenstufe durchsuchen, sortieren und im Viewer öffnen."],
-  jahresplanung: ["Jahresplanung", "Die Jahresplanung zeigt die Schulwochen und markiert Ferien und Feiertage passend zum gewählten Bundesland. Klassen und Kurse erhalten eigene Sequenzpläne mit Unterrichtsinhalten und Materialien. Der Wochenstundenplan verbindet diese Sequenzen mit den jeweiligen Stunden. Die Kalenderdaten in diesem Prototyp sind Beispieldaten."]
+  jahresplanung: ["Jahresplanung", "Der Prototyp zeigt eine Jahresübersicht und einen Sequenzplan mit einzelnen Unterrichtsstunden und konkreten Beispielterminen. Thema und Material erscheinen im Beispielstundenplan; Aufsicht, Fachfarben und Planversionen sind dargestellt. Einstellungen und Planänderungen sind noch nicht dauerhaft implementiert. Die Kalenderdaten sind Beispieldaten."]
 };
 function hilfeOeffnen() {
   const seite = SEITEN_HILFE[aktiverTab] || SEITEN_HILFE.klassen;
@@ -6837,6 +6865,17 @@ document.addEventListener("click", () => { themeMenue(false); benutzerMenue(fals
 <script>
 const jpWochenStart = Date.UTC(2026, 7, 31);
 let jpAusgewaehlteWoche = 16;
+const jpStunden = [
+  { termin: "mo1", thema: "Europa nach der Revolution", ziel: "Folgen einordnen", material: "Schulbuch S. 84–85" },
+  { termin: "di2", thema: "Quellen vergleichen", ziel: "Perspektiven unterscheiden", material: "Quellenblatt A3" },
+  { termin: "fr3", thema: "Ergebnisse auswerten", ziel: "Ergebnisse sichern", material: "Tafelbild · Heft" }
+];
+const jpTermine = [
+  { id: "mo1", titel: "14.12.2026 · 1. Std.", tag: 0, stunde: 1, hinweis: "Plan A" },
+  { id: "di2", titel: "15.12.2026 · 2. Std.", tag: 1, stunde: 2, hinweis: "Plan A" },
+  { id: "fr3", titel: "18.12.2026 · 3. Std.", tag: 4, stunde: 3, hinweis: "Plan B · Beispiel: von Do. verschoben" }
+];
+const jpUhrzeiten = ["08:00–08:45", "08:50–09:35", "09:55–10:40", "10:45–11:30", "11:45–12:30", "12:35–13:20"];
 const jpFerien = {
   1: "Sommerferien",
   2: "Sommerferien",
@@ -6856,12 +6895,18 @@ const jpFerien = {
 function jpDatumsbereich(woche) {
   const start = new Date(jpWochenStart + (woche - 1) * 7 * 86400000);
   const ende = new Date(start.getTime() + 6 * 86400000);
-  const format = (datum, optionen) => new Intl.DateTimeFormat("de-DE", optionen).format(datum);
+  const format = (datum, optionen) => new Intl.DateTimeFormat("de-DE", { ...optionen, timeZone: "UTC" }).format(datum);
   return {
     start,
     text: format(start, { day: "2-digit", month: "2-digit" }) + "–" + format(ende, { day: "2-digit", month: "2-digit" }),
     titel: format(start, { day: "numeric", month: "long" }) + "–" + format(ende, { day: "numeric", month: "long", year: "numeric" })
   };
+}
+function jpKalenderwoche(datum) {
+  const donnerstag = new Date(datum.getTime());
+  donnerstag.setUTCDate(donnerstag.getUTCDate() + 4 - (donnerstag.getUTCDay() || 7));
+  const jahresanfang = Date.UTC(donnerstag.getUTCFullYear(), 0, 1);
+  return Math.ceil(((donnerstag.getTime() - jahresanfang) / 86400000 + 1) / 7);
 }
 function jahresplanungWochenRendern() {
   const ziel = document.getElementById("jp-wochen");
@@ -6875,7 +6920,7 @@ function jahresplanungWochenRendern() {
     button.className = "jp-woche" + (ferien ? " ferien" : "") + (nummer === jpAusgewaehlteWoche ? " aktiv" : "");
     button.setAttribute("aria-label", "Schulwoche " + nummer + ", " + daten.titel + (ferien ? ", " + ferien : ""));
     button.title = ferien || "Unterrichtszeit";
-    button.innerHTML = "<strong>KW " + (36 + nummer - 1 > 52 ? 36 + nummer - 1 - 52 : 36 + nummer - 1) + "</strong><span>" + daten.text + "</span>" + (ferien ? '<span class="jp-tag">' + ferien + "</span>" : "");
+    button.innerHTML = "<strong>KW " + jpKalenderwoche(daten.start) + "</strong><span>" + daten.text + "</span>" + (ferien ? '<span class="jp-tag">' + ferien + "</span>" : "");
     button.addEventListener("click", () => jahresplanungWocheWaehlen(nummer));
     ziel.appendChild(button);
   }
@@ -6883,19 +6928,21 @@ function jahresplanungWochenRendern() {
 function jahresplanungWocheWaehlen(nummer) {
   jpAusgewaehlteWoche = Math.max(1, Math.min(52, nummer));
   const daten = jpDatumsbereich(jpAusgewaehlteWoche);
-  const kalenderwoche = 36 + jpAusgewaehlteWoche - 1;
-  const kw = kalenderwoche > 52 ? kalenderwoche - 52 : kalenderwoche;
+  const kw = jpKalenderwoche(daten.start);
   const titel = document.getElementById("jp-woche-titel");
   const info = document.getElementById("jp-woche-info");
   const stundenplanWoche = document.getElementById("jp-stundenplan-woche");
   for (let tag = 0; tag < 5; tag++) {
     const datum = document.getElementById("jp-datum-" + tag);
-    if (datum) datum.textContent = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" }).format(new Date(daten.start.getTime() + tag * 86400000));
+    if (datum) datum.textContent = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(daten.start.getTime() + tag * 86400000));
   }
   if (titel) titel.textContent = "KW " + kw + " · " + daten.titel;
   if (info) info.textContent = "Planungswoche " + jpAusgewaehlteWoche + " · " + (document.getElementById("jp-bundesland")?.value || "Bundesland wählen");
   if (stundenplanWoche) stundenplanWoche.textContent = "KW " + kw + " · " + daten.titel;
+  document.getElementById("jp-demo-agenda").hidden = jpAusgewaehlteWoche !== 16;
+  document.getElementById("jp-leere-woche").hidden = jpAusgewaehlteWoche === 16;
   document.querySelectorAll(".jp-woche").forEach((knopf, index) => knopf.classList.toggle("aktiv", index + 1 === jpAusgewaehlteWoche));
+  jpStundenplanRendern();
 }
 function jahresplanungAnsicht(ansicht) {
   ["jahr", "sequenz", "stundenplan"].forEach((name) => {
@@ -6917,19 +6964,98 @@ function jahresplanungKalenderLaden() {
   const status = document.getElementById("jp-kalenderstatus");
   if (status) status.textContent = "Demo-Daten · Netzabruf noch offen";
 }
-function jahresplanungSequenzErgaenzen() {
-  const tabelle = document.querySelector("#jp-sequenztabelle tbody");
-  if (!tabelle) return;
-  const zeile = tabelle.insertRow();
-  ["Neue Sequenz", "Thema ergänzen", "Lernziele eintragen", "—", "Material hinzufügen"].forEach((text) => {
-    const zelle = zeile.insertCell();
-    zelle.textContent = text;
+function jpSequenzRendern() {
+  const tabelle = document.getElementById("jp-sequenzzeilen");
+  tabelle.innerHTML = "";
+  jpStunden.forEach((stunde, index) => {
+    const zeile = tabelle.insertRow();
+    zeile.insertCell().textContent = String(index + 1);
+    const auswahl = document.createElement("select");
+    auswahl.setAttribute("aria-label", "Termin für Stunde " + (index + 1));
+    auswahl.add(new Option("Ungeplant", ""));
+    jpTermine.forEach((termin) => auswahl.add(new Option(termin.titel, termin.id)));
+    auswahl.value = stunde.termin;
+    auswahl.addEventListener("change", () => {
+      if (auswahl.value && jpStunden.some((andere, nr) => nr !== index && andere.termin === auswahl.value)) {
+        auswahl.value = stunde.termin;
+        document.getElementById("jp-sequenzmeldung").textContent = "Dieser Beispieltermin ist bereits belegt. Bitte zuerst die andere Stunde umplanen.";
+        return;
+      }
+      stunde.termin = auswahl.value;
+      document.getElementById("jp-sequenzmeldung").textContent = "Beispieltermin geändert. Die Vorschau wird nicht gespeichert.";
+      jpSequenzRendern();
+      jpStundenplanRendern();
+    });
+    zeile.insertCell().appendChild(auswahl);
+    ["thema", "ziel", "material"].forEach((feld) => {
+      const eingabe = document.createElement("input");
+      eingabe.type = "text";
+      eingabe.value = stunde[feld];
+      eingabe.setAttribute("aria-label", feld + " für Stunde " + (index + 1));
+      eingabe.addEventListener("input", () => { stunde[feld] = eingabe.value; jpStundenplanRendern(); });
+      zeile.insertCell().appendChild(eingabe);
+    });
+    zeile.insertCell().textContent = jpTermine.find((termin) => termin.id === stunde.termin)?.hinweis || "Ungeplant";
   });
 }
+function jpStundeHinzufuegen() {
+  jpStunden.push({ termin: "", thema: "", ziel: "", material: "" });
+  jpSequenzRendern();
+  document.getElementById("jp-sequenzmeldung").textContent = "Beispielstunde hinzugefügt. Die Eingaben werden nicht gespeichert.";
+}
+function jpStundenplanRendern() {
+  const tbody = document.getElementById("jp-stundenplan-zeilen");
+  const meldung = document.getElementById("jp-stundenplan-hinweis");
+  tbody.innerHTML = "";
+  if (jpAusgewaehlteWoche !== 16) {
+    meldung.textContent = "Für diese Woche sind im Prototyp keine Beispieldaten hinterlegt. Die Planversionen zeigen das vorgesehene Konzept, keine gespeicherte Planung.";
+    return;
+  }
+  meldung.textContent = "Die blauen Stunden übernehmen Thema und Material aus dem Sequenzplan. Die Planversionen und Aufsichten sind illustrative Beispieldaten, keine gespeicherte Planung.";
+  jpUhrzeiten.forEach((zeit, index) => {
+    const zeile = tbody.insertRow();
+    const kopf = document.createElement("th");
+    kopf.scope = "row";
+    kopf.textContent = (index + 1) + " · " + zeit;
+    zeile.appendChild(kopf);
+    for (let tag = 0; tag < 5; tag++) {
+      const zelle = zeile.insertCell();
+      const termin = jpTermine.find((eintrag) => eintrag.tag === tag && eintrag.stunde === index + 1);
+      const stunde = termin && jpStunden.find((eintrag) => eintrag.termin === termin.id);
+      let titel = "", detail = "";
+      if (stunde) {
+        zelle.className = "jp-geschichte";
+        zelle.style.background = document.getElementById("jp-farbe-geschichte").value;
+        titel = "Geschichte 8a";
+        detail = stunde.thema + " · " + stunde.material;
+      } else if (index === 0 && (tag === 2 || tag === 4)) {
+        zelle.className = "jp-deutsch";
+        zelle.style.background = document.getElementById("jp-farbe-deutsch").value;
+        titel = "Deutsch 8a";
+        detail = tag === 2 ? "Erzählperspektive · AB 4" : "Schreibwerkstatt · Mappe";
+      } else if (index === 1 && tag === 3) {
+        zelle.className = "jp-aufsicht";
+        titel = "Aufsicht";
+        detail = "Pausenhof · Beispiel";
+      }
+      if (!titel) { zelle.textContent = "—"; continue; }
+      const fach = document.createElement("span");
+      fach.className = "jp-fach";
+      fach.textContent = titel;
+      const material = document.createElement("span");
+      material.className = "jp-material";
+      material.textContent = detail;
+      zelle.append(fach, material);
+    }
+  });
+}
+function jpZeitenOeffnen() { document.getElementById("jp-zeiten-overlay").classList.add("open"); }
+function jpZeitenSchliessen() { document.getElementById("jp-zeiten-overlay").classList.remove("open"); }
 function jahresplanungWocheVerschieben(richtung) {
   jahresplanungWocheWaehlen(jpAusgewaehlteWoche + richtung);
 }
 jahresplanungWochenRendern();
+jpSequenzRendern();
 jahresplanungWocheWaehlen(jpAusgewaehlteWoche);
 </script>
 </body>

@@ -12,6 +12,7 @@ Skriptorium ist eine lokal betriebene Webanwendung zur Verwaltung von Klassen, N
 - **Kopfnoten:** In Klassen der Sekundarstufe I Beobachtungen zu Mitarbeit, Fleiß, Ordnung und Betragen erfassen und zusammenstellen. „Speichern“ übernimmt auch eine noch nicht hinzugefügte Notiz des gewählten Bereichs.
 - **Sicherung und Auswertung:** Schuljahresdaten exportieren und wieder importieren; Notenverläufe und Auswertungen zu Erwartungsbildern anzeigen.
 - **Benutzerkonto:** Anmeldung, Kennwortänderung, automatische Abmeldung und anpassbare Bewertungsraster.
+- **Jahresplanung (Prototyp):** Beispielansichten für Schulwochen, einzelne Sequenzstunden und einen farbigen Wochenstundenplan mit Aufsicht. Änderungen an den Beispieldaten gelten nur bis zum Neuladen. Stundenplan-Versionierung, automatische Terminverschiebung, konfigurierbare Stundenzeiten und der Abruf von Ferien und Feiertagen sind noch nicht implementiert.
 
 ## Vorschau
 
