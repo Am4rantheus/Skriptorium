@@ -945,6 +945,14 @@
           Klasse/Kurs: <select id="pn-klasse" onchange="prozessPanel()"></select>
           <button class="btn" onclick="prozessNeuOeffnen()" title="Neuen Prozess für die gewählte Klasse anlegen: je Schülerin und Schüler ein Beobachtungsbogen">Neuen Prozess anlegen …</button>
         </div>
+      </div>
+      <div class="panel">
+        <h2>Prozesse der Klasse</h2>
+        <div id="pn-liste"></div>
+        <input type="file" id="pn-import-input" accept="application/pdf" style="display:none" onchange="prozessNotizPdfImportieren(event)">
+      </div>
+    </div>
+  </div>
         <div class="tab-ihalt" id="inhalt-jahresplanung">
           <div class="inhalt">
             <div class="panel">
@@ -1038,14 +1046,6 @@
             </div>
           </div>
         </div>
-      </div>
-      <div class="panel">
-        <h2>Prozesse der Klasse</h2>
-        <div id="pn-liste"></div>
-        <input type="file" id="pn-import-input" accept="application/pdf" style="display:none" onchange="prozessNotizPdfImportieren(event)">
-      </div>
-    </div>
-  </div>
   <div class="modal-overlay" id="kopfnote-overlay" onclick="if (event.target === this) kopfnoteSchliessen()">
     <div class="modal" style="max-width:640px">
       <button class="btn modal-close" onclick="kopfnoteSchliessen()" title="Schließen">X</button>
