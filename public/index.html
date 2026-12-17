@@ -95,10 +95,14 @@
   .jp-inhalt.aktiv { display: block; }
   .jp-table-wrap { width: 100%; overflow-x: auto; }
   .jp-sequenz td, .jp-sequenz th { min-width: 100px; }
+  .jp-raster { margin: 12px 0; max-height: 55vh; overflow-y: auto; }
+  .jp-raster .jp-unterrichtsfrei td { background: #e5e5e5 !important; color: #333; }
+  .jp-sequenzfarbpunkt { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid currentColor; }
   .jp-sequenz td:nth-child(2) { min-width: 180px; }
   .jp-sequenz td:last-child { min-width: 190px; }
-  .jp-stundenplan th:first-child, .jp-stundenplan td:first-child { white-space: nowrap; }
-  .jp-stundenplan td { min-width: 130px; }
+  .jp-stundenplan, .jp-editor-layout .tabelle { table-layout: fixed; min-width: 800px; }
+  .jp-stundenplan th:first-child, .jp-editor-layout .tabelle th:first-child { width: 140px; }
+  .jp-stundenplan td { overflow-wrap: anywhere; }
   .jp-stundenplan .jp-fach { font-weight: bold; }
   .jp-stundenplan .jp-material { display: block; margin-top: 4px; font-size: 11px; color: #444; }
   .jp-stundenplan td .jp-stundenkarte { display: inline-block; max-width: 100%; padding: 5px 7px; border: 1px solid rgba(0,0,0,.25); border-radius: 2px; }
@@ -130,6 +134,8 @@
   .jp-editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 14px; align-items: start; }
   .jp-editor-layout .tabelle td { min-width: 120px; height: 65px; padding: 4px; }
   .jp-editor-layout .tabelle td button { width: 100%; min-height: 48px; text-align: left; white-space: normal; }
+  .jp-editor-layout .tabelle .jp-pausenzeile td { height: auto; }
+  .jp-editor-layout .tabelle .jp-pausenzeile td button { min-height: 28px; }
   .jp-editor-auswahl { border: 1px solid #111; padding: 10px; max-height: 55vh; overflow-y: auto; }
   .jp-editor-auswahl button { display: block; width: 100%; text-align: left; margin: 4px 0; cursor: grab; white-space: normal; }
   .jp-editor-auswahl button.aktiv { outline: 2px solid #111; }
@@ -899,7 +905,7 @@
       <div class="jp-views" aria-label="Jahresplanung">
         <button type="button" class="jp-viewbtn aktiv" onclick="tabWechseln('klassen')">Klassenverwaltung</button>
         <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('jahr')">Jahresübersicht</button>
-        <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('sequenz')">Sequenzpläne</button>
+        <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('sequenz')">Jahresverlaufsplanungen</button>
         <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('stundenplan')">Stundenplan</button>
       </div>
       <div class="panel">
@@ -1071,20 +1077,29 @@
                 <div class="zeile">
                   <label>Klasse/Kurs <select id="jp-klasse-auswahl" onchange="jpAuswahlGeaendert()"></select></label>
                   <label>Fach <select id="jp-fach-auswahl" onchange="jpFaecherNeuRendern()"></select></label>
-                  <label>Jahresverlaufsplanung <select id="jp-sequenz-auswahl" onchange="jpSequenzWahlGeaendert()"></select></label>
-                  <button type="button" class="btn" onclick="jpNeueSequenz()">Neue Sequenz</button>
-                  <button type="button" class="btn" onclick="jpStundeHinzufuegen()">Stunde hinzufügen</button>
+                  <label>Sequenz bearbeiten <select id="jp-sequenz-auswahl" onchange="jpSequenzWahlGeaendert()"></select></label>
+                  <button type="button" class="btn" onclick="jpNeueSequenz()">Sequenz aus Auswahl anlegen</button>
+                  <button type="button" class="btn" onclick="jpRasterAuswahlLeeren()">Auswahl aufheben</button>
                   <button type="button" class="btn" onclick="jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen()">Stundenplan bearbeiten</button>
+                </div>
+                <p class="klein">Ersten und letzten unbelegten Unterrichtstermin markieren, um eine zusammenhängende Sequenz anzulegen. Ferien, Feiertage und Ausfälle sind grau dargestellt.</p>
+                <div id="jp-sequenz-filter" class="zeile" aria-label="Sequenzen ein- und ausblenden"></div>
+                <div class="jp-table-wrap jp-raster">
+                  <table class="tabelle">
+                    <thead><tr><th>Auswahl</th><th>Datum</th><th>Stunde</th><th>Sequenz / Status</th></tr></thead>
+                    <tbody id="jp-unterrichtsraster"></tbody>
+                  </table>
                 </div>
                 <details id="jp-sequenz-details" open>
                   <summary><strong id="jp-sequenz-summary">Sequenz bearbeiten</strong></summary>
                   <div class="zeile">
                     <label>Sequenzname <input id="jp-sequenz-titel" maxlength="120" onchange="jpSequenzMetadatenAendern()"></label>
                     <label>Lernbereich <input id="jp-lernbereich" maxlength="160" onchange="jpSequenzMetadatenAendern()"></label>
+                    <label>Sequenzfarbe <input id="jp-sequenz-farbe" type="color" onchange="jpSequenzMetadatenAendern()"></label>
                   </div>
                   <div class="zeile">
                     <button type="button" class="btn" onclick="jpSequenzVorlageExportieren()">Sequenz exportieren (.json)</button>
-                    <label class="btn">Sequenz importieren (.json)<input type="file" accept=".json,application/json" onchange="jpSequenzVorlageImportieren(event)" hidden></label>
+                    <label class="btn">Vorlage in Sequenz importieren (.json)<input type="file" accept=".json,application/json" onchange="jpSequenzVorlageImportieren(event)" hidden></label>
                     <button type="button" class="btn" onclick="jpSequenzPdfDrucken()">Sequenz drucken (PDF)</button>
                   </div>
                   <p class="klein">Jede Klasse und jeder Kurs behält einen eigenen Verlauf. Dadurch können gleich gestartete Lerngruppen unterschiedliche Stände haben.</p>
@@ -1124,14 +1139,13 @@
       <p class="klein">Fach, freie Stunde oder Aufsicht auf ein Feld ziehen. Alternativ auswählen und ein Feld anklicken. Eintrag anklicken zum Bearbeiten; Änderungen gelten ab dem Datum.</p>
       <div class="zeile">
         <label>Gültig ab<input id="jp-plan-abdatum" type="date" onchange="jpPlanDatumGeaendert()"></label>
+        <label>Name <input id="jp-plan-name" type="text" maxlength="120" placeholder="z. B. Nach den Herbstferien"></label>
         <button type="button" class="btn" onclick="jpZeitdialogOeffnen()">Stundenzeiten ändern</button>
       </div>
       <div class="jp-editor-layout">
         <div class="jp-table-wrap"><table class="tabelle"><thead><tr><th>Zeit</th><th>Montag</th><th>Dienstag</th><th>Mittwoch</th><th>Donnerstag</th><th>Freitag</th></tr></thead><tbody id="jp-editor-wochenplan"></tbody></table></div>
         <aside class="jp-editor-auswahl"><strong>Fächer und Einträge</strong><p class="klein">Ziehen oder auswählen</p><div id="jp-editor-palette"></div></aside>
       </div>
-      <h3>Aufsichten außerhalb der Stundenzeiten</h3><div id="jp-editor-pausen"></div>
-      <button type="button" class="btn" onclick="jpPausenaufsichtNeu()">Pausenaufsicht hinzufügen</button>
       <div class="ov-knoepfe"><button type="button" class="btn" onclick="jpPlanVersionSpeichern()">Stundenplan-Version speichern</button><button type="button" class="btn" onclick="jpZeitenSchliessen()">Schließen</button></div>
     </div>
   </div>
@@ -1160,6 +1174,7 @@
         <label for="jp-slot-modus" id="jp-slot-modus-label">Dauer</label><select id="jp-slot-modus"><option value="einzel">Einzelstunde</option><option value="doppel">Doppelstunde</option></select>
         <label for="jp-slot-ort">Raum / Ort</label><input id="jp-slot-ort" type="text" maxlength="80">
         <label for="jp-slot-farbe" id="jp-slot-farbe-label">Fachfarbe</label><input id="jp-slot-farbe" type="color" value="#dbe5f4">
+        <label for="jp-slot-start" id="jp-slot-start-label">Abweichender Beginn (optional)</label><input id="jp-slot-start" type="time">
         <label for="jp-slot-von" id="jp-slot-von-label">Beginn</label><input id="jp-slot-von" type="time">
         <label for="jp-slot-bis" id="jp-slot-bis-label">Ende</label><input id="jp-slot-bis" type="time">
       </div>
@@ -1178,6 +1193,18 @@
         <label>Fach<input id="jp-klasse-neu-fach" maxlength="80" required placeholder="z. B. Mathematik"></label>
         <p id="jp-klasse-neu-fehler" class="klein" role="alert"></p>
         <button type="submit" class="btn">Anlegen und Stunde zuordnen</button>
+      </form>
+    </div>
+  </div>
+  <div class="modal-overlay jp-unterdialog" id="jp-sequenz-neu-overlay" onclick="if (event.target === this) jpSequenzNeuSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-sequenz-neu-titel" style="max-width:560px">
+      <button type="button" class="btn modal-close" onclick="jpSequenzNeuSchliessen()" aria-label="Schließen">X</button>
+      <h2 id="jp-sequenz-neu-titel">Sequenz anlegen</h2>
+      <form class="jp-plan-form" onsubmit="jpSequenzNeuSpeichern(event)">
+        <label>Sequenzname<input id="jp-sequenz-neu-name" maxlength="120" required></label>
+        <label>Farbe<input id="jp-sequenz-neu-farbe" type="color" value="#dbe5f4"></label>
+        <p id="jp-sequenz-neu-fehler" role="alert"></p>
+        <button type="submit" class="btn">Sequenz anlegen</button>
       </form>
     </div>
   </div>
@@ -7035,6 +7062,7 @@ try { themeAnwenden(localStorage.getItem("eb-theme") || "supernote"); } catch (e
 document.addEventListener("click", () => { themeMenue(false); benutzerMenue(false); });
 </script>
 <script>
+let jpGespeichertesBundesland = "";
 let jpWochenStart = 0;
 let jpWochenAnzahl = 0;
 let jpAusgewaehlteWoche = 1;

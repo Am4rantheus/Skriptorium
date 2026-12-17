@@ -19,6 +19,10 @@ test("Die Jahresplanung verwendet ausschließlich die produktiven Renderer", () 
   assert.doesNotMatch(html, /^function jpStundenplanRendern\(\)/m);
   assert.doesNotMatch(html, /^function jpLegacy/m);
   assert.doesNotMatch(html, /const jpStunden = \[/);
+  const uiContext = vm.createContext({});
+  vm.runInContext(ui, uiContext);
+  assert.equal(typeof uiContext.jpUnterrichtsRasterRendern, "function");
+  assert.equal(typeof uiContext.jpSequenzNeuSpeichern, "function");
 });
 
 test("Schuljahrbeginn und ISO-Kalenderwochen werden korrekt berechnet", () => {
@@ -30,4 +34,30 @@ test("Schuljahrbeginn und ISO-Kalenderwochen werden korrekt berechnet", () => {
   assert.equal(context.jpAnfangsjahr(), null);
   assert.equal(context.jpKalenderwoche(new Date(Date.UTC(2026, 11, 28))), 53);
   assert.equal(context.jpKalenderwoche(new Date(Date.UTC(2027, 0, 4))), 1);
+});
+
+test("Vorlagenimport erhält Terminanker und Stunden-IDs und lehnt andere Stundenzahlen ab", () => {
+  const sequenz = { id: "s", fachId: "f", startPosition: 7, startDatum: "2027-01-21", stunden: [{ id: "h1" }, { id: "h2" }] };
+  const meldungen = [];
+  const sandbox = vm.createContext({
+    confirm: () => true, speichern: () => {}, hinweis: (text) => meldungen.push(text),
+    FileReader: class {
+      readAsText(file) { this.result = file.text; this.onload(); }
+    }
+  });
+  vm.runInContext(ui, sandbox);
+  sandbox.jpAuswahlKlasse = () => ({ id: "k" });
+  sandbox.jpAuswahlFach = () => ({ id: "f" });
+  sandbox.jpAuswahlSequenz = () => sequenz;
+  sandbox.jpFaecherNeuRendern = () => {};
+  sandbox.jpRendern = () => {};
+  const vorlage = (anzahl) => JSON.stringify({ typ: "skriptorium-sequenzvorlage", version: 1,
+    sequenz: { titel: "Europa", lernbereich: "Geschichte", stunden: Array.from({ length: anzahl }, () => ({ thema: "Thema", tags: [] })) } });
+  sandbox.jpSequenzVorlageImportieren({ target: { files: [{ text: vorlage(2) }], value: "x" } });
+  assert.equal(sequenz.startPosition, 7);
+  assert.deepEqual(Array.from(sequenz.stunden, (x) => x.id), ["h1", "h2"]);
+  assert.equal(sequenz.stunden[0].thema, "Thema");
+  sandbox.jpSequenzVorlageImportieren({ target: { files: [{ text: vorlage(1) }], value: "x" } });
+  assert.match(meldungen[0], /gleich viele Stunden/);
+  assert.equal(sequenz.stunden.length, 2);
 });

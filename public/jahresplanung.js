@@ -14,6 +14,24 @@
     return String(Math.floor(ende / 60)).padStart(2, "0") + ":" + String(ende % 60).padStart(2, "0");
   }
 
+  function slotZeitraum(slot, zeiten, dauerMinuten = 45, doppelOhnePause = true) {
+    if (!slot) return null;
+    if (slot.art === "aufsicht" && slot.slot === 0)
+      return UHRZEIT.test(slot.von || "") && UHRZEIT.test(slot.bis || "") && slot.von < slot.bis
+        ? { von: slot.von, bis: slot.bis } : null;
+    const zeit = (zeiten || [])[slot.slot - 1];
+    const von = slot.von || zeit?.von;
+    if (!zeit || !UHRZEIT.test(von || "")) return null;
+    if (!slot.von && slot.modus !== "doppel")
+      return { von, bis: zeitfensterEnde(zeiten, slot.slot - 1, dauerMinuten) };
+    if (!slot.von && slot.modus === "doppel" && !doppelOhnePause)
+      return { von, bis: zeitfensterEnde(zeiten, slot.slot, dauerMinuten) };
+    const [stunden, minuten] = von.split(":").map(Number);
+    const ende = stunden * 60 + minuten + dauerMinuten * (slot.modus === "doppel" ? 2 : 1);
+    if (ende >= 24 * 60) return null;
+    return { von, bis: String(Math.floor(ende / 60)).padStart(2, "0") + ":" + String(ende % 60).padStart(2, "0") };
+  }
+
   function datumPlus(datum, tage) {
     const wert = new Date(datum + "T00:00:00Z");
     wert.setUTCDate(wert.getUTCDate() + tage);
@@ -58,6 +76,10 @@
         fehler.push("Eine Stundenplan-Version hat ein ungültiges Gültigkeitsdatum.");
       if (version && versionDatums.has(version.abDatum)) fehler.push("Es gibt bereits eine Version mit diesem Gültigkeitsdatum.");
       if (version) versionDatums.add(version.abDatum);
+      if (version && version.name !== undefined && (typeof version.name !== "string" || version.name.length > 120))
+        fehler.push("Der Name der Stundenplan-Version ist ungültig.");
+      if (version && version.doppelOhnePause !== undefined && typeof version.doppelOhnePause !== "boolean")
+        fehler.push("Die Doppelstunden-Einstellung ist ungültig.");
       if (!version || !Array.isArray(version.slots) || version.slots.length > 200) {
         fehler.push("Eine Stundenplan-Version enthält ungültige Unterrichtsslots.");
         return;
@@ -98,8 +120,10 @@
           if (belegt.has(schluessel)) fehler.push("Unterrichtsslots überschneiden sich an einem Wochentag.");
           belegt.add(schluessel);
         }
-        const von = eigeneAufsichtszeit ? slot.von : versionZeiten[slot.slot - 1]?.von;
-        const bis = eigeneAufsichtszeit ? slot.bis : zeitfensterEnde(versionZeiten, slot.slot - 1 + (slot.modus === "doppel" ? 1 : 0), dauerMinuten);
+        const zeitraum = slotZeitraum(slot, versionZeiten, dauerMinuten, version.doppelOhnePause === true);
+        const von = zeitraum?.von;
+        const bis = zeitraum?.bis;
+        if (!von || !bis || von >= bis) fehler.push("Ein Unterrichts- oder Aufsichtsslot hat ungültige Zeiten.");
         if (von && bis) {
           if (zeitbelegung.some((x) => x.tag === slot.tag && von < x.bis && bis > x.von))
             fehler.push("Unterricht oder Aufsicht überschneiden sich zeitlich.");
@@ -169,6 +193,34 @@
     return kalenderFuerDatum(plan, ferien, datum).some((x) =>
       (x.art === "ferien" || x.art === "feiertag") && x.start <= datum && x.ende >= datum) ||
       (plan.ereignisse || []).some((x) => x.art === "freier-tag" && x.start <= datum && x.ende >= datum);
+  }
+
+  function unterrichtsRaster(plan, schuljahr, ferien, klasseId, fachId, berechnet) {
+    const bereich = schuljahrBereich(schuljahr);
+    if (!bereich || !plan) return [];
+    const result = [];
+    const stunden = (berechnet?.stunden || []).filter((x) => x.klasseId === klasseId && x.fachId === fachId && x.datum);
+    const ausfaelle = (berechnet?.ausfaelle || []).filter((x) => x.klasseId === klasseId && x.fachId === fachId);
+    for (let datum = bereich.start; datum <= bereich.ende; datum = datumPlus(datum, 1)) {
+      const tag = new Date(datum + "T00:00:00Z").getUTCDay();
+      if (tag === 0 || tag === 6) continue;
+      const version = (plan.versionen || []).filter((x) => x.abDatum <= datum)
+        .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
+      const slots = (version?.slots || []).filter((x) => x.tag === tag && x.art === "unterricht" &&
+        x.klasseId === klasseId && x.fachId === fachId).sort((a, b) => a.slot - b.slot);
+      if (unterrichtsfrei(plan, ferien, datum)) {
+        result.push({ datum, art: "unterrichtsfrei" });
+        continue;
+      }
+      slots.forEach((slot) => {
+        const ausfall = ausfaelle.find((x) => x.datum === datum && x.slot.slot === slot.slot);
+        const verlegung = stunden.find((x) => x.ausnahme?.typ === "verlegung" && x.basisDatum === datum && x.basisSlot?.slot === slot.slot &&
+          x.ausnahme.vonDatum === datum && (x.datum !== datum || x.slot.slot !== slot.slot));
+        const stunde = stunden.find((x) => x.datum === datum && x.slot.slot === slot.slot);
+        result.push({ datum, slot, art: ausfall ? "ausfall" : verlegung && !stunde ? "verlegt" : "unterricht", stunde: stunde || null });
+      });
+    }
+    return result;
   }
 
   function kalenderAktualisieren(plan, eintraege, schuljahr, heute) {
@@ -277,13 +329,18 @@
     });
 
     for (const paar of paare.values()) {
-      const erstesDatum = paar.lektionen.find((x) => x.sequenz.startDatum)?.sequenz.startDatum;
-      let cursor = erstesDatum && erstesDatum > bereich.start ? erstesDatum : bereich.start;
+      const raster = paar.lektionen.some((x) => Number.isInteger(x.sequenz.startPosition) && x.sequenz.startPosition >= 0)
+        ? unterrichtsRaster(plan, schuljahr, ferien, paar.klasse.id, paar.fachId, null).filter((x) => x.slot) : [];
+      let cursor = bereich.start;
       let cursorSlot = 1;
       for (const eintrag of paar.lektionen) {
-        if (eintrag.sequenz.startDatum && eintrag.sequenz.startDatum > cursor) {
-          cursor = eintrag.sequenz.startDatum;
-          cursorSlot = 1;
+        const position = eintrag.sequenz.startPosition;
+        const anker = Number.isInteger(position) && position >= 0
+          ? raster[position] || { datum: datumPlus(bereich.ende, 1), slot: { slot: 1 } }
+          : { datum: eintrag.sequenz.startDatum || bereich.start, slot: { slot: 1 } };
+        if (anker.datum > cursor || (anker.datum === cursor && anker.slot.slot > cursorSlot)) {
+          cursor = anker.datum;
+          cursorSlot = anker.slot.slot;
         }
         const stunde = eintrag.stunde;
         const basis = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot);
@@ -317,7 +374,7 @@
           sequenzId: eintrag.sequenz.id, sequenzTitel: eintrag.sequenz.titel || "",
           stundeId: stunde.id, thema: stunde.thema || "", lernziel: stunde.lernziel || "",
           material: stunde.material || "", tags: Array.isArray(stunde.tags) ? stunde.tags : [],
-          basisDatum: basis && basis.datum, datum: termin && termin.datum,
+          basisDatum: basis && basis.datum, basisSlot: basis && basis.slot, datum: termin && termin.datum,
           slot: termin && termin.slot, stundenmodus: termin && termin.slot.modus,
           ausnahme: ausnahme || null, konflikt,
           vergangen: !!(termin && termin.datum < (heute || new Date().toISOString().slice(0, 10)))
@@ -335,7 +392,7 @@
     return { stunden, ausfaelle, konflikte };
   }
 
-  const api = { schuljahrBereich, planValidieren, berechneStunden, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, kalenderAktualisieren, zeitfensterEnde };
+  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, kalenderAktualisieren, zeitfensterEnde, slotZeitraum };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkriptJahresplanung = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

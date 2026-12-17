@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { berechneStunden, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde } = require("../public/jahresplanung.js");
+const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum } = require("../public/jahresplanung.js");
 
 function basisPlan() {
   return {
@@ -61,6 +61,67 @@ test("Stundenlänge wird aus der Startzeit berechnet und Pausen entstehen durch 
   plan.zeiten[1].von = "08:40";
   plan.versionen[0].zeiten[1].von = "08:40";
   assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+});
+
+test("Doppelstunden dauern ohne Zwischenpause genau zwei Stundeneinheiten", () => {
+  const plan = basisPlan();
+  plan.zeiten = [{ von: "09:10" }, { von: "10:00" }, { von: "10:50" }];
+  plan.dauerMinuten = 45;
+  plan.versionen[0].doppelOhnePause = true;
+  const slot = plan.versionen[0].slots[0];
+  slot.modus = "doppel";
+  assert.deepEqual(slotZeitraum(slot, plan.zeiten, 45), { von: "09:10", bis: "10:40" });
+  assert.deepEqual(slotZeitraum(slot, plan.zeiten, 45, false), { von: "09:10", bis: "10:45" });
+  assert.deepEqual(slotZeitraum({ ...slot, von: "09:15" }, plan.zeiten, 45), { von: "09:15", bis: "10:45" });
+  plan.versionen[0].slots.push({ id: "aufsicht", tag: 1, slot: 0, modus: "einzel", art: "aufsicht", von: "10:40", bis: "10:50", ort: "Hof" });
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  plan.versionen[0].slots.at(-1).von = "10:35";
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+});
+
+test("Jahresraster berücksichtigt Versionen, Ferien, belegte und ausgefallene Stunden", () => {
+  const plan = basisPlan();
+  plan.versionen.push({ abDatum: "2026-08-10", name: "Nach den Ferien", slots: [
+    { id: "do", tag: 4, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" }
+  ] });
+  plan.ausnahmen.push({ stundeId: "h1", typ: "ausfall", vonDatum: "2026-08-03" });
+  const ferien = [{ art: "ferien", start: "2026-08-05", ende: "2026-08-07", name: "Ferien" }];
+  const berechnet = berechneStunden(plan, klassenMitStunden(2), "2026/27", ferien, "2026-08-01");
+  const raster = unterrichtsRaster(plan, "2026/27", ferien, "k", "g", berechnet);
+  assert.equal(raster.find((x) => x.datum === "2026-08-03").art, "ausfall");
+  assert.equal(raster.find((x) => x.datum === "2026-08-04").stunde.stundeId, "h1");
+  assert.equal(raster.find((x) => x.datum === "2026-08-05").art, "unterrichtsfrei");
+  assert.equal(raster.some((x) => x.datum === "2026-08-11"), false);
+  assert.equal(raster.find((x) => x.datum === "2026-08-13").stunde.stundeId, "h2");
+  assert.equal(raster.find((x) => x.datum === "2026-08-20").stunde, null);
+});
+
+test("Zukünftige Stundenplanversionen verschieben Sequenztermine, erhalten aber Inhalte", () => {
+  const plan = basisPlan();
+  const klassen = klassenMitStunden(3);
+  const vorher = berechneStunden(plan, klassen, "2026/27", [], "2026-08-03");
+  plan.versionen.push({ abDatum: "2026-08-04", name: "Neuer Plan", slots: [
+    { id: "do", tag: 4, slot: 2, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" }
+  ] });
+  const nachher = berechneStunden(plan, klassen, "2026/27", [], "2026-08-03");
+  assert.deepEqual(nachher.stunden.map((x) => x.datum), ["2026-08-03", "2026-08-06", "2026-08-13"]);
+  assert.deepEqual(nachher.stunden.map((x) => [x.stundeId, x.thema]), vorher.stunden.map((x) => [x.stundeId, x.thema]));
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+});
+
+test("Ausgewählte Startposition folgt auch früheren Stundenplanterminen ohne Vergangenes zu ändern", () => {
+  const plan = basisPlan();
+  const klassen = klassenMitStunden(1);
+  klassen[0].sequenzplaene[0].startDatum = "2026-08-10";
+  klassen[0].sequenzplaene[0].startPosition = 3;
+  assert.equal(berechneStunden(plan, klassen, "2026/27", [], "2026-08-06").stunden[0].datum, "2026-08-10");
+  plan.versionen.push({ abDatum: "2026-08-06", slots: [
+    { id: "do", tag: 4, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" },
+    ...plan.versionen[0].slots
+  ] });
+  const ergebnis = berechneStunden(plan, klassen, "2026/27", [], "2026-08-06");
+  assert.equal(ergebnis.stunden[0].datum, "2026-08-06");
+  assert.equal(ergebnis.stunden[0].stundeId, "h1");
 });
 
 test("Schulinterne freie Tage verschieben Sequenztermine und sperren den Stundenplan", () => {
