@@ -62,7 +62,7 @@
         const eigeneAufsichtszeit = slot && slot.art === "aufsicht" && slot.slot === 0;
         if (!slot || !Number.isInteger(slot.tag) || slot.tag < 1 || slot.tag > 5 ||
             !Number.isInteger(slot.slot) || (!eigeneAufsichtszeit && (slot.slot < 1 || slot.slot > (versionZeiten || []).length)) ||
-            !["einzel", "doppel"].includes(slot.modus) || !["unterricht", "aufsicht"].includes(slot.art)) {
+            !["einzel", "doppel"].includes(slot.modus) || !["unterricht", "aufsicht", "frei"].includes(slot.art)) {
           fehler.push("Ein Unterrichts- oder Aufsichtsslot ist ungültig.");
           return;
         }
@@ -91,6 +91,10 @@
         ids.add(id);
         if (slot.art === "unterricht" && (!slot.klasseId || !slot.fachId)) fehler.push("Unterrichtsslots benötigen Klasse/Kurs und Fach.");
         if (slot.art === "aufsicht" && !String(slot.ort || "").trim()) fehler.push("Aufsichtsslots benötigen einen Ort oder Bereich.");
+        if (slot.art === "frei" && (typeof slot.name !== "string" || !slot.name.trim() || slot.name.length > 120))
+          fehler.push("Freie Stunden benötigen eine Bezeichnung.");
+        if (slot.ort !== undefined && (typeof slot.ort !== "string" || slot.ort.length > 80))
+          fehler.push("Der Raum oder Ort ist ungültig.");
       });
     });
     if (!Array.isArray(plan.ausnahmen) || plan.ausnahmen.length > 5000) fehler.push("Die Termin-Ausnahmen sind ungültig.");

@@ -116,6 +116,16 @@
   .jp-plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: end; }
   .jp-plan-form label, .jp-event-form label { display: grid; gap: 4px; font-size: 12px; }
   .jp-plan-form input, .jp-plan-form select, .jp-event-form input { min-width: 0; width: 100%; }
+  .jp-editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 14px; align-items: start; }
+  .jp-editor-layout .tabelle td { min-width: 120px; height: 65px; padding: 4px; }
+  .jp-editor-layout .tabelle td button { width: 100%; min-height: 48px; text-align: left; white-space: normal; }
+  .jp-editor-auswahl { border: 1px solid #111; padding: 10px; max-height: 55vh; overflow-y: auto; }
+  .jp-editor-auswahl button { display: block; width: 100%; text-align: left; margin: 4px 0; cursor: grab; white-space: normal; }
+  .jp-editor-auswahl button.aktiv { outline: 2px solid #111; }
+  .jp-editor-drop { outline: 2px dashed #111; outline-offset: -3px; }
+  .jp-unterdialog { z-index: 65; }
+  #jp-slot-loeschen[hidden] { display: none; }
+  @media (max-width: 800px) { .jp-editor-layout { grid-template-columns: 1fr; } .jp-editor-auswahl { max-height: 180px; } }
   .jp-feld-aktion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .jp-doppel { font-size: 10px; font-weight: normal; }
   .jp-konflikt { border: 1px solid #a22; padding: 4px 6px; color: #900; font-size: 11px; }
@@ -856,7 +866,7 @@
       </div>
       <p class="klein" id="einstellungen-kalenderstatus" role="status"></p>
       <h3>Stundenplan</h3>
-      <button type="button" class="btn" onclick="einstellungenSchliessen(); tabWechseln('jahresplanung'); jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen()">Stundenplan und Zeitfenster bearbeiten</button>
+      <button type="button" class="btn" onclick="einstellungenSchliessen(); tabWechseln('jahresplanung'); jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen(true)">Stundenzeiten und Stundenzahl bearbeiten</button>
       <h3>Notentabelle</h3>
       <button type="button" class="btn" onclick="einstellungenSchliessen(); bewertungDialogOeffnen()">Bewertungsraster bearbeiten</button>
     </div>
@@ -1093,28 +1103,50 @@
               </div>
             </div>
   <div class="modal-overlay" id="jp-zeiten-overlay" onclick="if (event.target === this) jpZeitenSchliessen()">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-zeiten-titel" style="max-width:620px">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-zeiten-titel" style="max-width:1400px">
       <button type="button" class="btn modal-close" onclick="jpZeitenSchliessen()" aria-label="Schließen">X</button>
-      <h2 id="jp-zeiten-titel">Stundenzeiten und Stundenzahl</h2>
-      <p class="klein">Zeitfenster, Klassen/Kurse, Fächer, Aufsichten sowie Einzel- und Doppelstunden verwalten. Eine neue Version gilt ab dem gewählten Datum; ältere Wochen bleiben erhalten.</p>
-      <div class="jp-plan-form">
+      <h2 id="jp-zeiten-titel">Stundenplan bearbeiten</h2>
+      <p class="klein">Fach, freie Stunde oder Aufsicht auf ein Feld ziehen. Alternativ auswählen und ein Feld anklicken. Eintrag anklicken zum Bearbeiten; Änderungen gelten ab dem Datum.</p>
+      <div class="zeile">
         <label>Gültig ab<input id="jp-plan-abdatum" type="date" onchange="jpPlanDatumGeaendert()"></label>
-        <label>Stunden pro Tag<select id="jp-stundenanzahl" onchange="jpZeitenRendern()"></select></label>
-        <label>Wochentag<select id="jp-slot-tag"><option value="1">Montag</option><option value="2">Dienstag</option><option value="3">Mittwoch</option><option value="4">Donnerstag</option><option value="5">Freitag</option></select></label>
-        <label>Stunde<select id="jp-slot-nummer"></select></label>
-        <label>Art<select id="jp-slot-art" onchange="jpSlotArtGeaendert()"><option value="unterricht">Unterricht</option><option value="aufsicht">Aufsicht</option></select></label>
-        <label>Klasse/Kurs<select id="jp-slot-klasse" onchange="jpSlotFaecherLaden()"></select></label>
-        <label>Fach<select id="jp-slot-fach"></select></label>
-        <label>Einzel-/Doppelstunde<select id="jp-slot-modus"><option value="einzel">Einzelstunde (45 Min.)</option><option value="doppel">Doppelstunde (90 Min.)</option></select></label>
-        <label>Aufsichtsort<input id="jp-slot-ort" maxlength="80" placeholder="z. B. Pausenhof"></label>
-        <label>Aufsicht Beginn<input id="jp-slot-von" type="time"></label>
-        <label>Aufsicht Ende<input id="jp-slot-bis" type="time"></label>
-        <button type="button" class="btn" onclick="jpSlotHinzufuegen()">Slot übernehmen</button>
+        <button type="button" class="btn" onclick="jpZeitdialogOeffnen()">Stundenzeiten ändern</button>
       </div>
-      <div class="jp-table-wrap"><table class="tabelle"><thead><tr><th>Tag</th><th>Stunde / Zeit</th><th>Zuordnung</th><th>Art</th><th></th></tr></thead><tbody id="jp-plan-slots"></tbody></table></div>
-      <h3>Stundenzeiten</h3>
-      <table class="tabelle jp-zeiten-tabelle"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th></tr></thead><tbody id="jp-zeiten-zeilen"></tbody></table>
+      <div class="jp-editor-layout">
+        <div class="jp-table-wrap"><table class="tabelle"><thead><tr><th>Zeit</th><th>Montag</th><th>Dienstag</th><th>Mittwoch</th><th>Donnerstag</th><th>Freitag</th></tr></thead><tbody id="jp-editor-wochenplan"></tbody></table></div>
+        <aside class="jp-editor-auswahl"><strong>Fächer und Einträge</strong><p class="klein">Ziehen oder auswählen</p><div id="jp-editor-palette"></div></aside>
+      </div>
+      <h3>Aufsichten außerhalb der Stundenzeiten</h3><div id="jp-editor-pausen"></div>
+      <button type="button" class="btn" onclick="jpPausenaufsichtNeu()">Pausenaufsicht hinzufügen</button>
       <div class="ov-knoepfe"><button type="button" class="btn" onclick="jpPlanVersionSpeichern()">Stundenplan-Version speichern</button><button type="button" class="btn" onclick="jpZeitenSchliessen()">Schließen</button></div>
+    </div>
+  </div>
+  <div class="modal-overlay jp-unterdialog" id="jp-zeitdialog" onclick="if (event.target === this) jpZeitdialogSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-zeitdialog-titel" style="max-width:620px">
+      <button type="button" class="btn modal-close" onclick="jpZeitdialogSchliessen()" aria-label="Schließen">X</button>
+      <h2 id="jp-zeitdialog-titel">Stundenzeiten</h2>
+      <p class="klein">Änderungen gelten mit der gespeicherten Stundenplan-Version ab deren Datum.</p>
+      <label>Stunden pro Tag <select id="jp-stundenanzahl" onchange="jpZeitenRendern()"></select></label>
+      <table class="tabelle jp-zeiten-tabelle"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th></tr></thead><tbody id="jp-zeiten-zeilen"></tbody></table>
+      <p class="klein" id="jp-zeitdialog-fehler" role="alert"></p>
+      <div class="ov-knoepfe"><button type="button" class="btn" onclick="jpZeitdialogUebernehmen()">Übernehmen</button><button type="button" class="btn" onclick="jpZeitdialogSchliessen()">Abbrechen</button></div>
+    </div>
+  </div>
+  <div class="modal-overlay jp-unterdialog" id="jp-slot-overlay" onclick="if (event.target === this) jpSlotSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-slot-titel" style="max-width:640px">
+      <button type="button" class="btn modal-close" onclick="jpSlotSchliessen()" aria-label="Schließen">X</button>
+      <h2 id="jp-slot-titel">Eintrag bearbeiten</h2>
+      <p class="klein" id="jp-slot-zuordnung"></p>
+      <div class="ov-form">
+        <label for="jp-slot-tag">Wochentag</label><select id="jp-slot-tag"><option value="1">Montag</option><option value="2">Dienstag</option><option value="3">Mittwoch</option><option value="4">Donnerstag</option><option value="5">Freitag</option></select>
+        <label for="jp-slot-nummer" id="jp-slot-nummer-label">Stunde</label><select id="jp-slot-nummer"></select>
+        <label for="jp-slot-name" id="jp-slot-name-label">Bezeichnung</label><input id="jp-slot-name" type="text" maxlength="120">
+        <label for="jp-slot-modus" id="jp-slot-modus-label">Dauer</label><select id="jp-slot-modus"><option value="einzel">Einzelstunde</option><option value="doppel">Doppelstunde</option></select>
+        <label for="jp-slot-ort">Raum / Ort</label><input id="jp-slot-ort" type="text" maxlength="80">
+        <label for="jp-slot-von" id="jp-slot-von-label">Beginn</label><input id="jp-slot-von" type="time">
+        <label for="jp-slot-bis" id="jp-slot-bis-label">Ende</label><input id="jp-slot-bis" type="time">
+      </div>
+      <div class="ov-knoepfe"><button type="button" class="btn" onclick="jpSlotUebernehmen()">Übernehmen</button><button type="button" class="btn gefahr" id="jp-slot-loeschen" onclick="jpSlotLoeschen()">Entfernen</button><button type="button" class="btn" onclick="jpSlotSchliessen()">Abbrechen</button></div>
+      <p class="klein" id="jp-slot-fehler" role="alert"></p>
     </div>
   </div>
           </div>

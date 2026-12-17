@@ -154,6 +154,16 @@ test("Pausenaufsichten besitzen eigene Zeiten und dürfen Unterricht nicht über
   assert.ok(planValidieren(plan, "2026/27").some((x) => /Beginn- und Endzeiten/.test(x)));
 });
 
+test("Freie Stunden blockieren Zeitfenster und benötigen einen Namen", () => {
+  const plan = basisPlan();
+  plan.versionen[0].slots.push({ id: "frei", tag: 1, slot: 2, modus: "doppel", art: "frei", name: "Konferenz", ort: "A1" });
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  plan.versionen[0].slots.push({ id: "belegt", tag: 1, slot: 3, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" });
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+  plan.versionen[0].slots[3].name = " ";
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /Bezeichnung/.test(x)));
+});
+
 test("Ungültige Sammlungstypen werden abgelehnt statt eine Ausnahme auszulösen", () => {
   const plan = { zeiten: {}, versionen: {}, ausnahmen: {}, ereignisse: {}, kalenderVersionen: {} };
   assert.ok(planValidieren(plan, "2026/27").length >= 5);

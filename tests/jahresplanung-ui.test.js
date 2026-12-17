@@ -54,3 +54,25 @@ test("Sequenzplan-PDF initialisiert die erste Seite vor der Ausgabe", async () =
   await context.jpSequenzPdfDrucken();
   assert.equal(ausgegeben, true);
 });
+
+test("Neue Zeitfenster verändern alte Versionen ohne eigene Zeiten nicht", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("async function jpPlanVersionSpeichern()");
+  const end = code.indexOf("\nasync function jpPlanSofortSpeichern()", start);
+  assert.ok(start >= 0 && end > start);
+  const context = vm.createContext({
+    document: { getElementById: () => ({ value: "2026-09-10" }) },
+    jpHeute: () => "2026-09-01",
+    jpPlan: { zeiten: [{ von: "08:00", bis: "08:45" }], versionen: [{ abDatum: "2026-08-01", slots: [] }] },
+    jpPlanEntwurf: { zeiten: [{ von: "09:00", bis: "09:45" }], slots: [] },
+    aktivesSchuljahr: "2026/27",
+    SkriptJahresplanung: { planValidieren: () => [] },
+    jpPlanSofortSpeichern: async () => true,
+    jpZeitenSchliessen: () => {},
+    hinweis: (message) => { throw new Error(message); }
+  });
+  vm.runInContext(code.slice(start, end), context);
+  await context.jpPlanVersionSpeichern();
+  assert.equal(context.jpPlan.versionen[0].zeiten[0].von, "08:00");
+  assert.equal(context.jpPlan.versionen[1].zeiten[0].von, "09:00");
+});
