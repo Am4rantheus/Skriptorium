@@ -1,0 +1,316 @@
+"use strict";
+(function (root) {
+  const TAGES_MS = 86400000;
+  const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+  const UHRZEIT = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+  function datumPlus(datum, tage) {
+    const wert = new Date(datum + "T00:00:00Z");
+    wert.setUTCDate(wert.getUTCDate() + tage);
+    return wert.toISOString().slice(0, 10);
+  }
+
+  function datumGueltig(datum) {
+    if (!DATUM.test(datum || "")) return false;
+    const wert = new Date(datum + "T00:00:00Z");
+    return !Number.isNaN(wert.getTime()) && wert.toISOString().slice(0, 10) === datum;
+  }
+
+  function schuljahrBereich(schuljahr) {
+    const treffer = /^(\d{4})\/(\d{2}|\d{4})$/.exec(String(schuljahr || ""));
+    if (!treffer) return null;
+    const start = Number(treffer[1]);
+    const ende = Number(treffer[2]);
+    if (start < 1900 || start > 9998 || ende !== (treffer[2].length === 2 ? (start + 1) % 100 : start + 1)) return null;
+    return { start: start + "-08-01", ende: (start + 1) + "-07-31" };
+  }
+
+  function planValidieren(plan, schuljahr) {
+    const fehler = [];
+    const bereich = schuljahrBereich(schuljahr);
+    if (!bereich) return ["Ungültiges Schuljahr."];
+    if (!plan || typeof plan !== "object" || Array.isArray(plan)) return ["Der Stundenplan muss ein Objekt sein."];
+    if (!Array.isArray(plan.zeiten) || plan.zeiten.length > 12 ||
+        (Array.isArray(plan.versionen) && plan.versionen.length > 0 && plan.zeiten.length < 1))
+      fehler.push("Es sind 1 bis 12 Zeitfenster erforderlich.");
+    (Array.isArray(plan.zeiten) ? plan.zeiten : []).forEach((zeit, index) => {
+      if (!zeit || typeof zeit !== "object" || !UHRZEIT.test(zeit.von || "") || !UHRZEIT.test(zeit.bis || "") || zeit.von >= zeit.bis)
+        fehler.push("Zeitfenster " + (index + 1) + " ist ungültig.");
+    });
+    if (!Array.isArray(plan.versionen) || plan.versionen.length > 100) fehler.push("Die Stundenplan-Versionen sind ungültig.");
+    const versionDatums = new Set();
+    (Array.isArray(plan.versionen) ? plan.versionen : []).forEach((version) => {
+      if (!version || !datumGueltig(version.abDatum) || version.abDatum < bereich.start || version.abDatum > bereich.ende)
+        fehler.push("Eine Stundenplan-Version hat ein ungültiges Gültigkeitsdatum.");
+      if (version && versionDatums.has(version.abDatum)) fehler.push("Es gibt bereits eine Version mit diesem Gültigkeitsdatum.");
+      if (version) versionDatums.add(version.abDatum);
+      if (!version || !Array.isArray(version.slots) || version.slots.length > 200) {
+        fehler.push("Eine Stundenplan-Version enthält ungültige Unterrichtsslots.");
+        return;
+      }
+      const belegt = new Set();
+      const zeitbelegung = [];
+      const ids = new Set();
+      const versionZeiten = Array.isArray(version.zeiten) ? version.zeiten : plan.zeiten;
+      if (!Array.isArray(versionZeiten) || versionZeiten.length < 1 || versionZeiten.length > 12)
+        fehler.push("Eine Stundenplan-Version benötigt 1 bis 12 Zeitfenster.");
+      (Array.isArray(versionZeiten) ? versionZeiten : []).forEach((zeit, index) => {
+        if (!zeit || typeof zeit !== "object" || !UHRZEIT.test(zeit.von || "") || !UHRZEIT.test(zeit.bis || "") || zeit.von >= zeit.bis)
+          fehler.push("Zeitfenster " + (index + 1) + " einer Stundenplan-Version ist ungültig.");
+      });
+      version.slots.forEach((slot) => {
+        const eigeneAufsichtszeit = slot && slot.art === "aufsicht" && slot.slot === 0;
+        if (!slot || !Number.isInteger(slot.tag) || slot.tag < 1 || slot.tag > 5 ||
+            !Number.isInteger(slot.slot) || (!eigeneAufsichtszeit && (slot.slot < 1 || slot.slot > (versionZeiten || []).length)) ||
+            !["einzel", "doppel"].includes(slot.modus) || !["unterricht", "aufsicht"].includes(slot.art)) {
+          fehler.push("Ein Unterrichts- oder Aufsichtsslot ist ungültig.");
+          return;
+        }
+        if (eigeneAufsichtszeit && (slot.modus !== "einzel" || !UHRZEIT.test(slot.von || "") ||
+            !UHRZEIT.test(slot.bis || "") || slot.von >= slot.bis)) {
+          fehler.push("Eine Aufsicht benötigt gültige Beginn- und Endzeiten.");
+          return;
+        }
+        if (slot.modus === "doppel" && slot.slot >= (versionZeiten || []).length) fehler.push("Eine Doppelstunde benötigt ein folgendes Zeitfenster.");
+        const belegtVon = slot.slot;
+        const belegtBis = slot.slot + (slot.modus === "doppel" ? 1 : 0);
+        for (let nummer = belegtVon; !eigeneAufsichtszeit && nummer <= belegtBis; nummer++) {
+          const schluessel = slot.tag + ":" + nummer;
+          if (belegt.has(schluessel)) fehler.push("Unterrichtsslots überschneiden sich an einem Wochentag.");
+          belegt.add(schluessel);
+        }
+        const von = eigeneAufsichtszeit ? slot.von : versionZeiten[slot.slot - 1]?.von;
+        const bis = eigeneAufsichtszeit ? slot.bis : versionZeiten[slot.slot - 1 + (slot.modus === "doppel" ? 1 : 0)]?.bis;
+        if (von && bis) {
+          if (zeitbelegung.some((x) => x.tag === slot.tag && von < x.bis && bis > x.von))
+            fehler.push("Unterricht oder Aufsicht überschneiden sich zeitlich.");
+          zeitbelegung.push({ tag: slot.tag, von, bis });
+        }
+        const id = String(slot.id || "");
+        if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || ids.has(id)) fehler.push("Slot-Kennungen müssen eindeutig und gültig sein.");
+        ids.add(id);
+        if (slot.art === "unterricht" && (!slot.klasseId || !slot.fachId)) fehler.push("Unterrichtsslots benötigen Klasse/Kurs und Fach.");
+        if (slot.art === "aufsicht" && !String(slot.ort || "").trim()) fehler.push("Aufsichtsslots benötigen einen Ort oder Bereich.");
+      });
+    });
+    if (!Array.isArray(plan.ausnahmen) || plan.ausnahmen.length > 5000) fehler.push("Die Termin-Ausnahmen sind ungültig.");
+    (Array.isArray(plan.ausnahmen) ? plan.ausnahmen : []).forEach((ausnahme) => {
+      if (!ausnahme || !["ausfall", "verlegung"].includes(ausnahme.typ) || !datumGueltig(ausnahme.vonDatum) ||
+          !ausnahme.stundeId || (ausnahme.typ === "verlegung" && (!datumGueltig(ausnahme.zielDatum) || !Number.isInteger(ausnahme.zielSlot))))
+        fehler.push("Eine Termin-Ausnahme ist unvollständig.");
+      if (ausnahme && (ausnahme.vonDatum < bereich.start || ausnahme.vonDatum > bereich.ende ||
+          (ausnahme.zielDatum && (ausnahme.zielDatum < bereich.start || ausnahme.zielDatum > bereich.ende))))
+        fehler.push("Eine Termin-Ausnahme liegt außerhalb des Schuljahrs.");
+    });
+    if (!Array.isArray(plan.ereignisse) || plan.ereignisse.length > 2000) fehler.push("Die schulischen Ereignisse sind ungültig.");
+    (Array.isArray(plan.ereignisse) ? plan.ereignisse : []).forEach((ereignis) => {
+      if (!ereignis || !datumGueltig(ereignis.start) || !datumGueltig(ereignis.ende) ||
+          ereignis.start < bereich.start || ereignis.ende > bereich.ende || ereignis.ende < ereignis.start ||
+          typeof ereignis.titel !== "string" || !ereignis.titel.trim() || ereignis.titel.length > 160)
+        fehler.push("Ein Ereignis benötigt einen Titel und einen gültigen Datumsbereich im Schuljahr.");
+    });
+    if (plan.kalenderVersionen !== undefined) {
+      if (!Array.isArray(plan.kalenderVersionen) || plan.kalenderVersionen.length > 400)
+        fehler.push("Die Ferienkalender-Versionen sind ungültig.");
+      else {
+        const daten = new Set();
+        plan.kalenderVersionen.forEach((version) => {
+          if (!version || !datumGueltig(version.abDatum) || version.abDatum < bereich.start ||
+              version.abDatum > bereich.ende || daten.has(version.abDatum) ||
+              !Array.isArray(version.eintraege) || version.eintraege.length > 1000) {
+            fehler.push("Eine Ferienkalender-Version ist ungültig.");
+            return;
+          }
+          daten.add(version.abDatum);
+          version.eintraege.forEach((eintrag) => {
+            if (!eintrag || !datumGueltig(eintrag.start) || !datumGueltig(eintrag.ende) ||
+                eintrag.start > eintrag.ende || !["ferien", "feiertag"].includes(eintrag.art) ||
+                typeof eintrag.name !== "string" || eintrag.name.length > 300)
+              fehler.push("Ein Ferienkalendereintrag ist ungültig.");
+          });
+        });
+      }
+    }
+    return fehler;
+  }
+
+  function kalenderFuerDatum(plan, ferien, datum) {
+    if (!Array.isArray(plan.kalenderVersionen)) return ferien || [];
+    const version = plan.kalenderVersionen.filter((v) => v.abDatum <= datum)
+      .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
+    return version ? version.eintraege : [];
+  }
+
+  function unterrichtsfrei(plan, ferien, datum) {
+    return kalenderFuerDatum(plan, ferien, datum).some((x) =>
+      (x.art === "ferien" || x.art === "feiertag") && x.start <= datum && x.ende >= datum);
+  }
+
+  function kalenderAktualisieren(plan, eintraege, schuljahr, heute) {
+    const bereich = schuljahrBereich(schuljahr);
+    if (!bereich || !datumGueltig(heute) || !Array.isArray(eintraege))
+      throw new Error("Ferienkalender oder Schuljahr ist ungültig.");
+    const versionen = Array.isArray(plan.kalenderVersionen) ? plan.kalenderVersionen.slice() : [];
+    if (heute > bereich.ende) return versionen;
+    const abDatum = heute < bereich.start ? bereich.start : heute;
+    const aktuell = kalenderFuerDatum({ kalenderVersionen: versionen }, [], abDatum);
+    if (versionen.some((v) => v.abDatum <= abDatum) && JSON.stringify(aktuell) === JSON.stringify(eintraege)) return versionen;
+    return versionen.filter((v) => v.abDatum !== abDatum)
+      .concat({ abDatum, eintraege }).sort((a, b) => a.abDatum.localeCompare(b.abDatum));
+  }
+
+  function isoWoche(datum) {
+    const wert = new Date(datum + "T00:00:00Z");
+    wert.setUTCDate(wert.getUTCDate() + 4 - (wert.getUTCDay() || 7));
+    const jahresanfang = new Date(Date.UTC(wert.getUTCFullYear(), 0, 1));
+    return wert.getUTCFullYear() + "-" + Math.ceil(((wert - jahresanfang) / TAGES_MS + 1) / 7);
+  }
+
+  function icsDatum(wert) {
+    const treffer = /^(\d{4})(\d{2})(\d{2})/.exec(wert || "");
+    if (!treffer) return "";
+    const iso = treffer[1] + "-" + treffer[2] + "-" + treffer[3];
+    return datumGueltig(iso) ? iso : "";
+  }
+
+  function icsEintraege(text) {
+    const zeilen = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    const gefaltet = [];
+    zeilen.forEach((zeile) => {
+      if (/^[ \t]/.test(zeile) && gefaltet.length) gefaltet[gefaltet.length - 1] += zeile.slice(1);
+      else gefaltet.push(zeile);
+    });
+    const rawEvents = [];
+    let aktuell = null;
+    gefaltet.forEach((zeile) => {
+      if (zeile === "BEGIN:VEVENT") { aktuell = {}; return; }
+      if (zeile === "END:VEVENT") { if (aktuell) rawEvents.push(aktuell); aktuell = null; return; }
+      if (!aktuell) return;
+      if (/^(?:RRULE|RDATE|RECURRENCE-ID)(?:;[^:]*)?:/i.test(zeile))
+        throw new Error("Wiederkehrende Termine bitte im Kalender einzeln exportieren.");
+      const treffer = /^([^:;]+)(?:;[^:]*)?:(.*)$/.exec(zeile);
+      if (treffer) aktuell[treffer[1].toUpperCase()] = treffer[2];
+    });
+    if (!rawEvents.length) throw new Error("Die Datei enthält keine VEVENT-Termine.");
+    if (rawEvents.length > 2000) throw new Error("Die Datei enthält mehr als 2.000 Termine.");
+    return rawEvents.map((e) => {
+      const start = icsDatum(e.DTSTART);
+      const bis = e.DTEND ? icsDatum(e.DTEND) : start;
+      if (!start || !bis) throw new Error("Ein Termin hat kein gültiges DTSTART- oder DTEND-Datum.");
+      const end = /^\d{8}$/.test(e.DTEND || "") ? datumPlus(bis, -1) : bis;
+      const titel = String(e.SUMMARY || "Schulisches Ereignis").replace(/\\[nN]/g, "\n").replace(/\\([,;\\])/g, "$1").trim();
+      if (end < start) throw new Error("Ein Termin endet vor seinem Beginn.");
+      return { start, end, titel: titel.slice(0, 160) };
+    });
+  }
+
+  function berechneStunden(plan, klassen, schuljahr, ferien, heute) {
+    const bereich = schuljahrBereich(schuljahr);
+    if (!bereich || !plan) return { stunden: [], ausfaelle: [], konflikte: [] };
+    const stunden = [];
+    const ausfaelle = [];
+    const konflikte = [];
+    const reserviert = new Set();
+    const datumFuerTag = (datum) => (new Date(datum + "T00:00:00Z").getUTCDay() + 6) % 7 + 1;
+    const versionFuer = (datum) => (plan.versionen || []).filter((v) => v.abDatum <= datum).sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
+    const ferienfrei = (datum) => !unterrichtsfrei(plan, ferien, datum);
+    function findeSlot(abDatum, klasseId, fachId, gewuenschterSlot, nurDatum, mindestSlot = 1) {
+      for (let tagOffset = 0; tagOffset < 731; tagOffset++) {
+        const datum = datumPlus(abDatum, tagOffset);
+        if (nurDatum && datum !== abDatum) break;
+        if (datum > bereich.ende) break;
+        if (datumFuerTag(datum) > 5 || !ferienfrei(datum)) continue;
+        const version = versionFuer(datum);
+        if (!version) continue;
+        const moegliche = version.slots.filter((slot) =>
+          slot.tag === datumFuerTag(datum) && slot.art === "unterricht" &&
+          slot.klasseId === klasseId && slot.fachId === fachId &&
+          (datum !== abDatum || slot.slot >= mindestSlot) &&
+          (gewuenschterSlot === undefined || slot.slot === gewuenschterSlot))
+          .sort((a, b) => a.slot - b.slot);
+        for (const slot of moegliche) {
+          const belegteSlots = [slot.slot];
+          if (slot.modus === "doppel") belegteSlots.push(slot.slot + 1);
+          const schluessel = belegteSlots.map((nummer) => datum + ":" + nummer);
+          if (schluessel.some((x) => reserviert.has(x))) continue;
+          schluessel.forEach((x) => reserviert.add(x));
+          return { datum, slot };
+        }
+      }
+      return null;
+    }
+
+    const paare = new Map();
+    (klassen || []).forEach((klasse) => {
+      if (klasse.schuljahr !== schuljahr) return;
+      (klasse.sequenzplaene || []).forEach((sequenz) => {
+        if (!sequenz || !sequenz.fachId || !Array.isArray(sequenz.stunden)) return;
+        const schluessel = klasse.id + "|" + sequenz.fachId;
+        if (!paare.has(schluessel)) paare.set(schluessel, { klasse, fachId: sequenz.fachId, lektionen: [] });
+        sequenz.stunden.forEach((stunde) => paare.get(schluessel).lektionen.push({ klasse, sequenz, stunde }));
+      });
+    });
+
+    for (const paar of paare.values()) {
+      const erstesDatum = paar.lektionen.find((x) => x.sequenz.startDatum)?.sequenz.startDatum;
+      let cursor = erstesDatum && erstesDatum > bereich.start ? erstesDatum : bereich.start;
+      let cursorSlot = 1;
+      for (const eintrag of paar.lektionen) {
+        if (eintrag.sequenz.startDatum && eintrag.sequenz.startDatum > cursor) {
+          cursor = eintrag.sequenz.startDatum;
+          cursorSlot = 1;
+        }
+        const stunde = eintrag.stunde;
+        const basis = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot);
+        const ausnahme = (plan.ausnahmen || []).find((x) => x.stundeId === stunde.id);
+        let konflikt = "";
+        let termin = basis;
+        if (ausnahme && basis && ausnahme.vonDatum !== basis.datum) {
+          konflikt = "Der Ausnahmetermin passt nach der Stundenplanänderung nicht mehr zum Vorschlag.";
+          konflikte.push({ stundeId: stunde.id, meldung: konflikt });
+        } else if (ausnahme && basis && ausnahme.typ === "ausfall") {
+          ausfaelle.push({ datum: basis.datum, slot: basis.slot, klasseId: paar.klasse.id, fachId: paar.fachId, stundeId: stunde.id });
+          cursor = basis.datum;
+          cursorSlot = basis.slot.slot + (basis.slot.modus === "doppel" ? 2 : 1);
+          termin = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot);
+        } else if (ausnahme && basis && ausnahme.typ === "verlegung") {
+          const zuFrueh = ausnahme.zielDatum < basis.datum ||
+            (ausnahme.zielDatum === basis.datum && ausnahme.zielSlot < basis.slot.slot);
+          const ziel = zuFrueh ? null : findeSlot(ausnahme.zielDatum, paar.klasse.id, paar.fachId, ausnahme.zielSlot, true);
+          if (!ziel) {
+            konflikt = "Der Verlegungsslot ist im gültigen Stundenplan nicht verfügbar.";
+            konflikte.push({ stundeId: stunde.id, meldung: konflikt });
+          } else {
+            termin = ziel;
+            const folgetermin = isoWoche(ziel.datum) === isoWoche(basis.datum) ? basis : ziel;
+            cursor = folgetermin.datum;
+            cursorSlot = folgetermin.slot.slot + (folgetermin.slot.modus === "doppel" ? 2 : 1);
+          }
+        }
+        const objekt = {
+          klasseId: paar.klasse.id, klasseName: paar.klasse.name, fachId: paar.fachId,
+          sequenzId: eintrag.sequenz.id, sequenzTitel: eintrag.sequenz.titel || "",
+          stundeId: stunde.id, thema: stunde.thema || "", lernziel: stunde.lernziel || "",
+          material: stunde.material || "", tags: Array.isArray(stunde.tags) ? stunde.tags : [],
+          basisDatum: basis && basis.datum, datum: termin && termin.datum,
+          slot: termin && termin.slot, stundenmodus: termin && termin.slot.modus,
+          ausnahme: ausnahme || null, konflikt,
+          vergangen: !!(termin && termin.datum < (heute || new Date().toISOString().slice(0, 10)))
+        };
+        stunden.push(objekt);
+        if (termin) {
+          const ende = termin.datum;
+          if (!ausnahme || ausnahme.typ !== "verlegung" || konflikt) {
+            cursor = ende;
+            cursorSlot = termin.slot.slot + (termin.slot.modus === "doppel" ? 2 : 1);
+          }
+        }
+      }
+    }
+    return { stunden, ausfaelle, konflikte };
+  }
+
+  const api = { schuljahrBereich, planValidieren, berechneStunden, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, kalenderAktualisieren };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.SkriptJahresplanung = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);

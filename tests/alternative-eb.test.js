@@ -16,6 +16,8 @@ test("Alternative Korrektur schreibt nur in die zugeordnete Leistung und erhält
     fs.rmSync(dir, { recursive: true, force: true });
   });
   for (const file of ["server.js", "pdf-mini.js", "ferien.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
+  fs.mkdirSync(path.join(dir, "public"), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, "../public/jahresplanung.js"), path.join(dir, "public/jahresplanung.js"));
   fs.mkdirSync(path.join(dir, "data", "eb"), { recursive: true });
   const write = (file, value) => fs.writeFileSync(path.join(dir, "data", file), JSON.stringify(value));
   const salt = "test-salt";

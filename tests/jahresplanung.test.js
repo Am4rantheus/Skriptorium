@@ -1,0 +1,185 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { berechneStunden, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei } = require("../public/jahresplanung.js");
+
+function basisPlan() {
+  return {
+    zeiten: [
+      { von: "08:00", bis: "08:45" },
+      { von: "08:50", bis: "09:35" },
+      { von: "09:55", bis: "10:40" }
+    ],
+    versionen: [{
+      abDatum: "2026-08-01",
+      slots: [
+        { id: "mo-1", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" },
+        { id: "di-1", tag: 2, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" },
+        { id: "mi-1", tag: 3, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" }
+      ]
+    }],
+    ausnahmen: [],
+    ereignisse: []
+  };
+}
+
+function klassenMitStunden(anzahl = 3) {
+  return [{
+    id: "k", name: "8a", schuljahr: "2026/27",
+    sequenzplaene: [{
+      id: "seq", fachId: "g", titel: "Europa", lernbereich: "Geschichte",
+      stunden: Array.from({ length: anzahl }, (_, index) => ({ id: "h" + (index + 1), thema: "Thema " + (index + 1), tags: ["🧭"] }))
+    }]
+  }];
+}
+
+test("Jahresbereich und Planvalidierung prüfen Zeitfenster und Überschneidungen", () => {
+  assert.deepEqual(schuljahrBereich("2026/27"), { start: "2026-08-01", ende: "2027-07-31" });
+  assert.equal(schuljahrBereich("2026/29"), null);
+  const plan = basisPlan();
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  plan.versionen[0].slots.push({ id: "mo-2", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" });
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+  const historisch = basisPlan();
+  historisch.zeiten = [{ von: "09:00", bis: "09:45" }];
+  historisch.versionen.push({ abDatum: "2027-01-01", zeiten: historisch.zeiten, slots: [] });
+  assert.deepEqual(planValidieren(historisch, "2026/27"), []);
+});
+
+test("Schulinterne Ereignisse lassen sich ohne Stundenplan speichern", () => {
+  assert.deepEqual(planValidieren({
+    zeiten: [], versionen: [], ausnahmen: [],
+    ereignisse: [{ start: "2026-09-10", ende: "2026-09-10", titel: "Zeugnisausgabe" }]
+  }, "2026/27"), []);
+});
+
+test("Ausfall verschiebt die betroffene Sequenzstunde und alle folgenden passenden Stunden", () => {
+  const plan = basisPlan();
+  plan.ausnahmen.push({ stundeId: "h1", typ: "ausfall", vonDatum: "2026-08-03" });
+  const { stunden, ausfaelle } = berechneStunden(plan, klassenMitStunden(), "2026/27", [], "2026-08-01");
+  assert.deepEqual(stunden.map((x) => x.datum), ["2026-08-04", "2026-08-05", "2026-08-10"]);
+  assert.equal(ausfaelle[0].datum, "2026-08-03");
+});
+
+test("Mehrere Fachstunden am selben Tag werden chronologisch vorgeschlagen", () => {
+  const plan = basisPlan();
+  plan.versionen[0].slots.unshift({ id: "mo-3", tag: 1, slot: 3, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" });
+  let result = berechneStunden(plan, klassenMitStunden(3), "2026/27", [], "2026-08-01");
+  assert.deepEqual(result.stunden.map((x) => [x.datum, x.slot.slot]), [["2026-08-03", 1], ["2026-08-03", 3], ["2026-08-04", 1]]);
+  plan.ausnahmen.push({ stundeId: "h1", typ: "ausfall", vonDatum: "2026-08-03" });
+  result = berechneStunden(plan, klassenMitStunden(2), "2026/27", [], "2026-08-01");
+  assert.deepEqual(result.stunden.map((x) => [x.datum, x.slot.slot]), [["2026-08-03", 3], ["2026-08-04", 1]]);
+});
+
+test("Verlegung innerhalb derselben Woche ändert nicht den Vorschlag der folgenden Stunde", () => {
+  const plan = basisPlan();
+  plan.ausnahmen.push({ stundeId: "h1", typ: "verlegung", vonDatum: "2026-08-03", zielDatum: "2026-08-04", zielSlot: 1 });
+  const { stunden } = berechneStunden(plan, klassenMitStunden(), "2026/27", [], "2026-08-01");
+  assert.deepEqual(stunden.map((x) => x.datum), ["2026-08-04", "2026-08-05", "2026-08-10"]);
+});
+
+test("Verlegung in eine spätere Woche verschiebt nachfolgende Sequenzstunden", () => {
+  const plan = basisPlan();
+  plan.ausnahmen.push({ stundeId: "h1", typ: "verlegung", vonDatum: "2026-08-03", zielDatum: "2026-08-10", zielSlot: 1 });
+  const { stunden } = berechneStunden(plan, klassenMitStunden(), "2026/27", [], "2026-08-01");
+  assert.deepEqual(stunden.map((x) => x.datum), ["2026-08-10", "2026-08-11", "2026-08-12"]);
+});
+
+test("Bei Verlegung in eine spätere Woche beginnen Folgestunden nach dem Zielslot", () => {
+  const plan = basisPlan();
+  plan.versionen[0].slots.push({ id: "mo-3", tag: 1, slot: 3, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" });
+  plan.ausnahmen.push({ stundeId: "h1", typ: "verlegung", vonDatum: "2026-08-03", zielDatum: "2026-08-10", zielSlot: 3 });
+  const result = berechneStunden(plan, klassenMitStunden(2), "2026/27", [], "2026-08-01");
+  assert.deepEqual(result.stunden.map((x) => [x.datum, x.slot.slot]), [["2026-08-10", 3], ["2026-08-11", 1]]);
+});
+
+test("Ferien und Feiertage werden bei automatisch vorgeschlagenen Terminen übersprungen", () => {
+  const { stunden } = berechneStunden(basisPlan(), klassenMitStunden(1), "2026/27", [
+    { art: "ferien", start: "2026-08-03", ende: "2026-08-07" }
+  ], "2026-08-01");
+  assert.equal(stunden[0].datum, "2026-08-10");
+});
+
+test("Gespeicherte Ferientage ändern Vorschläge nicht beim Verstreichen der Zeit", () => {
+  const plan = basisPlan();
+  const ferien = [{ art: "ferien", start: "2026-08-03", ende: "2026-08-07", name: "Sommerferien" }];
+  plan.kalenderVersionen = kalenderAktualisieren(plan, ferien, "2026/27", "2026-08-01");
+  const vorher = berechneStunden(plan, klassenMitStunden(1), "2026/27", [], "2026-08-01");
+  const spaeter = berechneStunden(JSON.parse(JSON.stringify(plan)), klassenMitStunden(1), "2026/27", [], "2026-08-08");
+  assert.equal(vorher.stunden[0].datum, "2026-08-10");
+  assert.equal(spaeter.stunden[0].datum, "2026-08-10");
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03"), true);
+});
+
+test("Kalenderwechsel betrifft nur Termine ab dem Änderungsdatum", () => {
+  const plan = basisPlan();
+  const alt = [{ art: "feiertag", start: "2026-08-03", ende: "2026-08-03", name: "Feiertag" }];
+  plan.kalenderVersionen = kalenderAktualisieren(plan, alt, "2026/27", "2026-08-01");
+  const vorher = berechneStunden(plan, klassenMitStunden(3), "2026/27", [], "2026-08-04");
+  const neu = [{ art: "ferien", start: "2026-08-10", ende: "2026-08-10", name: "Ferien" }];
+  plan.kalenderVersionen = kalenderAktualisieren(plan, neu, "2026/27", "2026-08-05");
+  const nachher = berechneStunden(plan, klassenMitStunden(3), "2026/27", [], "2026-08-06");
+  assert.equal(vorher.stunden[0].datum, "2026-08-04");
+  assert.equal(nachher.stunden[0].datum, "2026-08-04");
+  assert.equal(nachher.stunden[2].datum, "2026-08-11");
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03"), true);
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-10"), true);
+  assert.deepEqual(kalenderAktualisieren(plan, neu, "2026/27", "2026-08-06"), plan.kalenderVersionen);
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+});
+
+test("Nachträglich geladene Ferien überschreiben keine vergangenen Vorschläge", () => {
+  const plan = basisPlan();
+  plan.kalenderVersionen = kalenderAktualisieren(plan, [
+    { art: "ferien", start: "2026-08-03", ende: "2026-08-05", name: "Ferien" }
+  ], "2026/27", "2026-08-04");
+  const result = berechneStunden(plan, klassenMitStunden(2), "2026/27", [], "2026-08-04");
+  assert.deepEqual(result.stunden.map((x) => x.datum), ["2026-08-03", "2026-08-10"]);
+});
+
+test("Aufsichtsslots werden nicht als Fachtermine für Sequenzstunden verwendet", () => {
+  const plan = basisPlan();
+  plan.versionen[0].slots.unshift({ id: "mo-aufsicht", tag: 1, slot: 2, modus: "einzel", art: "aufsicht", ort: "Pausenhof" });
+  const { stunden } = berechneStunden(plan, klassenMitStunden(1), "2026/27", [], "2026-08-01");
+  assert.equal(stunden[0].slot.art, "unterricht");
+  assert.equal(stunden[0].slot.slot, 1);
+});
+
+test("Pausenaufsichten besitzen eigene Zeiten und dürfen Unterricht nicht überschneiden", () => {
+  const plan = basisPlan();
+  plan.versionen[0].slots.push({ id: "pause", tag: 1, slot: 0, modus: "einzel", art: "aufsicht", ort: "Hof", von: "09:35", bis: "09:55" });
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  plan.versionen[0].slots[3].von = "08:40";
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+  plan.versionen[0].slots[3].bis = "08:30";
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /Beginn- und Endzeiten/.test(x)));
+});
+
+test("Ungültige Sammlungstypen werden abgelehnt statt eine Ausnahme auszulösen", () => {
+  const plan = { zeiten: {}, versionen: {}, ausnahmen: {}, ereignisse: {}, kalenderVersionen: {} };
+  assert.ok(planValidieren(plan, "2026/27").length >= 5);
+});
+
+test("ICS-Import übernimmt ganztägige und mehrtägige Termine mit RFC-Text-Escapes", () => {
+  const events = icsEintraege([
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "DTSTART;VALUE=DATE:20260909",
+    "DTEND;VALUE=DATE:20260911",
+    "SUMMARY:Zeugnis\\, Ausgabe",
+    "END:VEVENT",
+    "BEGIN:VEVENT",
+    "DTSTART;TZID=Europe/Berlin:20261012T080000",
+    "SUMMARY:Elternabend",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].join("\r\n"));
+  assert.deepEqual(events, [
+    { start: "2026-09-09", end: "2026-09-10", titel: "Zeugnis, Ausgabe" },
+    { start: "2026-10-12", end: "2026-10-12", titel: "Elternabend" }
+  ]);
+});
+
+test("ICS-Import lehnt wiederkehrende Termine und fehlerhafte Datumsbereiche klar ab", () => {
+  assert.throws(() => icsEintraege("BEGIN:VEVENT\nDTSTART;VALUE=DATE:20260909\nRRULE:FREQ=YEARLY\nEND:VEVENT"), /Wiederkehrende Termine/);
+  assert.throws(() => icsEintraege("BEGIN:VEVENT\nDTSTART;VALUE=DATE:20260231\nEND:VEVENT"), /gültiges DTSTART/);
+});

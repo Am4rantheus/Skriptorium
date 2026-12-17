@@ -26,6 +26,7 @@ const BENUTZER_FILE = path.join(DATA, "benutzer.json");
 const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
 const { BUNDESLAENDER, ferienAbrufen } = require("./ferien");
+const { planValidieren, schuljahrBereich } = require("./public/jahresplanung");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
 
@@ -755,6 +756,64 @@ async function api(req, res, url) {
       const d = await leseJsonBody(req);
       if (!d || !Array.isArray(d.klassen)) return sendeJson(res, 400, { fehler: "Erwartet wird ein Objekt mit dem Feld „klassen“ (Array)." });
       schreibeJson(path.join(DATA, "klassen.json"), d);
+      return sendeJson(res, 200, { ok: true });
+    }
+  }
+
+  // Stundenplan und Ausnahmen je Schuljahr
+  if (url.pathname === "/api/jahresplanung") {
+    const schuljahr = String(url.searchParams.get("schuljahr") || "");
+    if (!schuljahrBereich(schuljahr)) return sendeJson(res, 400, { fehler: "Ungültiges Schuljahr." });
+    const datei = path.join(DATA, "jahresplanung.json");
+    let allePlaene = leseJson(datei, { schuljahre: {} });
+    if (!allePlaene || typeof allePlaene !== "object" || Array.isArray(allePlaene)) allePlaene = { schuljahre: {} };
+    if (!allePlaene.schuljahre || typeof allePlaene.schuljahre !== "object" || Array.isArray(allePlaene.schuljahre)) allePlaene.schuljahre = {};
+    if (req.method === "GET") return sendeJson(res, 200, allePlaene.schuljahre[schuljahr] || { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [] });
+    if (req.method === "DELETE") {
+      delete allePlaene.schuljahre[schuljahr];
+      schreibeJson(datei, allePlaene);
+      return sendeJson(res, 200, { ok: true });
+    }
+    if (req.method === "PUT") {
+      const d = await leseJsonBody(req);
+      const fehler = planValidieren(d, schuljahr);
+      if (fehler.length) return sendeJson(res, 400, { fehler: fehler[0], details: fehler });
+      allePlaene = leseJson(datei, { schuljahre: {} });
+      if (!allePlaene || typeof allePlaene !== "object" || Array.isArray(allePlaene)) allePlaene = { schuljahre: {} };
+      if (!allePlaene.schuljahre || typeof allePlaene.schuljahre !== "object" || Array.isArray(allePlaene.schuljahre)) allePlaene.schuljahre = {};
+      const klassendaten = leseJson(path.join(DATA, "klassen.json"), { klassen: [] });
+      const klassenMap = new Map((klassendaten.klassen || []).map((k) => [k.id, k]));
+      const stundenMap = new Map();
+      const heute = new Date().toISOString().slice(0, 10);
+      for (const version of d.versionen) {
+        if (version.abDatum < heute) continue;
+        for (const slot of version.slots) {
+          if (slot.art !== "unterricht") continue;
+          const klasse = klassenMap.get(slot.klasseId);
+          if (!klasse || klasse.schuljahr !== schuljahr || !(klasse.faecher || []).some((fach) => fach.id === slot.fachId))
+            return sendeJson(res, 400, { fehler: "Ein Unterrichtsslot verweist auf eine nicht vorhandene Klasse oder ein nicht vorhandenes Fach dieses Schuljahrs." });
+        }
+      }
+      for (const klasse of klassendaten.klassen || []) {
+        if (klasse.schuljahr !== schuljahr) continue;
+        for (const sequenz of klasse.sequenzplaene || []) {
+          for (const stunde of sequenz.stunden || []) stundenMap.set(stunde.id, { klasseId: klasse.id, fachId: sequenz.fachId });
+        }
+      }
+      for (const ausnahme of d.ausnahmen) {
+        if (ausnahme.vonDatum < heute) continue;
+        const zuordnung = stundenMap.get(ausnahme.stundeId);
+        if (!zuordnung) return sendeJson(res, 400, { fehler: "Eine Ausnahme verweist auf keine Sequenzstunde dieses Schuljahrs." });
+        if (ausnahme.typ !== "verlegung") continue;
+        const tag = new Date(ausnahme.zielDatum + "T00:00:00Z").getUTCDay() || 7;
+        const version = d.versionen.filter((v) => v.abDatum <= ausnahme.zielDatum).sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
+        const slotVorhanden = version && version.slots.some((slot) =>
+          slot.tag === tag && slot.slot === ausnahme.zielSlot && slot.art === "unterricht" &&
+          slot.klasseId === zuordnung.klasseId && slot.fachId === zuordnung.fachId);
+        if (!slotVorhanden) return sendeJson(res, 400, { fehler: "Der Verlegungsslot ist an diesem Datum nicht im passenden Fachstundenplan vorhanden." });
+      }
+      allePlaene.schuljahre[schuljahr] = d;
+      schreibeJson(datei, allePlaene);
       return sendeJson(res, 200, { ok: true });
     }
   }

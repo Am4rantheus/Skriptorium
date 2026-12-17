@@ -49,7 +49,7 @@
   #hilfe-inhalt { white-space: pre-line; }
   /* Auf großen Bildschirmen weniger Rand: Klassenverwaltung, Epochalnotizen
      und Prozessnoten nutzen die volle Breite (Notenverwaltung und Viewer behalten ihr Maß) */
-  #inhalt-klassen .inhalt, #inhalt-noten .inhalt, #inhalt-epochalnoten .inhalt, #inhalt-prozessnoten .inhalt, #inhalt-ebs .inhalt { max-width: none; }
+  #inhalt-klassen .inhalt, #inhalt-noten .inhalt, #inhalt-epochalnoten .inhalt, #inhalt-prozessnoten .inhalt, #inhalt-ebs .inhalt, #inhalt-jahresplanung .inhalt { max-width: none; }
   .panel { background: #fff; border: 1px solid #111; padding: 16px 18px; margin-bottom: 16px; }
   .panel h2 { margin: 0 0 12px; font-size: 17px; border-bottom: 2px solid #111; padding-bottom: 8px; }
   .panel h3 { margin: 16px 0 8px; font-size: 13px; color: #111; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -110,6 +110,15 @@
   .jp-farben label { display: inline-flex; gap: 5px; align-items: center; }
   .jp-farbmuster { display: inline-block; width: 16px; height: 16px; border: 1px solid #111; }
   .jp-zeiten-tabelle input[type="time"] { width: 100%; min-width: 90px; font: inherit; }
+  .jp-event-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; margin: 10px 0; }
+  .jp-event-liste { margin: 8px 0 0; padding-left: 18px; }
+  .jp-event-liste li { margin: 5px 0; }
+  .jp-plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: end; }
+  .jp-plan-form label, .jp-event-form label { display: grid; gap: 4px; font-size: 12px; }
+  .jp-plan-form input, .jp-plan-form select, .jp-event-form input { min-width: 0; width: 100%; }
+  .jp-feld-aktion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .jp-doppel { font-size: 10px; font-weight: normal; }
+  .jp-konflikt { border: 1px solid #a22; padding: 4px 6px; color: #900; font-size: 11px; }
   .jp-hinweis { border-left: 5px solid #111; padding: 8px 10px; background: #f5f5f5; font-size: 12px; margin-top: 12px; }
   html.theme-sepia .jp-setup, html.theme-sepia .jp-hinweis { background: #eee3ca; }
   html.theme-sepia .jp-viewbtn { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
@@ -811,8 +820,7 @@
         <div class="theme-menue-kopf">Benutzerkonto</div>
         <button class="theme-eintrag" onclick="benutzerMenue(false); kennwortAendern()">Kennwort ändern</button>
         <button class="theme-eintrag" onclick="benutzerMenue(false); benutzernameAendern()">Benutzernamen ändern</button>
-        <button class="theme-eintrag" onclick="benutzerMenue(false); bewertungDialogOeffnen()">Bewertungsraster …</button>
-        <button class="theme-eintrag" onclick="benutzerMenue(false); jpZeitenOeffnen()">Stundenzeiten und Stundenzahl …</button>
+        <button class="theme-eintrag" onclick="benutzerMenue(false); einstellungenOeffnen()">Einstellungen …</button>
         <button class="theme-eintrag menue-gefahr" onclick="benutzerMenue(false); allesLoeschenOeffnen()">Sämtliche Daten löschen …</button>
         <button class="theme-eintrag" onclick="benutzerMenue(false); abmelden()">Abmelden</button>
       </div>
@@ -837,6 +845,22 @@
   </div>
   <div class="status" id="status"></div>
   <div class="hinweisbox" id="hinweis"><span id="hinweis-text"></span><button type="button" class="btn hinweis-rueckgaengig" id="hinweis-rueckgaengig" onclick="schuelerVerschiebungRueckgaengig()" hidden>Rückgängig</button></div>
+  <div class="modal-overlay" id="einstellungen-overlay" onclick="if (event.target === this) einstellungenSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="einstellungen-titel" style="max-width:640px">
+      <button type="button" class="btn modal-close" onclick="einstellungenSchliessen()" aria-label="Schließen">X</button>
+      <h2 id="einstellungen-titel">Einstellungen</h2>
+      <h3>Ferien und Feiertage</h3>
+      <p class="klein">Das Bundesland bestimmt den öffentlichen Ferien- und Feiertagskalender. Änderungen wirken für die Planung ab heute.</p>
+      <div class="zeile">
+        <label>Bundesland: <select id="jp-bundesland" aria-label="Bundesland für Ferien und Feiertage" onchange="jahresplanungBundeslandGeaendert()"><option value="" disabled selected>Bitte wählen</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option><option value="BB">Brandenburg</option><option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option><option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option><option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option><option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select></label>
+      </div>
+      <p class="klein" id="einstellungen-kalenderstatus" role="status"></p>
+      <h3>Stundenplan</h3>
+      <button type="button" class="btn" onclick="einstellungenSchliessen(); tabWechseln('jahresplanung'); jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen()">Stundenplan und Zeitfenster bearbeiten</button>
+      <h3>Notentabelle</h3>
+      <button type="button" class="btn" onclick="einstellungenSchliessen(); bewertungDialogOeffnen()">Bewertungsraster bearbeiten</button>
+    </div>
+  </div>
   <div class="modal-overlay" id="hilfe-overlay" onclick="if (event.target === this) hilfeSchliessen()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="hilfe-titel" style="max-width:680px">
       <div class="modal-kopf-flex"><h2 id="hilfe-titel">Hilfe</h2><button class="btn modal-close" onclick="hilfeSchliessen()" title="Schließen">X</button></div>
@@ -850,7 +874,7 @@
       <div class="jp-views" aria-label="Jahresplanung">
         <button type="button" class="jp-viewbtn aktiv" onclick="tabWechseln('klassen')">Klassenverwaltung</button>
         <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('jahr')">Jahresübersicht</button>
-        <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('sequenz')">Sequenzplan</button>
+        <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('sequenz')">Sequenzpläne</button>
         <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('stundenplan')">Stundenplan</button>
       </div>
       <div class="panel">
@@ -975,26 +999,28 @@
   </div>
         <div class="tab-ihalt" id="inhalt-jahresplanung">
           <div class="inhalt">
+            <div class="jp-views" role="tablist" aria-label="Jahresplanung">
+              <button type="button" class="jp-viewbtn" onclick="tabWechseln('klassen')">Klassenverwaltung</button>
+              <button type="button" class="jp-viewbtn aktiv" id="jp-nav-jahr" onclick="jahresplanungAnsicht('jahr')" role="tab" aria-selected="true">Jahresübersicht</button>
+              <button type="button" class="jp-viewbtn" id="jp-nav-sequenz" onclick="jahresplanungAnsicht('sequenz')" role="tab" aria-selected="false">Sequenzpläne</button>
+              <button type="button" class="jp-viewbtn" id="jp-nav-stundenplan" onclick="jahresplanungAnsicht('stundenplan')" role="tab" aria-selected="false">Stundenplan</button>
+            </div>
             <div class="panel">
-              <div class="jp-kopf">
-                <h2 id="jp-schuljahr-titel">Jahresplanung</h2>
-                <div class="zeile" style="margin:0">
+              <h2 id="jp-schuljahr-titel">Schuljahr</h2>
+                <div class="zeile">
                   Schuljahr: <select id="jp-schuljahr" aria-label="Schuljahr" onchange="jpSchuljahrWechseln()"></select>
-                  Bundesland: <select id="jp-bundesland" aria-label="Bundesland für Ferien und Feiertage" onchange="jahresplanungBundeslandGeaendert()"><option value="" disabled selected>Bitte wählen</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option><option value="BB">Brandenburg</option><option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option><option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option><option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option><option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select>
+                  <button type="button" class="btn" onclick="einstellungenOeffnen()">Bundesland einstellen</button>
                   <button type="button" class="btn" onclick="jahresplanungKalenderLaden()">Ferien und Feiertage abrufen</button>
+                  <button type="button" class="btn" onclick="jpJahresplanJsonExportieren()">Schuljahr-Backup exportieren (.json)</button>
+                  <label class="btn">Schuljahr-Backup importieren (.json)<input type="file" accept=".json,application/json" onchange="schuljahrImportieren(event)" hidden></label>
                 </div>
-              </div>
               <div class="jp-setup" role="note">
-                <strong>Einrichtung: Bundesland festlegen</strong>
+                <strong>Ferien und Feiertage</strong>
                 <span class="klein">Ferien- und Feiertage richten sich nach dem gewählten Bundesland. Die Auswahl ist später änderbar.</span>
                 <span id="jp-kalenderstatus" class="jp-tag" role="status">Bitte Bundesland wählen.</span>
               </div>
-              <div class="jp-views" role="tablist" aria-label="Jahresplanung">
-                <button type="button" class="jp-viewbtn" onclick="tabWechseln('klassen')">Klassenverwaltung</button>
-                <button type="button" class="jp-viewbtn aktiv" id="jp-nav-jahr" onclick="jahresplanungAnsicht('jahr')" role="tab" aria-selected="true">Jahresübersicht</button>
-                <button type="button" class="jp-viewbtn" id="jp-nav-sequenz" onclick="jahresplanungAnsicht('sequenz')" role="tab" aria-selected="false">Sequenzplan</button>
-                <button type="button" class="jp-viewbtn" id="jp-nav-stundenplan" onclick="jahresplanungAnsicht('stundenplan')" role="tab" aria-selected="false">Stundenplan</button>
-              </div>
+            </div>
+            <div class="panel">
               <div class="jp-inhalt aktiv" id="jp-inhalt-jahr" role="tabpanel">
                 <div class="jp-grid">
                   <section>
@@ -1004,75 +1030,91 @@
                     <div class="jp-hinweis">Quelle: OpenHolidays API (ODbL). Wochenübersicht: 1. August bis 31. Juli. Bitte regionale Abweichungen und Datenstand beachten.</div>
                   </section>
                   <section class="panel" style="margin:0">
-                    <h3 style="margin-top:0">Ausgewählte Woche · statisches Beispiel</h3>
-                    <p><strong id="jp-woche-titel">KW 51 · 14.–20. Dezember 2026</strong><br><span class="klein" id="jp-woche-info">Planungswoche 16 · Bayern</span></p>
-                    <ul class="jp-agenda" id="jp-demo-agenda">
-                      <li><span>Mo</span><span>Geschichte 8a · Europa nach der Revolution<br><span class="klein">Schulbuch S. 84–85</span></span></li>
-                      <li><span>Di</span><span>Geschichte 8a · Quellen vergleichen<br><span class="klein">Quellenblatt A3</span></span></li>
-                      <li><span>Mi</span><span>Deutsch 8a · Erzählperspektive<br><span class="klein">Arbeitsblatt 4</span></span></li>
-                      <li><span>Do</span><span>Aufsicht<br><span class="klein">Pausenhof · Beispiel</span></span></li>
-                      <li><span>Fr</span><span>Geschichte 8a · Ergebnisse auswerten<br><span class="klein">Tafelbild · Heft</span></span></li>
-                    </ul>
-                    <p class="klein" id="jp-leere-woche" hidden>Für diese Woche sind im Prototyp keine Beispieldaten hinterlegt.</p>
+                    <h3 style="margin-top:0">Ausgewählte Woche</h3>
+                    <p><strong id="jp-woche-titel"></strong><br><span class="klein" id="jp-woche-info"></span></p>
+                    <ul class="jp-agenda" id="jp-demo-agenda"></ul>
+                    <p class="klein" id="jp-leere-woche">Für diese Woche sind keine Unterrichtsstunden oder Ereignisse eingetragen.</p>
+                    <h4>Schulinterne Ereignisse</h4>
+                    <form class="jp-event-form" onsubmit="jpEreignisHinzufuegen(event)">
+                      <label>Titel<input id="jp-event-titel" maxlength="160" required placeholder="z. B. Zeugnisausgabe"></label>
+                      <label>Von<input id="jp-event-start" type="date" required></label>
+                      <label>Bis<input id="jp-event-ende" type="date" required></label>
+                      <button class="btn" type="submit">Eintragen</button>
+                    </form>
+                    <label class="btn" style="display:inline-block">.ics-Datei importieren<input type="file" id="jp-ics-datei" accept=".ics,text/calendar" onchange="jpIcsImportieren(event)" hidden></label>
+                    <ul class="jp-event-liste" id="jp-event-liste"></ul>
                     <button type="button" class="btn" style="margin-top:8px" onclick="jahresplanungAnsicht('stundenplan')">Wochenstundenplan öffnen</button>
                   </section>
                 </div>
               </div>
               <div class="jp-inhalt" id="jp-inhalt-sequenz" role="tabpanel">
                 <div class="zeile">
-                  Klasse/Kurs: <strong>8a</strong> · Fach: <strong>Geschichte</strong> · Sequenz: <strong>Europa im Wandel</strong>
-                  <span class="jp-tag">BEISPIEL · NICHT GESPEICHERT</span>
-                  <button type="button" class="btn" onclick="jpStundeHinzufuegen()">Beispielstunde hinzufügen</button>
+                  <label>Klasse/Kurs <select id="jp-klasse-auswahl" onchange="jpAuswahlGeaendert()"></select></label>
+                  <label>Fach <select id="jp-fach-auswahl" onchange="jpFaecherNeuRendern()"></select></label>
+                  <label>Sequenz <select id="jp-sequenz-auswahl" onchange="jpSequenzWahlGeaendert()"></select></label>
+                  <label>Fachfarbe <input id="jp-fachfarbe" type="color" onchange="jpFarbeAendern()"></label>
+                  <button type="button" class="btn" onclick="jpNeueSequenz()">Neue Sequenz</button>
+                  <button type="button" class="btn" onclick="jpStundeHinzufuegen()">Stunde hinzufügen</button>
+                  <button type="button" class="btn" onclick="jpSequenzVorlageExportieren()">Vorlage exportieren</button>
+                  <label class="btn">Vorlage importieren<input type="file" accept=".json,application/json" onchange="jpSequenzVorlageImportieren(event)" hidden></label>
+                  <button type="button" class="btn" onclick="jpSequenzPdfDrucken()">Sequenzplan drucken (PDF)</button>
+                  <button type="button" class="btn" onclick="jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen()">Stundenplan bearbeiten</button>
                 </div>
-                <p class="klein">Eine Zeile je Unterrichtsstunde: Thema, Material und ein konkreter Stundenplantermin. Die bearbeitbaren Beispielstunden erscheinen unmittelbar im Stundenplan.</p>
-                <p class="klein" id="jp-sequenzmeldung" role="status">Die Terminwahl ist auf drei beispielhafte Fachstunden begrenzt.</p>
+                <div class="zeile">
+                  <label>Sequenzname <input id="jp-sequenz-titel" maxlength="120" onchange="jpSequenzMetadatenAendern()"></label>
+                  <label>Lernbereich <input id="jp-lernbereich" maxlength="160" onchange="jpSequenzMetadatenAendern()"></label>
+                </div>
+                <p class="klein">Die Vorschlagstermine folgen dem Stundenplan. Ausfälle und Verlegungen verschieben offene Stunden; eine Änderung des Stundenplans gilt ab ihrem Wirksamkeitsdatum.</p>
+                <p class="klein" id="jp-sequenzmeldung" role="status"></p>
                 <div class="jp-table-wrap">
                   <table class="tabelle jp-sequenz" id="jp-sequenztabelle">
-                    <thead><tr><th>Stunde</th><th>Termin</th><th>Unterrichtsstunde / Thema</th><th>Lernziel</th><th>Materialien</th><th>Zuordnung</th></tr></thead>
+                    <thead><tr><th>Stunde</th><th>Vorschlag / Status</th><th>Thema</th><th>Lernziel</th><th>Materialien</th><th>Tags</th><th>Ausfall / Verlegung</th></tr></thead>
                     <tbody id="jp-sequenzzeilen"></tbody>
                   </table>
                 </div>
-                <div class="jp-hinweis">Konzept bei Planänderung: Vergangene Termine bleiben erhalten. Entfällt ein künftiger Fachtermin, wird die Stunde auf den nächsten freien passenden Fachtermin verschoben; fehlt einer, bleibt sie ungeplant und wird angezeigt. Die automatische Verschiebung ist hier noch nicht implementiert.</div>
+                <div class="jp-hinweis">Vergangene Termine sind geschützt. Künftige Stunden werden aus der gültigen Stundenplan-Version und gespeicherten Ausnahmen neu berechnet.</div>
               </div>
               <div class="jp-inhalt" id="jp-inhalt-stundenplan" role="tabpanel">
                 <div class="zeile">
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(-1)" aria-label="Vorherige Woche">← Vorwoche</button>
                   <strong id="jp-stundenplan-woche">KW 51 · 14.–20. Dezember 2026</strong>
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(1)" aria-label="Nächste Woche">Folgewoche →</button>
-                  <span class="jp-tag" style="margin-left:auto">BEISPIEL · NICHT GESPEICHERT</span>
+                  <button type="button" class="btn" style="margin-left:auto" onclick="jpZeitenOeffnen()">Stundenplan bearbeiten</button>
                 </div>
-                <div class="jp-versionen">
-                  <div class="zeile"><strong>Stundenplan-Versionen</strong><span class="jp-tag">bis 16.12.2026 · Plan A</span><span class="jp-tag">ab 17.12.2026 · Plan B</span><span class="jp-tag">ab 01.02.2027 · Plan C</span></div>
-                  <p class="klein">Beispiel: Plan B gilt bis zur nächsten bestehenden Änderung. Plan A und vergangene Wochen bleiben unverändert. Eine spätere Änderung wird mit einem Gültigkeitsdatum angelegt; dies ist im Prototyp noch nicht bearbeitbar.</p>
-                </div>
-                <div class="jp-farben"><strong>Fachfarben:</strong>
-                  <label>Geschichte <select id="jp-farbe-geschichte" aria-label="Farbe Geschichte" onchange="jpStundenplanRendern()"><option value="#dbe5f4">Blau</option><option value="#d9ead7">Grün</option><option value="#f7dbe4">Rosa</option><option value="#fdf1c9">Gelb</option><option value="#e6ddf0">Lila</option></select></label>
-                  <label>Deutsch <select id="jp-farbe-deutsch" aria-label="Farbe Deutsch" onchange="jpStundenplanRendern()"><option value="#d9ead7">Grün</option><option value="#dbe5f4">Blau</option><option value="#f7dbe4">Rosa</option><option value="#fdf1c9">Gelb</option><option value="#e6ddf0">Lila</option></select></label>
-                  <label><i class="jp-farbmuster" style="background:#fdf1c9"></i> Aufsicht</label>
-                  <span class="klein">Farbwahl nur für diese Vorschau</span>
-                  <button type="button" class="btn" onclick="jpZeitenOeffnen()">Stundenzeiten ansehen</button>
-                </div>
+                <div class="jp-versionen" id="jp-versionen"></div>
                 <div class="jp-table-wrap">
                   <table class="tabelle jp-stundenplan">
                     <thead><tr><th>Stunde</th><th>Montag<br><span id="jp-datum-0">14.12.</span></th><th>Dienstag<br><span id="jp-datum-1">15.12.</span></th><th>Mittwoch<br><span id="jp-datum-2">16.12.</span></th><th>Donnerstag<br><span id="jp-datum-3">17.12.</span></th><th>Freitag<br><span id="jp-datum-4">18.12.</span></th></tr></thead>
                     <tbody id="jp-stundenplan-zeilen"></tbody>
                   </table>
                 </div>
-                <div id="jp-stundenplan-hinweis" class="jp-hinweis">Die blauen Stunden übernehmen Thema und Material aus dem Sequenzplan. Die Planversionen und Aufsichten sind illustrative Beispieldaten, keine gespeicherte Planung.</div>
+                <div id="jp-aufsichten"></div>
+                <div id="jp-stundenplan-hinweis" class="jp-hinweis"></div>
               </div>
             </div>
   <div class="modal-overlay" id="jp-zeiten-overlay" onclick="if (event.target === this) jpZeitenSchliessen()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-zeiten-titel" style="max-width:620px">
       <button type="button" class="btn modal-close" onclick="jpZeitenSchliessen()" aria-label="Schließen">X</button>
       <h2 id="jp-zeiten-titel">Stundenzeiten und Stundenzahl</h2>
-      <p class="klein">Vorschau der geplanten Benutzereinstellung. Werte sind hier nicht editierbar und werden nicht gespeichert.</p>
-      <div class="zeile"><strong>Stunden pro Tag:</strong> 6 <span class="klein">· anpassbare Anzahl vorgesehen</span></div>
-      <table class="tabelle jp-zeiten-tabelle"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th></tr></thead><tbody>
-            <tr><td>1</td><td>08:00</td><td>08:45</td></tr><tr><td>2</td><td>08:50</td><td>09:35</td></tr>
-            <tr><td>3</td><td>09:55</td><td>10:40</td></tr><tr><td>4</td><td>10:45</td><td>11:30</td></tr>
-            <tr><td>5</td><td>11:45</td><td>12:30</td></tr><tr><td>6</td><td>12:35</td><td>13:20</td></tr>
-      </tbody></table>
-      <p class="jp-hinweis">Später sollen Anzahl und Zeitfenster je Unterrichtsstunde unter dem Benutzernamen änderbar sein.</p>
+      <p class="klein">Zeitfenster, Klassen/Kurse, Fächer, Aufsichten sowie Einzel- und Doppelstunden verwalten. Eine neue Version gilt ab dem gewählten Datum; ältere Wochen bleiben erhalten.</p>
+      <div class="jp-plan-form">
+        <label>Gültig ab<input id="jp-plan-abdatum" type="date" onchange="jpPlanDatumGeaendert()"></label>
+        <label>Stunden pro Tag<select id="jp-stundenanzahl" onchange="jpZeitenRendern()"></select></label>
+        <label>Wochentag<select id="jp-slot-tag"><option value="1">Montag</option><option value="2">Dienstag</option><option value="3">Mittwoch</option><option value="4">Donnerstag</option><option value="5">Freitag</option></select></label>
+        <label>Stunde<select id="jp-slot-nummer"></select></label>
+        <label>Art<select id="jp-slot-art" onchange="jpSlotArtGeaendert()"><option value="unterricht">Unterricht</option><option value="aufsicht">Aufsicht</option></select></label>
+        <label>Klasse/Kurs<select id="jp-slot-klasse" onchange="jpSlotFaecherLaden()"></select></label>
+        <label>Fach<select id="jp-slot-fach"></select></label>
+        <label>Einzel-/Doppelstunde<select id="jp-slot-modus"><option value="einzel">Einzelstunde (45 Min.)</option><option value="doppel">Doppelstunde (90 Min.)</option></select></label>
+        <label>Aufsichtsort<input id="jp-slot-ort" maxlength="80" placeholder="z. B. Pausenhof"></label>
+        <label>Aufsicht Beginn<input id="jp-slot-von" type="time"></label>
+        <label>Aufsicht Ende<input id="jp-slot-bis" type="time"></label>
+        <button type="button" class="btn" onclick="jpSlotHinzufuegen()">Slot übernehmen</button>
+      </div>
+      <div class="jp-table-wrap"><table class="tabelle"><thead><tr><th>Tag</th><th>Stunde / Zeit</th><th>Zuordnung</th><th>Art</th><th></th></tr></thead><tbody id="jp-plan-slots"></tbody></table></div>
+      <h3>Stundenzeiten</h3>
+      <table class="tabelle jp-zeiten-tabelle"><thead><tr><th>Stunde</th><th>Beginn</th><th>Ende</th></tr></thead><tbody id="jp-zeiten-zeilen"></tbody></table>
+      <div class="ov-knoepfe"><button type="button" class="btn" onclick="jpPlanVersionSpeichern()">Stundenplan-Version speichern</button><button type="button" class="btn" onclick="jpZeitenSchliessen()">Schließen</button></div>
     </div>
   </div>
           </div>
@@ -2005,6 +2047,11 @@ function tabWechseln(t) {
     jpSchuljahrAktualisieren();
     if (document.getElementById("jp-bundesland").value) jahresplanungKalenderLaden();
   }
+  if (t === "jahresplanung" && typeof jpPlanLaden === "function" && jpGeladenesSchuljahr !== aktivesSchuljahr) {
+    jpPlanLaden()
+      .then(() => { if (document.getElementById("jp-bundesland").value) jahresplanungKalenderLaden(); })
+      .catch((e) => { document.getElementById("jp-stundenplan-hinweis").textContent = "Jahresplanung konnte nicht geladen werden: " + e.message; });
+  }
 }
 const SEITEN_HILFE = {
   klassen: ["Klassenverwaltung", "Klassen und Kurse werden schuljahresbezogen angelegt. In der Übersicht verwaltest du Schülerinnen und Schüler, Schüler-IDs, Fächer und Wichtungen. Über Export und Import sicherst oder überträgst du die Daten eines Schuljahres; „Schuljahr beenden“ erstellt zuerst eine Sicherung und entfernt danach die Daten dieses Schuljahres."],
@@ -2012,7 +2059,7 @@ const SEITEN_HILFE = {
   epochalnoten: ["Epochalnoten", "Erfasse pro Schülerin oder Schüler datierte Beobachtungen mit Text, Tags, Wertung und PDF-Anhang. Die Notiz-PDF-Vorlage enthält Schüler-IDs und PDF-Lesezeichen; beim Import wird jede Seite zugeordnet, Handschrift und Annotationen werden übernommen. Optional kannst du jede Seite prüfen und ein Datum bestätigen. Noten und Worturteile werden in der Tabelle gepflegt und als Bogen ausgegeben."],
   prozessnoten: ["Prozessnoten", "Lege für eine Klasse oder einen Kurs einen benannten Beobachtungsprozess an. Darin speicherst du pro Schülerin oder Schüler datierte Notizen mit Kriterien, Text und PDF-Anhang und trägst die Prozessnote ein. Die Notiz-PDF-Vorlage übernimmt den Prozesstitel und Schüler-IDs; importierte Seiten werden dem passenden Prozess und Kind zugeordnet. Optional prüfst du jede Seite und bestätigst ihr Datum. Prozesse können abgeschlossen, wieder geöffnet und als Bögen ausgegeben werden."],
   ebs: ["Erwartungsbild-Verwaltung", "Lade Erwartungsbilder als JSON-Dateien hoch, bearbeite sie und hinterlege bei Bedarf die Aufgabenstellung als PDF. Gespeicherte Erwartungsbilder lassen sich nach Fach, Titel oder Klassenstufe durchsuchen, sortieren und im Viewer öffnen."],
-  jahresplanung: ["Jahresplanung", "Der Prototyp zeigt eine Jahresübersicht und einen Sequenzplan mit einzelnen Unterrichtsstunden und konkreten Beispielterminen. Thema und Material erscheinen im Beispielstundenplan; Aufsicht, Fachfarben und Planversionen sind dargestellt. Einstellungen und Planänderungen sind noch nicht dauerhaft implementiert. Die Kalenderdaten sind Beispieldaten."]
+  jahresplanung: ["Jahresplanung", "Wähle das Schuljahr und Bundesland, um Ferien, Feiertage und schulinterne Ereignisse zu planen. Sequenzpläne verwalten Stunden, Lernziele, Materialien und Tags; Stundenpläne ordnen Klassen/Kurse, Fächer, Einzel- und Doppelstunden sowie Aufsichten Zeitfenstern zu. Versionen gelten ab dem angegebenen Datum. Ausfälle und Verlegungen verschieben offene Vorschlagstermine; vergangene Stunden sind geschützt. Schuljahressicherungen enthalten Jahresplanung und Ereignisse; Sequenzen lassen sich als Vorlage exportieren und als PDF drucken."]
 };
 function hilfeOeffnen() {
   const seite = SEITEN_HILFE[aktiverTab] || SEITEN_HILFE.klassen;
@@ -2148,6 +2195,14 @@ async function schuljahrBeenden(nurExport) {
   if (!sj) { hinweis("Bitte zunächst eine Klasse mit Schuljahr anlegen."); return; }
   const ks = klassen.filter((k) => (k.schuljahr || "") === sj);
   if (!ks.length) { hinweis("In diesem Schuljahr ist keine Klasse angelegt."); return; }
+  if (speicherAusstehend && !(await speichernJetzt())) {
+    hinweis("Export abgebrochen: Klassen und Noten konnten nicht gespeichert werden.");
+    return;
+  }
+  if (!(await jpSpeicherKette)) {
+    hinweis("Export abgebrochen: Ausstehende Änderungen der Jahresplanung konnten nicht gespeichert werden.");
+    return;
+  }
   if (schuelerIdsErgaenzen(klassen)) speichern();
   const redundanzen = schuelerRedundanzenPruefen(klassen);
   if (redundanzen.innerhalbKlasse.length) {
@@ -2252,6 +2307,18 @@ async function schuljahrBeenden(nurExport) {
   exp.epochalnoten = epochalNoten
     .filter((n) => ks.some((k) => k.id === n.klasseId))
     .map((n) => ({ id: n.id, bezeichnung: n.bezeichnung, klasseId: n.klasseId, klasseName: n.klasseName, fachId: n.fachId, fachName: n.fachName, halbjahr: n.halbjahr, kategorieId: n.kategorieId, farbe: n.farbe, angelegtAm: n.angelegtAm, vergebenAm: n.vergebenAm, schueler: n.schueler }));
+  try {
+    const rp = await fetch("/api/jahresplanung?schuljahr=" + encodeURIComponent(sj));
+    const dp = await rp.json();
+    if (!rp.ok) throw new Error(dp.fehler || "Jahresplanung konnte nicht gesichert werden.");
+    exp.jahresplanung = dp;
+  } catch (e) {
+    hinweis("Export abgebrochen: Jahresplanung konnte nicht gesichert werden. " + e.message);
+    return;
+  }
+  const arbeitExp = {};
+  ks.forEach((k) => { if (epArbeit[k.id]) arbeitExp[k.id] = epArbeit[k.id]; });
+  exp.epochalarbeit = arbeitExp;
   const blob = new Blob([JSON.stringify(exp, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -2259,9 +2326,6 @@ async function schuljahrBeenden(nurExport) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   // Arbeitstabelle der Epochalnoten (Noten und Worturteile der Tabelle)
-  const arbeitExp = {};
-  ks.forEach((k) => { if (epArbeit[k.id]) arbeitExp[k.id] = epArbeit[k.id]; });
-  exp.epochalarbeit = arbeitExp;
   if (nurExport) { hinweis("Sicherung des Schuljahres " + sj + " erstellt: " + ks.length + " Klasse(n)/Kurs(e) mit allen Noten, Durchschnitten und Korrekturen, dazu " + Object.keys(exp.ebs).length + " Erwartungsbild(er), " + exp.epochalnotizen.length + " Epochalnotiz(en), " + exp.prozessnoten.length + " Prozess/Prozesse der Prozessnoten und " + (exp.epochalnoten || []).length + " vergebene Epochalnote(n) ohne PDF-Anhänge; die Epochalnoten-Tabelle (" + Object.keys(arbeitExp).length + " Klasse(n)) ist enthalten. Die Datei wurde heruntergeladen, nichts wurde gelöscht."); return; }
   hinweis("Sicherung des Schuljahres " + sj + " erstellt: " + ks.length + " Klasse(n)/Kurs(e) mit allen Noten, Durchschnitten und Korrekturen, dazu " + Object.keys(exp.ebs).length + " Erwartungsbild(er), " + exp.epochalnotizen.length + " Epochalnotiz(en), " + exp.prozessnoten.length + " Prozess/Prozesse der Prozessnoten und " + (exp.epochalnoten || []).length + " vergebene Epochalnote(n) ohne PDF-Anhänge; die Epochalnoten-Tabelle (" + Object.keys(arbeitExp).length + " Klasse(n)) ist enthalten. Die Datei wurde heruntergeladen.");
   if (confirm("Möchten Sie das Schuljahr " + sj + " jetzt vollständig löschen? Alle Klassen, Schülerinnen und Schüler, Notentabellen und Korrekturen dieses Schuljahres werden vom Server entfernt; die Sicherungsdatei und gespeicherte Epochalnotizen bleiben erhalten."))
@@ -2278,6 +2342,11 @@ async function schuljahrLoeschen(sj) {
   schuljahre = schuljahre.filter((x) => x !== sj);
   if (aktivesSchuljahr === sj) aktivesSchuljahr = "";
   aufgeklappt = null;
+  let jahresplanungGeloescht = true;
+  try {
+    const r = await fetch("/api/jahresplanung?schuljahr=" + encodeURIComponent(sj), { method: "DELETE" });
+    jahresplanungGeloescht = r.ok;
+  } catch (e) { jahresplanungGeloescht = false; }
   // Korrekturen der Klassen dieses Schuljahres vom Server entfernen
   const schluessel = ks.map((k) => "__" + k.name.replace(/[^A-Za-z0-9_\-]/g, "_"));
   try {
@@ -2293,7 +2362,9 @@ async function schuljahrLoeschen(sj) {
   speichern();
   fuelleSchuljahrWahl();
   fuelleNotenKlassen(); klassenUebersicht(); ebTabelleRendern(); notenAnzeigen(); fuelleEpochalKlassen();
-  hinweis("Schuljahr " + sj + " gelöscht: " + ks.length + " Klasse(n)/Kurs(e) samt Notentabellen und Korrekturen vom Server entfernt. Die Sicherungsdatei und gespeicherte Epochalnotizen bleiben erhalten.");
+  hinweis("Schuljahr " + sj + " gelöscht: " + ks.length + " Klasse(n)/Kurs(e) samt Notentabellen und Korrekturen vom Server entfernt." +
+    (jahresplanungGeloescht ? " Jahresplanung und schulinterne Ereignisse wurden ebenfalls gelöscht." : " Die Jahresplanung konnte nicht vom Server gelöscht werden.") +
+    " Die Sicherungsdatei und gespeicherte Epochalnotizen bleiben erhalten.");
 }
 function schuljahrImportieren(ev) {
   const f = ev.target.files[0];
@@ -2330,9 +2401,23 @@ function schuljahrImportieren(ev) {
     // Scheitert das spätere Speichern (Netzwerk, abgelaufene Sitzung), sind
     // die importierten Tabellen bereits auf dem Server und gehen nicht verloren
     const fruehGespeichert = await speichernJetzt();
+    let korrekturText = "";
+    let jahresplanungImportiert = true;
+    if (exp.jahresplanung) {
+      try {
+        const rp = await fetch("/api/jahresplanung?schuljahr=" + encodeURIComponent(sj), {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(exp.jahresplanung)
+        });
+        const dp = await rp.json();
+        jahresplanungImportiert = rp.ok;
+        if (!rp.ok) korrekturText += ", Jahresplanung nicht wiederhergestellt: " + (dp.fehler || "ungültige Sicherung");
+      } catch (e) {
+        jahresplanungImportiert = false;
+        korrekturText += ", Jahresplanung konnte nicht wiederhergestellt werden";
+      }
+    }
     // Korrekturen der Sicherung wiederherstellen: nacheinander und abgewartet,
     // damit der Import erst nach Abschluss fortfährt
-    let korrekturText = "";
     if (exp.korrekturen) {
       let korGut = 0;
       for (const key of Object.keys(exp.korrekturen)) {
@@ -2341,7 +2426,7 @@ function schuljahrImportieren(ev) {
           if (r.ok) korGut++;
         } catch (e) {}
       }
-      korrekturText = ", dazu " + korGut + " Korrektur-Satz/Sätze";
+      korrekturText += ", dazu " + korGut + " Korrektur-Satz/Sätze";
     }
     // Erwartungsbilder aus der Sicherung wiederherstellen: je Kennung erneut
     // hochladen (der Server prüft und speichert sie unter derselben ID)
@@ -2403,7 +2488,10 @@ function schuljahrImportieren(ev) {
     // Bestätigung gilt der Import als gesichert; erst danach nimmt die
     // Verwaltung den regelmäßigen Noten-Abruf wieder auf
     const spaetGespeichert = await speichernJetzt();
-    const gespeichert = fruehGespeichert || spaetGespeichert;
+    const gespeichert = (fruehGespeichert || spaetGespeichert) && jahresplanungImportiert;
+    if (gespeichert && exp.jahresplanung && aktivesSchuljahr === sj) {
+      try { await jpPlanLaden(); } catch (e) {}
+    }
     try { fuelleNotenKlassen(); klassenUebersicht(); ebTabelleRendern(); notenAnzeigen(); fuelleEpochalKlassen(); fuelleProzessKlassen(); epochalNotenPanel(); epArbeitTabelle(); } catch (e) {}
     const impTabellen = Object.keys(expTabellen || {});
     const impLeistungen = impTabellen.reduce((s, key) => s + (((expTabellen[key] || {}).leistungen || []).length), 0);
@@ -2486,13 +2574,14 @@ function klasseAendern(kid, feld, wert) {
   klassen.sort((a, b) => a.name.localeCompare(b.name, "de"));
   fuelleNotenKlassen(); klassenUebersicht(); notenAnzeigen(); speichern();
 }
-function klasseLoeschen(kid) {
+async function klasseLoeschen(kid) {
   const k = klasseById(kid); if (!k) return;
   if (!confirm(typLabel(k.typ) + " „" + k.name + "“ mit allen Fächern und Schülerinnen und Schülern wirklich löschen? Die Notentabellen werden ebenfalls entfernt.")) return;
   klassen = klassen.filter((x) => x.id !== kid);
   k.faecher.forEach((f) => delete noten.tabellen[kid + "|" + f.id]);
   if (aufgeklappt === kid) aufgeklappt = null;
   fuelleNotenKlassen(); klassenUebersicht(); notenAnzeigen(); speichern();
+  if (typeof jpKlasseEntfernen === "function") await jpKlasseEntfernen(k);
 }
 function fachNeu(kid) {
   const k = klasseById(kid); if (!k) return;
@@ -3339,6 +3428,13 @@ setInterval(sitzungTicken, 1000);
 async function benutzerMenue(zeigen) {
   const b = document.getElementById("benutzer-bereich");
   if (b) b.classList.toggle("open", zeigen);
+}
+function einstellungenOeffnen() {
+  document.getElementById("einstellungen-kalenderstatus").textContent = document.getElementById("jp-kalenderstatus").textContent;
+  document.getElementById("einstellungen-overlay").classList.add("open");
+}
+function einstellungenSchliessen() {
+  document.getElementById("einstellungen-overlay").classList.remove("open");
 }
 function benutzerMenueToggle(event) {
   if (event && event.stopPropagation) event.stopPropagation();
@@ -7026,10 +7122,8 @@ async function jahresplanungBundeslandGeaendert() {
   const auswahl = document.getElementById("jp-bundesland");
   const bundesland = auswahl.value;
   jpKalenderGeneration++;
-  jpFerien = [];
-  jahresplanungWochenRendern();
   if (!bundesland) {
-    document.getElementById("jp-kalenderstatus").textContent = "Bitte Bundesland wählen.";
+    jpKalenderStatus("Bitte Bundesland wählen.");
     return;
   }
   auswahl.disabled = true;
@@ -7042,34 +7136,53 @@ async function jahresplanungBundeslandGeaendert() {
   } catch (e) {
     auswahl.value = jpGespeichertesBundesland;
     jahresplanungWocheWaehlen(jpAusgewaehlteWoche);
-    document.getElementById("jp-kalenderstatus").textContent = e.message;
+    jpKalenderStatus(e.message);
   } finally {
     auswahl.disabled = false;
   }
 }
+function jpKalenderStatus(text) {
+  document.getElementById("jp-kalenderstatus").textContent = text;
+  document.getElementById("einstellungen-kalenderstatus").textContent = text;
+}
 async function jahresplanungKalenderLaden() {
-  const status = document.getElementById("jp-kalenderstatus");
   const jahr = jpAnfangsjahr();
+  const schuljahr = aktivesSchuljahr;
   const bundesland = document.getElementById("jp-bundesland").value;
   const generation = ++jpKalenderGeneration;
-  jpFerien = [];
-  jahresplanungWochenRendern();
   if (!jahr || !bundesland) {
-    status.textContent = "Bitte ein gültiges Schuljahr und Bundesland wählen.";
+    jpKalenderStatus("Bitte ein gültiges Schuljahr und Bundesland wählen.");
     return;
   }
-  status.textContent = "Ferien und Feiertage werden geladen …";
+  jpKalenderStatus("Ferien und Feiertage werden geladen …");
   try {
+    if (jpGeladenesSchuljahr !== schuljahr) await jpPlanLaden();
+    if (generation !== jpKalenderGeneration || schuljahr !== aktivesSchuljahr || jpGeladenesSchuljahr !== schuljahr) return;
     const r = await fetch("/api/ferien?jahr=" + encodeURIComponent(jahr));
     const daten = await r.json();
     if (!r.ok) throw new Error(daten.fehler || "Kalenderabruf fehlgeschlagen.");
-    if (generation !== jpKalenderGeneration) return;
+    if (generation !== jpKalenderGeneration || schuljahr !== aktivesSchuljahr) return;
     if (daten.bundesland !== bundesland || daten.jahr !== jahr || !Array.isArray(daten.eintraege)) throw new Error("Kalenderantwort passt nicht zur Auswahl.");
-    jpFerien = daten.eintraege;
+    const plan = jpPlan;
+    const vorher = plan.kalenderVersionen;
+    const versionen = SkriptJahresplanung.kalenderAktualisieren(plan, daten.eintraege, schuljahr, jpHeute());
+    if (JSON.stringify(vorher) !== JSON.stringify(versionen)) {
+      plan.kalenderVersionen = versionen;
+      if (!(await jpPlanSofortSpeichern())) {
+        plan.kalenderVersionen = vorher;
+        throw new Error("Ferienkalender konnte nicht gespeichert werden.");
+      }
+    }
+    if (generation !== jpKalenderGeneration || schuljahr !== aktivesSchuljahr) return;
+    const kalender = versionen.slice().sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
+    jpFerien = kalender ? kalender.eintraege : [];
     jahresplanungWochenRendern();
-    status.textContent = "Geladen: " + jahr + " und " + (jahr + 1) + " · OpenHolidays API";
+    jpRendern();
+    jpKalenderStatus(kalender
+      ? "Gespeichert: " + jahr + " und " + (jahr + 1) + " · OpenHolidays API"
+      : "Für dieses vergangene Schuljahr ist kein Ferienkalender gespeichert; vergangene Vorschläge bleiben unverändert.");
   } catch (e) {
-    if (generation === jpKalenderGeneration) status.textContent = "Abruf fehlgeschlagen: " + e.message;
+    if (generation === jpKalenderGeneration) jpKalenderStatus("Abruf fehlgeschlagen; gespeicherter Kalender bleibt erhalten: " + e.message);
   }
 }
 function jpSequenzRendern() {
@@ -7162,7 +7275,8 @@ function jpZeitenSchliessen() { document.getElementById("jp-zeiten-overlay").cla
 function jahresplanungWocheVerschieben(richtung) {
   jahresplanungWocheWaehlen(jpAusgewaehlteWoche + richtung);
 }
-jpSequenzRendern();
 </script>
+<script src="/jahresplanung.js"></script>
+<script src="/jahresplanung-ui.js"></script>
 </body>
 </html>

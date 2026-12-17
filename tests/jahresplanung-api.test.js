@@ -1,0 +1,67 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const net = require("node:net");
+const crypto = require("node:crypto");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+
+test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", async (t) => {
+  const heute = new Date().toISOString().slice(0, 10);
+  const now = new Date(heute + "T00:00:00Z");
+  const startjahr = now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+  const schuljahr = startjahr + "/" + String((startjahr + 1) % 100).padStart(2, "0");
+  const ereignisdatum = startjahr + "-09-10";
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skriptorium-plan-"));
+  let child;
+  t.after(async () => {
+    if (child && child.exitCode === null && child.signalCode === null) { child.kill(); await once(child, "exit"); }
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  for (const file of ["server.js", "pdf-mini.js", "ferien.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
+  fs.mkdirSync(path.join(dir, "public"), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, "../public/jahresplanung.js"), path.join(dir, "public/jahresplanung.js"));
+  fs.mkdirSync(path.join(dir, "data"), { recursive: true });
+  const write = (file, value) => fs.writeFileSync(path.join(dir, "data", file), JSON.stringify(value));
+  const salt = "test-salt";
+  write("benutzer.json", { nutzer: "test", salz: salt, hash: crypto.scryptSync("test-password", salt, 32).toString("hex") });
+  write("klassen.json", { klassen: [{ id: "k", name: "8a", schuljahr, faecher: [{ id: "g", name: "Geschichte" }], sequenzplaene: [{ id: "s", fachId: "g", stunden: [{ id: "h1" }] }] }] });
+  const socket = net.createServer();
+  socket.listen(0, "127.0.0.1");
+  await once(socket, "listening");
+  const port = socket.address().port;
+  await new Promise((resolve) => socket.close(resolve));
+  child = spawn(process.execPath, ["server.js"], { cwd: dir, env: { ...process.env, HOST: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
+  await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => { throw new Error("Server nicht gestartet"); })]);
+  const url = "http://127.0.0.1:" + port;
+  const login = await fetch(url + "/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nutzer: "test", kennwort: "test-password" }) });
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie").split(";")[0];
+  const route = "/api/jahresplanung?schuljahr=" + encodeURIComponent(schuljahr);
+  const get = () => fetch(url + route, { headers: { cookie } });
+  const put = (plan) => fetch(url + route, {
+    method: "PUT", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(plan)
+  });
+  const plan = {
+    zeiten: [{ von: "08:00", bis: "08:45" }],
+    versionen: [{ abDatum: heute, slots: [{ id: "mo-1", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" }] }],
+    ausnahmen: [], ereignisse: [{ id: "e", start: ereignisdatum, ende: ereignisdatum, titel: "Zeugnisausgabe" }]
+  };
+  assert.deepEqual(await (await get()).json(), { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [] });
+  const eventPlan = { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [{ start: ereignisdatum, ende: ereignisdatum, titel: "Zeugnisausgabe" }] };
+  assert.equal((await put(eventPlan)).status, 200);
+  assert.deepEqual(await (await get()).json(), eventPlan);
+  const invalid = structuredClone(plan);
+  invalid.versionen[0].slots[0].klasseId = "nicht-vorhanden";
+  assert.equal((await put(invalid)).status, 400);
+  const invalidKalender = structuredClone(plan);
+  invalidKalender.kalenderVersionen = [{ abDatum: heute, eintraege: [{ start: "kein Datum", ende: heute, name: "Ferien", art: "ferien" }] }];
+  assert.equal((await put(invalidKalender)).status, 400);
+  plan.kalenderVersionen = [{ abDatum: heute, eintraege: [{ start: ereignisdatum, ende: ereignisdatum, name: "Ferien", art: "ferien" }] }];
+  assert.equal((await put(plan)).status, 200);
+  assert.deepEqual(await (await get()).json(), plan);
+  assert.equal((await fetch(url + route, { method: "DELETE", headers: { cookie } })).status, 200);
+  assert.deepEqual(await (await get()).json(), { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [] });
+});
