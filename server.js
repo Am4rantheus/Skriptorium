@@ -1,5 +1,5 @@
 // Skriptorium: lokaler Server für Erwartungsbilder, Klassen- und Notenverwaltung.
-// Keine Abhängigkeiten, keine Datenbank, keine externen APIs: Alle Daten liegen
+// Keine Abhängigkeiten und keine Datenbank: Alle Daten liegen
 // als JSON-Dateien im Ordner data/ und sind manuell editierbar.
 // Start: node server.js  (optional: PORT=8080 HOST=127.0.0.1)
 
@@ -25,6 +25,7 @@ const EPOCHALNOTE_ARBEIT = path.join(DATA, "epochalnoten-arbeit.json"); // Arbei
 const BENUTZER_FILE = path.join(DATA, "benutzer.json");
 const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
+const { BUNDESLAENDER, ferienAbrufen } = require("./ferien");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
 
@@ -498,6 +499,35 @@ async function api(req, res, url) {
     b.einstellungen.theme = String(d.theme);
     schreibeJson(BENUTZER_FILE, b);
     return sendeJson(res, 200, { ok: true, theme: b.einstellungen.theme });
+  }
+
+  if (url.pathname === "/api/ferien-einstellung" && req.method === "GET") {
+    const b = leseBenutzer();
+    return sendeJson(res, 200, { bundesland: (b && b.einstellungen && b.einstellungen.bundesland) || "" });
+  }
+  if (url.pathname === "/api/ferien-einstellung" && req.method === "PUT") {
+    const d = await leseJsonBody(req);
+    if (!d || !BUNDESLAENDER.has(d.bundesland)) return sendeJson(res, 400, { fehler: "Bitte ein gültiges Bundesland wählen." });
+    const b = leseBenutzer();
+    if (!b) return sendeJson(res, 404, { fehler: "Benutzer nicht gefunden." });
+    if (!b.einstellungen) b.einstellungen = {};
+    b.einstellungen.bundesland = d.bundesland;
+    schreibeJson(BENUTZER_FILE, b);
+    return sendeJson(res, 200, { bundesland: d.bundesland });
+  }
+  if (url.pathname === "/api/ferien" && req.method === "GET") {
+    const b = leseBenutzer();
+    const bundesland = b && b.einstellungen && b.einstellungen.bundesland;
+    const text = url.searchParams.get("jahr") || "";
+    if (!BUNDESLAENDER.has(bundesland) || !/^\d{4}$/.test(text) || Number(text) < 1900 || Number(text) > 9998)
+      return sendeJson(res, 400, { fehler: "Bundesland oder Anfangsjahr fehlt." });
+    try {
+      const eintraege = await ferienAbrufen(bundesland, Number(text));
+      return sendeJson(res, 200, { bundesland, jahr: Number(text), eintraege });
+    } catch (e) {
+      console.error("Ferienabruf fehlgeschlagen:", e.message);
+      return sendeJson(res, 502, { fehler: "Ferien und Feiertage konnten nicht geladen werden. Internetverbindung und Verfügbarkeit des Kalenderdienstes prüfen." });
+    }
   }
 
   // Benutzername ändern (nur angemeldet; das Kennwort bestätigt die Änderung)

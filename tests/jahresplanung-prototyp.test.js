@@ -5,10 +5,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8");
-const start = html.indexOf("const jpWochenStart =");
+const start = html.indexOf("let jpWochenStart =");
 const end = html.indexOf("</script>", start);
 assert.ok(start !== -1 && end !== -1);
-const script = html.slice(start, end).replace(/jahresplanungWochenRendern\(\);\s*jpSequenzRendern\(\);\s*jahresplanungWocheWaehlen\(jpAusgewaehlteWoche\);/, "");
+const script = html.slice(start, end).replace(/jpSequenzRendern\(\);\s*$/, "");
 
 function setup() {
   function element() {
@@ -61,4 +61,14 @@ test("Ungeplante Beispielstunden werden ergänzt und ISO-Kalenderwochen korrekt 
   assert.equal(vm.runInContext("jpStunden[3].termin", context), "");
   assert.equal(context.jpKalenderwoche(new Date(Date.UTC(2026, 11, 28))), 53);
   assert.equal(context.jpKalenderwoche(new Date(Date.UTC(2027, 0, 4))), 1);
+});
+
+test("Nur gültige Schuljahre bestimmen den Kalenderzeitraum", () => {
+  const { context } = setup();
+  context.aktivesSchuljahr = "2026/27";
+  assert.equal(context.jpAnfangsjahr(), 2026);
+  context.aktivesSchuljahr = "2026/2027";
+  assert.equal(context.jpAnfangsjahr(), 2026);
+  context.aktivesSchuljahr = "2026/30";
+  assert.equal(context.jpAnfangsjahr(), null);
 });

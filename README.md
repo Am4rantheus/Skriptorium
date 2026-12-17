@@ -12,7 +12,7 @@ Skriptorium ist eine lokal betriebene Webanwendung zur Verwaltung von Klassen, N
 - **Kopfnoten:** In Klassen der Sekundarstufe I Beobachtungen zu Mitarbeit, Fleiß, Ordnung und Betragen erfassen und zusammenstellen. „Speichern“ übernimmt auch eine noch nicht hinzugefügte Notiz des gewählten Bereichs.
 - **Sicherung und Auswertung:** Schuljahresdaten exportieren und wieder importieren; Notenverläufe und Auswertungen zu Erwartungsbildern anzeigen.
 - **Benutzerkonto:** Anmeldung, Kennwortänderung, automatische Abmeldung und anpassbare Bewertungsraster.
-- **Jahresplanung (Prototyp):** Beispielansichten für Schulwochen, einzelne Sequenzstunden und einen farbigen Wochenstundenplan mit Aufsicht. Änderungen an den Beispieldaten gelten nur bis zum Neuladen. Stundenplan-Versionierung, automatische Terminverschiebung, konfigurierbare Stundenzeiten und der Abruf von Ferien und Feiertagen sind noch nicht implementiert.
+- **Jahresplanung (Prototyp):** Die Klassenverwaltung ist über die Jahresplanung erreichbar. Nach Auswahl des Bundeslands zeigt die Wochenübersicht Ferien und Feiertage des Anfangsjahres des gewählten Schuljahres und des Folgejahres. Die Daten stammen aus der [OpenHolidays API](https://www.openholidaysapi.org/) und stehen unter der [ODbL](https://opendatacommons.org/licenses/odbl/); sie sind auf regionale Abweichungen zu prüfen. Beim Abruf werden Bundesland und Zeitraum an den Dienst übertragen. Internetzugang ist erforderlich; bei Fehlern wird kein Ersatzkalender angezeigt. Sequenz- und Stundenplan sind weiterhin Beispiele ohne dauerhafte Speicherung; Planversionierung, Terminverschiebung und Stundenzeiten-Einstellungen sind noch nicht implementiert.
 
 ## Vorschau
 
@@ -39,7 +39,7 @@ Skriptorium kann direkt mit Node.js oder als Docker-Container betrieben werden. 
 
 ### Node.js
 
-Voraussetzung ist eine installierte Node.js-Version.
+Voraussetzung ist Node.js 18 oder neuer.
 
 ```bash
 npm start

@@ -15,7 +15,7 @@ test("Alternative Korrektur schreibt nur in die zugeordnete Leistung und erhält
     if (child && child.exitCode === null && child.signalCode === null) { child.kill(); await once(child, "exit"); }
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  for (const file of ["server.js", "pdf-mini.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
+  for (const file of ["server.js", "pdf-mini.js", "ferien.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
   fs.mkdirSync(path.join(dir, "data", "eb"), { recursive: true });
   const write = (file, value) => fs.writeFileSync(path.join(dir, "data", file), JSON.stringify(value));
   const salt = "test-salt";
@@ -39,6 +39,12 @@ test("Alternative Korrektur schreibt nur in die zugeordnete Leistung und erhält
   const cookie = login.headers.get("set-cookie").split(";")[0];
   const put = (route, data) => fetch(url + route, { method: "PUT", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(data) });
   const get = async () => (await (await fetch(url + "/api/noten", { headers: { cookie } })).json()).tabellen["k|f"];
+  assert.equal((await fetch(url + "/api/ferien-einstellung")).status, 401);
+  assert.equal((await put("/api/ferien-einstellung", { bundesland: "ungültig" })).status, 400);
+  assert.equal((await put("/api/ferien-einstellung", { bundesland: "BY" })).status, 200);
+  const land = await (await fetch(url + "/api/ferien-einstellung", { headers: { cookie } })).json();
+  assert.equal(land.bundesland, "BY");
+  assert.equal((await fetch(url + "/api/ferien?jahr=kein-jahr", { headers: { cookie } })).status, 400);
   const zuordnung = { ebId: "basis", klasse: "9a", schuelerId: "s1", alternativeId: "alternative" };
   assert.equal((await put("/api/noten/alternative", { ...zuordnung, alternativeId: "fremd" })).status, 400);
   assert.equal((await put("/api/noten/alternative", zuordnung)).status, 200);
