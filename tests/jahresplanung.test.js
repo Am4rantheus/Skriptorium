@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { berechneStunden, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei } = require("../public/jahresplanung.js");
+const { berechneStunden, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde } = require("../public/jahresplanung.js");
 
 function basisPlan() {
   return {
@@ -43,6 +43,47 @@ test("Jahresbereich und Planvalidierung prüfen Zeitfenster und Überschneidunge
   historisch.zeiten = [{ von: "09:00", bis: "09:45" }];
   historisch.versionen.push({ abDatum: "2027-01-01", zeiten: historisch.zeiten, slots: [] });
   assert.deepEqual(planValidieren(historisch, "2026/27"), []);
+});
+
+test("Stundenlänge wird aus der Startzeit berechnet und Pausen entstehen durch Zeitlücken", () => {
+  const plan = {
+    zeiten: [{ von: "08:00" }, { von: "09:00" }],
+    dauerMinuten: 45,
+    versionen: [{ abDatum: "2026-08-01", dauerMinuten: 45, zeiten: [{ von: "08:00" }, { von: "09:00" }],
+      slots: [
+        { id: "mo-1", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" },
+        { id: "mo-2", tag: 1, slot: 2, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" }
+      ] }],
+    ausnahmen: [], ereignisse: []
+  };
+  assert.equal(zeitfensterEnde(plan.zeiten, 0, 45), "08:45");
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  plan.zeiten[1].von = "08:40";
+  plan.versionen[0].zeiten[1].von = "08:40";
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+});
+
+test("Schulinterne freie Tage verschieben Sequenztermine und sperren den Stundenplan", () => {
+  const plan = basisPlan();
+  plan.ereignisse.push({ id: "frei", start: "2026-08-03", ende: "2026-08-03", titel: "Beweglicher Ferientag", art: "freier-tag" });
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03"), true);
+  assert.equal(berechneStunden(plan, klassenMitStunden(1), "2026/27", [], "2026-08-01").stunden[0].datum, "2026-08-04");
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+});
+
+test("Parallelklassen führen dieselbe Fachsequenz unabhängig nach ihren eigenen Wochen-Slots fort", () => {
+  const plan = basisPlan();
+  plan.versionen[0].slots.push({ id: "fr-k2", tag: 5, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k2", fachId: "g" });
+  plan.ausnahmen.push({ stundeId: "h1", typ: "ausfall", vonDatum: "2026-08-03" });
+  const klassen = klassenMitStunden(2);
+  klassen.push({
+    id: "k2", name: "8b", schuljahr: "2026/27",
+    sequenzplaene: [{ id: "seq2", fachId: "g", titel: "Europa", startDatum: "2026-08-01",
+      stunden: [{ id: "k2-h1" }, { id: "k2-h2" }] }]
+  });
+  const { stunden } = berechneStunden(plan, klassen, "2026/27", [], "2026-08-01");
+  assert.deepEqual(stunden.filter((x) => x.klasseId === "k").map((x) => x.datum), ["2026-08-04", "2026-08-05"]);
+  assert.deepEqual(stunden.filter((x) => x.klasseId === "k2").map((x) => x.datum), ["2026-08-07", "2026-08-14"]);
 });
 
 test("Schulinterne Ereignisse lassen sich ohne Stundenplan speichern", () => {

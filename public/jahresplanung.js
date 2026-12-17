@@ -4,6 +4,16 @@
   const DATUM = /^\d{4}-\d{2}-\d{2}$/;
   const UHRZEIT = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
+  function zeitfensterEnde(zeiten, index, dauerMinuten = 45) {
+    const zeit = (zeiten || [])[index];
+    if (!zeit || !UHRZEIT.test(zeit.von || "")) return "";
+    if (UHRZEIT.test(zeit.bis || "")) return zeit.bis;
+    const [stunden, minuten] = zeit.von.split(":").map(Number);
+    const ende = stunden * 60 + minuten + dauerMinuten;
+    if (ende >= 24 * 60) return "";
+    return String(Math.floor(ende / 60)).padStart(2, "0") + ":" + String(ende % 60).padStart(2, "0");
+  }
+
   function datumPlus(datum, tage) {
     const wert = new Date(datum + "T00:00:00Z");
     wert.setUTCDate(wert.getUTCDate() + tage);
@@ -33,8 +43,12 @@
     if (!Array.isArray(plan.zeiten) || plan.zeiten.length > 12 ||
         (Array.isArray(plan.versionen) && plan.versionen.length > 0 && plan.zeiten.length < 1))
       fehler.push("Es sind 1 bis 12 Zeitfenster erforderlich.");
+    if (plan.dauerMinuten !== undefined && (!Number.isInteger(plan.dauerMinuten) || plan.dauerMinuten < 15 || plan.dauerMinuten > 180))
+      fehler.push("Die Dauer einer Unterrichtsstunde muss zwischen 15 und 180 Minuten liegen.");
     (Array.isArray(plan.zeiten) ? plan.zeiten : []).forEach((zeit, index) => {
-      if (!zeit || typeof zeit !== "object" || !UHRZEIT.test(zeit.von || "") || !UHRZEIT.test(zeit.bis || "") || zeit.von >= zeit.bis)
+      if (!zeit || typeof zeit !== "object" || !UHRZEIT.test(zeit.von || "") ||
+          (zeit.bis !== undefined && (!UHRZEIT.test(zeit.bis || "") || zeit.von >= zeit.bis)) ||
+          (zeit.bis === undefined && !UHRZEIT.test(zeitfensterEnde(plan.zeiten, index, plan.dauerMinuten || 45))))
         fehler.push("Zeitfenster " + (index + 1) + " ist ungültig.");
     });
     if (!Array.isArray(plan.versionen) || plan.versionen.length > 100) fehler.push("Die Stundenplan-Versionen sind ungültig.");
@@ -52,10 +66,15 @@
       const zeitbelegung = [];
       const ids = new Set();
       const versionZeiten = Array.isArray(version.zeiten) ? version.zeiten : plan.zeiten;
+      const dauerMinuten = version.dauerMinuten || plan.dauerMinuten || 45;
+      if (!Number.isInteger(dauerMinuten) || dauerMinuten < 15 || dauerMinuten > 180)
+        fehler.push("Die Dauer einer Unterrichtsstunde ist ungültig.");
       if (!Array.isArray(versionZeiten) || versionZeiten.length < 1 || versionZeiten.length > 12)
         fehler.push("Eine Stundenplan-Version benötigt 1 bis 12 Zeitfenster.");
       (Array.isArray(versionZeiten) ? versionZeiten : []).forEach((zeit, index) => {
-        if (!zeit || typeof zeit !== "object" || !UHRZEIT.test(zeit.von || "") || !UHRZEIT.test(zeit.bis || "") || zeit.von >= zeit.bis)
+        if (!zeit || typeof zeit !== "object" || !UHRZEIT.test(zeit.von || "") ||
+            (zeit.bis !== undefined && (!UHRZEIT.test(zeit.bis || "") || zeit.von >= zeit.bis)) ||
+            (zeit.bis === undefined && !UHRZEIT.test(zeitfensterEnde(versionZeiten, index, dauerMinuten))))
           fehler.push("Zeitfenster " + (index + 1) + " einer Stundenplan-Version ist ungültig.");
       });
       version.slots.forEach((slot) => {
@@ -80,7 +99,7 @@
           belegt.add(schluessel);
         }
         const von = eigeneAufsichtszeit ? slot.von : versionZeiten[slot.slot - 1]?.von;
-        const bis = eigeneAufsichtszeit ? slot.bis : versionZeiten[slot.slot - 1 + (slot.modus === "doppel" ? 1 : 0)]?.bis;
+        const bis = eigeneAufsichtszeit ? slot.bis : zeitfensterEnde(versionZeiten, slot.slot - 1 + (slot.modus === "doppel" ? 1 : 0), dauerMinuten);
         if (von && bis) {
           if (zeitbelegung.some((x) => x.tag === slot.tag && von < x.bis && bis > x.von))
             fehler.push("Unterricht oder Aufsicht überschneiden sich zeitlich.");
@@ -110,7 +129,8 @@
     (Array.isArray(plan.ereignisse) ? plan.ereignisse : []).forEach((ereignis) => {
       if (!ereignis || !datumGueltig(ereignis.start) || !datumGueltig(ereignis.ende) ||
           ereignis.start < bereich.start || ereignis.ende > bereich.ende || ereignis.ende < ereignis.start ||
-          typeof ereignis.titel !== "string" || !ereignis.titel.trim() || ereignis.titel.length > 160)
+          typeof ereignis.titel !== "string" || !ereignis.titel.trim() || ereignis.titel.length > 160 ||
+          (ereignis.art !== undefined && !["ereignis", "freier-tag"].includes(ereignis.art)))
         fehler.push("Ein Ereignis benötigt einen Titel und einen gültigen Datumsbereich im Schuljahr.");
     });
     if (plan.kalenderVersionen !== undefined) {
@@ -147,7 +167,8 @@
 
   function unterrichtsfrei(plan, ferien, datum) {
     return kalenderFuerDatum(plan, ferien, datum).some((x) =>
-      (x.art === "ferien" || x.art === "feiertag") && x.start <= datum && x.ende >= datum);
+      (x.art === "ferien" || x.art === "feiertag") && x.start <= datum && x.ende >= datum) ||
+      (plan.ereignisse || []).some((x) => x.art === "freier-tag" && x.start <= datum && x.ende >= datum);
   }
 
   function kalenderAktualisieren(plan, eintraege, schuljahr, heute) {
@@ -314,7 +335,7 @@
     return { stunden, ausfaelle, konflikte };
   }
 
-  const api = { schuljahrBereich, planValidieren, berechneStunden, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, kalenderAktualisieren };
+  const api = { schuljahrBereich, planValidieren, berechneStunden, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, kalenderAktualisieren, zeitfensterEnde };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkriptJahresplanung = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
