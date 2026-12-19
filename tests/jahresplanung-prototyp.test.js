@@ -36,6 +36,21 @@ test("Schuljahrbeginn und ISO-Kalenderwochen werden korrekt berechnet", () => {
   assert.equal(context.jpKalenderwoche(new Date(Date.UTC(2027, 0, 4))), 1);
 });
 
+test("Der ICS-Import ist nur in der Jahresübersicht sichtbar", () => {
+  const elemente = new Map();
+  for (const id of ["jp-ics-import", "jp-nav-jahr", "jp-nav-sequenz", "jp-nav-stundenplan",
+    "jp-inhalt-jahr", "jp-inhalt-sequenz", "jp-inhalt-stundenplan"]) {
+    elemente.set(id, { hidden: false, classList: { toggle() {} }, setAttribute() {} });
+  }
+  context.document = { getElementById: (id) => elemente.get(id) };
+  context.jahresplanungAnsicht("sequenz");
+  assert.equal(elemente.get("jp-ics-import").hidden, true);
+  context.jahresplanungAnsicht("stundenplan");
+  assert.equal(elemente.get("jp-ics-import").hidden, true);
+  context.jahresplanungAnsicht("jahr");
+  assert.equal(elemente.get("jp-ics-import").hidden, false);
+});
+
 test("Vorlagenimport erhält Terminanker und Stunden-IDs und lehnt andere Stundenzahlen ab", () => {
   const sequenz = { id: "s", fachId: "f", startPosition: 7, startDatum: "2027-01-21", stunden: [{ id: "h1" }, { id: "h2" }] };
   const meldungen = [];

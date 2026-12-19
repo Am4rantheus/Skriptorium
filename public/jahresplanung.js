@@ -63,6 +63,9 @@
       fehler.push("Es sind 1 bis 12 Zeitfenster erforderlich.");
     if (plan.dauerMinuten !== undefined && (!Number.isInteger(plan.dauerMinuten) || plan.dauerMinuten < 15 || plan.dauerMinuten > 180))
       fehler.push("Die Dauer einer Unterrichtsstunde muss zwischen 15 und 180 Minuten liegen.");
+    if (plan.aWocheStart !== undefined && (!datumGueltig(plan.aWocheStart) ||
+        plan.aWocheStart < bereich.start || plan.aWocheStart > bereich.ende))
+      fehler.push("Der Beginn der ersten A-Woche muss im Schuljahr liegen.");
     (Array.isArray(plan.zeiten) ? plan.zeiten : []).forEach((zeit, index) => {
       if (!zeit || typeof zeit !== "object" || !UHRZEIT.test(zeit.von || "") ||
           (zeit.bis !== undefined && (!UHRZEIT.test(zeit.bis || "") || zeit.von >= zeit.bis)) ||
@@ -113,21 +116,28 @@
           return;
         }
         if (slot.modus === "doppel" && slot.slot >= (versionZeiten || []).length) fehler.push("Eine Doppelstunde benötigt ein folgendes Zeitfenster.");
+        if (slot.woche !== undefined && !["beide", "A", "B"].includes(slot.woche))
+          fehler.push("Die A-/B-Woche eines Slots ist ungültig.");
+        if (["A", "B"].includes(slot.woche) && !datumGueltig(plan.aWocheStart))
+          fehler.push("Für A-/B-Wochen muss der Beginn der ersten A-Woche festgelegt werden.");
+        const wochen = slot.woche === "A" || slot.woche === "B" ? [slot.woche] : ["A", "B"];
         const belegtVon = slot.slot;
         const belegtBis = slot.slot + (slot.modus === "doppel" ? 1 : 0);
         for (let nummer = belegtVon; !eigeneAufsichtszeit && nummer <= belegtBis; nummer++) {
-          const schluessel = slot.tag + ":" + nummer;
-          if (belegt.has(schluessel)) fehler.push("Unterrichtsslots überschneiden sich an einem Wochentag.");
-          belegt.add(schluessel);
+          wochen.forEach((woche) => {
+            const schluessel = woche + ":" + slot.tag + ":" + nummer;
+            if (belegt.has(schluessel)) fehler.push("Unterrichtsslots überschneiden sich an einem Wochentag.");
+            belegt.add(schluessel);
+          });
         }
         const zeitraum = slotZeitraum(slot, versionZeiten, dauerMinuten, version.doppelOhnePause === true);
         const von = zeitraum?.von;
         const bis = zeitraum?.bis;
         if (!von || !bis || von >= bis) fehler.push("Ein Unterrichts- oder Aufsichtsslot hat ungültige Zeiten.");
         if (von && bis) {
-          if (zeitbelegung.some((x) => x.tag === slot.tag && von < x.bis && bis > x.von))
+          if (zeitbelegung.some((x) => x.tag === slot.tag && x.wochen.some((w) => wochen.includes(w)) && von < x.bis && bis > x.von))
             fehler.push("Unterricht oder Aufsicht überschneiden sich zeitlich.");
-          zeitbelegung.push({ tag: slot.tag, von, bis });
+          zeitbelegung.push({ tag: slot.tag, von, bis, wochen });
         }
         const id = String(slot.id || "");
         if (!/^[A-Za-z0-9_-]{1,80}$/.test(id) || ids.has(id)) fehler.push("Slot-Kennungen müssen eindeutig und gültig sein.");
@@ -154,7 +164,9 @@
       if (!ereignis || !datumGueltig(ereignis.start) || !datumGueltig(ereignis.ende) ||
           ereignis.start < bereich.start || ereignis.ende > bereich.ende || ereignis.ende < ereignis.start ||
           typeof ereignis.titel !== "string" || !ereignis.titel.trim() || ereignis.titel.length > 160 ||
-          (ereignis.art !== undefined && !["ereignis", "freier-tag"].includes(ereignis.art)))
+          (ereignis.art !== undefined && !["ereignis", "freier-tag", "notenstopp", "zeugnis"].includes(ereignis.art)) ||
+          (ereignis.schulfrei !== undefined && typeof ereignis.schulfrei !== "boolean") ||
+          (ereignis.stufe !== undefined && !["beide", "sek1", "sek2"].includes(ereignis.stufe)))
         fehler.push("Ein Ereignis benötigt einen Titel und einen gültigen Datumsbereich im Schuljahr.");
     });
     if (plan.kalenderVersionen !== undefined) {
@@ -189,13 +201,33 @@
     return version ? version.eintraege : [];
   }
 
-  function unterrichtsfrei(plan, ferien, datum) {
-    return kalenderFuerDatum(plan, ferien, datum).some((x) =>
-      (x.art === "ferien" || x.art === "feiertag") && x.start <= datum && x.ende >= datum) ||
-      (plan.ereignisse || []).some((x) => x.art === "freier-tag" && x.start <= datum && x.ende >= datum);
+  function ereignisGiltFuerStufe(ereignis, stufe) {
+    return !ereignis.stufe || ereignis.stufe === "beide" || ereignis.stufe === stufe;
   }
 
-  function unterrichtsRaster(plan, schuljahr, ferien, klasseId, fachId, berechnet) {
+  function aOderBWoche(plan, datum) {
+    if (!datumGueltig(plan.aWocheStart) || !datumGueltig(datum)) return null;
+    const montag = (d) => {
+      const zeit = Date.parse(d + "T00:00:00Z");
+      const tag = new Date(zeit).getUTCDay();
+      return zeit - ((tag + 6) % 7) * TAGES_MS;
+    };
+    const wochen = Math.round((montag(datum) - montag(plan.aWocheStart)) / (7 * TAGES_MS));
+    return ((wochen % 2) + 2) % 2 === 0 ? "A" : "B";
+  }
+
+  function slotGiltAmDatum(plan, slot, datum) {
+    return !slot.woche || slot.woche === "beide" || slot.woche === aOderBWoche(plan, datum);
+  }
+
+  function unterrichtsfrei(plan, ferien, datum, stufe) {
+    return kalenderFuerDatum(plan, ferien, datum).some((x) =>
+      (x.art === "ferien" || x.art === "feiertag") && x.start <= datum && x.ende >= datum) ||
+      (plan.ereignisse || []).some((x) => (x.art === "freier-tag" || x.schulfrei === true) &&
+        ereignisGiltFuerStufe(x, stufe) && x.start <= datum && x.ende >= datum);
+  }
+
+  function unterrichtsRaster(plan, schuljahr, ferien, klasseId, fachId, berechnet, stufe) {
     const bereich = schuljahrBereich(schuljahr);
     if (!bereich || !plan) return [];
     const result = [];
@@ -206,9 +238,9 @@
       if (tag === 0 || tag === 6) continue;
       const version = (plan.versionen || []).filter((x) => x.abDatum <= datum)
         .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
-      const slots = (version?.slots || []).filter((x) => x.tag === tag && x.art === "unterricht" &&
+      const slots = (version?.slots || []).filter((x) => x.tag === tag && x.art === "unterricht" && slotGiltAmDatum(plan, x, datum) &&
         x.klasseId === klasseId && x.fachId === fachId).sort((a, b) => a.slot - b.slot);
-      if (unterrichtsfrei(plan, ferien, datum)) {
+      if (unterrichtsfrei(plan, ferien, datum, stufe)) {
         result.push({ datum, art: "unterrichtsfrei" });
         continue;
       }
@@ -290,17 +322,16 @@
     const reserviert = new Set();
     const datumFuerTag = (datum) => (new Date(datum + "T00:00:00Z").getUTCDay() + 6) % 7 + 1;
     const versionFuer = (datum) => (plan.versionen || []).filter((v) => v.abDatum <= datum).sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
-    const ferienfrei = (datum) => !unterrichtsfrei(plan, ferien, datum);
-    function findeSlot(abDatum, klasseId, fachId, gewuenschterSlot, nurDatum, mindestSlot = 1) {
+    function findeSlot(abDatum, klasseId, fachId, gewuenschterSlot, nurDatum, mindestSlot = 1, stufe) {
       for (let tagOffset = 0; tagOffset < 731; tagOffset++) {
         const datum = datumPlus(abDatum, tagOffset);
         if (nurDatum && datum !== abDatum) break;
         if (datum > bereich.ende) break;
-        if (datumFuerTag(datum) > 5 || !ferienfrei(datum)) continue;
+        if (datumFuerTag(datum) > 5 || unterrichtsfrei(plan, ferien, datum, stufe)) continue;
         const version = versionFuer(datum);
         if (!version) continue;
         const moegliche = version.slots.filter((slot) =>
-          slot.tag === datumFuerTag(datum) && slot.art === "unterricht" &&
+          slot.tag === datumFuerTag(datum) && slot.art === "unterricht" && slotGiltAmDatum(plan, slot, datum) &&
           slot.klasseId === klasseId && slot.fachId === fachId &&
           (datum !== abDatum || slot.slot >= mindestSlot) &&
           (gewuenschterSlot === undefined || slot.slot === gewuenschterSlot))
@@ -320,17 +351,26 @@
     const paare = new Map();
     (klassen || []).forEach((klasse) => {
       if (klasse.schuljahr !== schuljahr) return;
-      (klasse.sequenzplaene || []).forEach((sequenz) => {
+      const segmente = (klasse.sequenzplaene || []).map((sequenz) => ({ sequenz, offen: false }));
+      (klasse.unzugeordneteStunden || []).forEach((stunde) => {
+        segmente.push({ sequenz: { fachId: stunde.fachId, startDatum: stunde.startDatum,
+          startPosition: stunde.startPosition, stunden: [stunde] }, offen: true });
+      });
+      if ((klasse.unzugeordneteStunden || []).length) {
+        segmente.sort((a, b) => (a.sequenz.startDatum || bereich.start).localeCompare(b.sequenz.startDatum || bereich.start) ||
+          (a.sequenz.startPosition ?? 0) - (b.sequenz.startPosition ?? 0));
+      }
+      segmente.forEach(({ sequenz, offen }) => {
         if (!sequenz || !sequenz.fachId || !Array.isArray(sequenz.stunden)) return;
         const schluessel = klasse.id + "|" + sequenz.fachId;
         if (!paare.has(schluessel)) paare.set(schluessel, { klasse, fachId: sequenz.fachId, lektionen: [] });
-        sequenz.stunden.forEach((stunde) => paare.get(schluessel).lektionen.push({ klasse, sequenz, stunde }));
+        sequenz.stunden.forEach((stunde) => paare.get(schluessel).lektionen.push({ klasse, sequenz, stunde, offen }));
       });
     });
 
     for (const paar of paare.values()) {
       const raster = paar.lektionen.some((x) => Number.isInteger(x.sequenz.startPosition) && x.sequenz.startPosition >= 0)
-        ? unterrichtsRaster(plan, schuljahr, ferien, paar.klasse.id, paar.fachId, null).filter((x) => x.slot) : [];
+        ? unterrichtsRaster(plan, schuljahr, ferien, paar.klasse.id, paar.fachId, null, paar.klasse.stufe || "sek1").filter((x) => x.slot) : [];
       let cursor = bereich.start;
       let cursorSlot = 1;
       for (const eintrag of paar.lektionen) {
@@ -343,7 +383,7 @@
           cursorSlot = anker.slot.slot;
         }
         const stunde = eintrag.stunde;
-        const basis = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot);
+        const basis = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot, paar.klasse.stufe || "sek1");
         const ausnahme = (plan.ausnahmen || []).find((x) => x.stundeId === stunde.id);
         let konflikt = "";
         let termin = basis;
@@ -354,11 +394,11 @@
           ausfaelle.push({ datum: basis.datum, slot: basis.slot, klasseId: paar.klasse.id, fachId: paar.fachId, stundeId: stunde.id });
           cursor = basis.datum;
           cursorSlot = basis.slot.slot + (basis.slot.modus === "doppel" ? 2 : 1);
-          termin = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot);
+          termin = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot, paar.klasse.stufe || "sek1");
         } else if (ausnahme && basis && ausnahme.typ === "verlegung") {
           const zuFrueh = ausnahme.zielDatum < basis.datum ||
             (ausnahme.zielDatum === basis.datum && ausnahme.zielSlot < basis.slot.slot);
-          const ziel = zuFrueh ? null : findeSlot(ausnahme.zielDatum, paar.klasse.id, paar.fachId, ausnahme.zielSlot, true);
+          const ziel = zuFrueh ? null : findeSlot(ausnahme.zielDatum, paar.klasse.id, paar.fachId, ausnahme.zielSlot, true, 1, paar.klasse.stufe || "sek1");
           if (!ziel) {
             konflikt = "Der Verlegungsslot ist im gültigen Stundenplan nicht verfügbar.";
             konflikte.push({ stundeId: stunde.id, meldung: konflikt });
@@ -372,6 +412,7 @@
         const objekt = {
           klasseId: paar.klasse.id, klasseName: paar.klasse.name, fachId: paar.fachId,
           sequenzId: eintrag.sequenz.id, sequenzTitel: eintrag.sequenz.titel || "",
+          sequenzOffen: eintrag.offen,
           stundeId: stunde.id, thema: stunde.thema || "", lernziel: stunde.lernziel || "",
           material: stunde.material || "", tags: Array.isArray(stunde.tags) ? stunde.tags : [],
           basisDatum: basis && basis.datum, basisSlot: basis && basis.slot, datum: termin && termin.datum,
@@ -392,7 +433,7 @@
     return { stunden, ausfaelle, konflikte };
   }
 
-  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, kalenderAktualisieren, zeitfensterEnde, slotZeitraum };
+  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, ereignisGiltFuerStufe, aOderBWoche, slotGiltAmDatum, kalenderAktualisieren, zeitfensterEnde, slotZeitraum };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkriptJahresplanung = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

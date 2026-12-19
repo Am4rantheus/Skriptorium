@@ -55,6 +55,18 @@ test("Sequenzplan-PDF initialisiert die erste Seite vor der Ausgabe", async () =
   assert.equal(ausgegeben, true);
 });
 
+test("Vergangene freie Tage können nicht nachträglich verändert werden", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const context = vm.createContext({ SkriptJahresplanung: require("../public/jahresplanung.js"), aktivesSchuljahr: "2026/27" });
+  vm.runInContext(code, context);
+  context.jpHeute = () => "2026-09-10";
+  const vorher = { start: "2026-09-09", ende: "2026-09-11", art: "freier-tag" };
+  assert.equal(context.jpEreignisAendertVergangenheit(vorher, { ...vorher, titel: "Neuer Titel" }), false);
+  assert.equal(context.jpEreignisAendertVergangenheit(vorher, { ...vorher, stufe: "sek1" }), true);
+  assert.equal(context.jpEreignisAendertVergangenheit(vorher, null), true);
+  assert.equal(context.jpEreignisAendertVergangenheit(null, { ...vorher, start: "2026-09-10" }), false);
+});
+
 test("Neue Zeitfenster verändern alte Versionen ohne eigene Zeiten nicht", async () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("async function jpPlanVersionSpeichern()");
@@ -75,4 +87,61 @@ test("Neue Zeitfenster verändern alte Versionen ohne eigene Zeiten nicht", asyn
   await context.jpPlanVersionSpeichern();
   assert.equal(context.jpPlan.versionen[0].zeiten[0].von, "08:00");
   assert.equal(context.jpPlan.versionen[1].zeiten[0].von, "09:00");
+});
+
+test("Bearbeitete freie Stunde wird ohne neue Kennung einer Sequenz zugeordnet", () => {
+    const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+    const planung = require("../public/jahresplanung.js");
+    const klasse = { id: "k", name: "8a", schuljahr: "2026/27", stufe: "sek1",
+      faecher: [{ id: "f", name: "Deutsch" }], sequenzplaene: [] };
+    const fach = klasse.faecher[0];
+    const plan = { zeiten: [{ von: "08:00" }], versionen: [{ abDatum: "2026-08-01",
+      slots: [{ id: "slot", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "f" }] }],
+      ausnahmen: [], ereignisse: [] };
+    const elemente = {
+      "jp-sequenz-neu-fehler": { textContent: "" },
+      "jp-sequenz-neu-name": { value: "Einstieg" },
+      "jp-sequenz-neu-farbe": { value: "#dbe5f4" },
+      "jp-sequenz-auswahl": { value: "" }
+    };
+    const ctx = vm.createContext({ SkriptJahresplanung: planung, document: { getElementById: (id) => elemente[id] },
+      aktivesSchuljahr: "2026/27", jpFerien: [], klassen: [klasse], speichern: () => {}, setTimeout,
+      hinweis: (text) => { throw new Error(text); } });
+    vm.runInContext(code, ctx);
+    ctx.jpPlan = plan;
+    ctx.jpHeute = () => "2026-08-01";
+    ctx.jpId = (() => { let n = 0; return () => "neu-" + ++n; })();
+    ctx.jpRendern = () => {};
+    ctx.jpSequenzNeuSchliessen = () => {};
+    ctx.jpFaecherNeuRendern = () => {};
+    ctx.jpSequenzWahlGeaendert = () => {};
+    ctx.jpAuswahlKlasse = () => klasse;
+    ctx.jpAuswahlFach = () => fach;
+    ctx.jpBerechneterPlan = planung.berechneStunden(plan, [klasse], "2026/27", [], ctx.jpHeute());
+    const slot = planung.unterrichtsRaster(plan, "2026/27", [], "k", "f", ctx.jpBerechneterPlan)[0];
+    ctx.jpRasterFeldAendern(klasse, fach, slot, "thema", "Gedicht");
+    const id = klasse.unzugeordneteStunden[0].id;
+    ctx.jpBerechneterPlan = planung.berechneStunden(plan, [klasse], "2026/27", [], ctx.jpHeute());
+    ctx.jpRasterAuswahl.add("2026-08-03|1");
+    ctx.jpSequenzNeuSpeichern({ preventDefault() {} });
+    assert.equal(elemente["jp-sequenz-neu-fehler"].textContent, "");
+    assert.equal(klasse.unzugeordneteStunden.length, 0);
+    assert.equal(klasse.sequenzplaene[0].stunden[0].id, id);
+    assert.equal(klasse.sequenzplaene[0].stunden[0].thema, "Gedicht");
+
+    ctx.jpBerechneterPlan = planung.berechneStunden(plan, [klasse], "2026/27", [], ctx.jpHeute());
+    const naechste = planung.unterrichtsRaster(plan, "2026/27", [], "k", "f", ctx.jpBerechneterPlan)
+      .find((x) => x.datum === "2026-08-10");
+    ctx.jpRasterFeldAendern(klasse, fach, naechste, "thema", "Fortsetzung");
+    const weitereId = klasse.unzugeordneteStunden[0].id;
+    plan.ausnahmen.push({ id: "ausfall", stundeId: weitereId, typ: "ausfall", vonDatum: "2026-08-10" });
+    ctx.jpBerechneterPlan = planung.berechneStunden(plan, [klasse], "2026/27", [], ctx.jpHeute());
+    ctx.jpRasterAuswahl.add("2026-08-17|1");
+    elemente["jp-sequenz-neu-name"].value = "Fortsetzung";
+    ctx.jpSequenzNeuSpeichern({ preventDefault() {} });
+    const nachher = planung.berechneStunden(plan, [klasse], "2026/27", [], ctx.jpHeute()).stunden.find((x) => x.stundeId === weitereId);
+    assert.equal(elemente["jp-sequenz-neu-fehler"].textContent, "");
+    assert.equal(nachher.basisDatum, "2026-08-10");
+    assert.equal(nachher.datum, "2026-08-17");
+    assert.equal(nachher.konflikt, "");
 });

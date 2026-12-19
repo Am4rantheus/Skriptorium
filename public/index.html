@@ -102,6 +102,10 @@
   .jp-sequenz td:last-child { min-width: 190px; }
   .jp-stundenplan, .jp-editor-layout .tabelle { table-layout: fixed; min-width: 800px; }
   .jp-stundenplan th:first-child, .jp-editor-layout .tabelle th:first-child { width: 140px; }
+  .jp-stundenplan tbody th { text-align: center; vertical-align: middle; }
+  .jp-stundenplan tbody th small { display: block; font-size: 11px; }
+  .jp-stundenplan .jp-pausenzeile th { background: #555; color: #fff; }
+  #jp-ics-import[hidden] { display: none; }
   .jp-stundenplan td { overflow-wrap: anywhere; }
   .jp-stundenplan .jp-fach { font-weight: bold; }
   .jp-stundenplan .jp-material { display: block; margin-top: 4px; font-size: 11px; color: #444; }
@@ -147,6 +151,11 @@
   .jp-feld-aktion { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .jp-doppel { font-size: 10px; font-weight: normal; }
   .jp-konflikt { border: 1px solid #a22; padding: 4px 6px; color: #900; font-size: 11px; }
+  .jp-notentermine { border-left: 4px solid #b52338; padding: 6px 10px; margin: 8px 0; }
+  .tabelle td.jp-wochentag-wichtig { background: #f7dbe4 !important; color: #43141f; }
+  .tabelle td.jp-wochentag-event { background: #dceafa !important; color: #17314b; }
+  html.theme-dunkel .tabelle td.jp-wochentag-wichtig { background: #693e4d !important; color: #f1e8eb; }
+  html.theme-dunkel .tabelle td.jp-wochentag-event { background: #304d69 !important; color: #e8eef5; }
   .jp-hinweis { border-left: 5px solid #111; padding: 8px 10px; background: #f5f5f5; font-size: 12px; margin-top: 12px; }
   html.theme-sepia .jp-setup, html.theme-sepia .jp-hinweis { background: #eee3ca; }
   html.theme-sepia .jp-viewbtn { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
@@ -502,6 +511,7 @@
   html.theme-dunkel .panel h2 { border-bottom-color: #e6e8ea; }
   html.theme-dunkel .tabelle th, html.theme-dunkel .tabelle td { border-color: #e6e8ea; }
   html.theme-dunkel .tabelle th { background: #22262a; color: #e6e8ea; }
+  html.theme-dunkel .jp-stundenplan .jp-pausenzeile th { background: #555; color: #fff; }
   html.theme-dunkel .tabelle tbody tr:nth-child(even) td { background: #414850; }
   html.theme-dunkel .tabelle input[type="text"]:focus, html.theme-dunkel .tabelle input[type="number"]:focus { border-color: #e6e8ea; background: #2b2f33; color: #e6e8ea; }
   html.theme-dunkel .status { color: #e6e8ea; background: #383e44; border-color: #e6e8ea; }
@@ -1042,6 +1052,7 @@
                   Schuljahr: <select id="jp-schuljahr" aria-label="Schuljahr" onchange="jpSchuljahrWechseln()"></select>
                   <button type="button" class="btn" onclick="jpJahresplanJsonExportieren()">Schuljahr-Backup exportieren (.json)</button>
                   <label class="btn">Schuljahr-Backup importieren (.json)<input type="file" accept=".json,application/json" onchange="schuljahrImportieren(event)" hidden></label>
+                  <label class="btn" id="jp-ics-import">.ics-Datei importieren<input type="file" id="jp-ics-datei" accept=".ics,text/calendar" onchange="jpIcsImportieren(event)" hidden></label>
                 </div>
               <p id="jp-kalenderstatus" class="klein" role="status"></p>
             </div>
@@ -1060,14 +1071,7 @@
                     <ul class="jp-agenda" id="jp-demo-agenda"></ul>
                     <p class="klein" id="jp-leere-woche">Für diese Woche sind keine Unterrichtsstunden oder Ereignisse eingetragen.</p>
                     <h4>Schulinterne Ereignisse</h4>
-                    <form class="jp-event-form" onsubmit="jpEreignisHinzufuegen(event)">
-                      <label>Titel<input id="jp-event-titel" maxlength="160" required placeholder="z. B. Zeugnisausgabe"></label>
-                      <label>Art<select id="jp-event-art"><option value="ereignis">Schulinternes Ereignis</option><option value="freier-tag">Unterrichtsfreier Tag</option></select></label>
-                      <label>Von<input id="jp-event-start" type="date" required></label>
-                      <label>Bis<input id="jp-event-ende" type="date" required></label>
-                      <button class="btn" type="submit">Eintragen</button>
-                    </form>
-                    <label class="btn" style="display:inline-block">.ics-Datei importieren<input type="file" id="jp-ics-datei" accept=".ics,text/calendar" onchange="jpIcsImportieren(event)" hidden></label>
+                    <button class="btn" type="button" onclick="jpEreignisOeffnen()">Ereignis hinzufügen</button>
                     <ul class="jp-event-liste" id="jp-event-liste"></ul>
                     <button type="button" class="btn" style="margin-top:8px" onclick="jahresplanungAnsicht('stundenplan')">Wochenstundenplan öffnen</button>
                   </section>
@@ -1082,12 +1086,21 @@
                   <button type="button" class="btn" onclick="jpRasterAuswahlLeeren()">Auswahl aufheben</button>
                   <button type="button" class="btn" onclick="jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen()">Stundenplan bearbeiten</button>
                 </div>
-                <p class="klein">Ersten und letzten unbelegten Unterrichtstermin markieren, um eine zusammenhängende Sequenz anzulegen. Ferien, Feiertage und Ausfälle sind grau dargestellt.</p>
-                <div id="jp-sequenz-filter" class="zeile" aria-label="Sequenzen ein- und ausblenden"></div>
-                <div class="jp-table-wrap jp-raster">
+                <p class="klein">Stunden können vor der Sequenzzuordnung bearbeitet werden. Ersten und letzten noch nicht zugeordneten Termin markieren, um eine Sequenz anzulegen.</p>
+                <div id="jp-notentermine" class="jp-notentermine" hidden></div>
+                <div class="zeile">
+                  <button type="button" class="btn" onclick="jpTabellenAnsicht('stunden')">Unterrichtsstunden</button>
+                  <button type="button" class="btn" onclick="jpTabellenAnsicht('wochen')">Schulwochen</button>
+                </div>
+                <div class="jp-table-wrap jp-raster" id="jp-stundenansicht">
                   <table class="tabelle">
-                    <thead><tr><th>Auswahl</th><th>Datum</th><th>Stunde</th><th>Sequenz / Status</th></tr></thead>
+                    <thead><tr><th>Auswahl</th><th>Datum</th><th>Stunde</th><th>Sequenz / Status</th><th>Thema</th><th>Lernziel</th><th>Materialien</th><th>Tags</th><th>Termin</th></tr></thead>
                     <tbody id="jp-unterrichtsraster"></tbody>
+                  </table>
+                </div>
+                <div class="jp-table-wrap jp-raster" id="jp-wochenansicht" hidden>
+                  <table class="tabelle"><thead><tr><th>KW</th><th>SW</th><th>Ferien</th><th>Datum</th><th>Mo</th><th>Di</th><th>Mi</th><th>Do</th><th>Fr</th></tr></thead>
+                    <tbody id="jp-wochentabelle"></tbody>
                   </table>
                 </div>
                 <details id="jp-sequenz-details" open>
@@ -1132,6 +1145,38 @@
                 <div id="jp-stundenplan-hinweis" class="jp-hinweis"></div>
               </div>
             </div>
+  <div class="modal-overlay" id="jp-event-overlay" onclick="if (event.target === this) jpEreignisSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-event-dialog-titel" style="max-width:560px">
+      <button type="button" class="btn modal-close" onclick="jpEreignisSchliessen()" aria-label="Schließen">X</button>
+      <h2 id="jp-event-dialog-titel">Schulereignis</h2>
+      <form class="jp-plan-form" onsubmit="jpEreignisHinzufuegen(event)">
+        <label>Titel<input id="jp-event-titel" maxlength="160" required></label>
+        <label>Art<select id="jp-event-art"><option value="ereignis">Schulinternes Ereignis</option><option value="notenstopp">Notenstopp</option><option value="zeugnis">Zeugnisausgabe</option></select></label>
+        <label>Schulstufe<select id="jp-event-stufe"><option value="beide">Sek I und Sek II</option><option value="sek1">Sek I</option><option value="sek2">Sek II</option></select></label>
+        <label>Von<input id="jp-event-start" type="date" required></label>
+        <label>Bis<input id="jp-event-ende" type="date" required></label>
+        <label><span><input id="jp-event-schulfrei" type="checkbox" style="width:auto"> Schulfrei für die gewählte Stufe</span></label>
+        <p id="jp-event-fehler" role="alert"></p>
+        <button class="btn" type="submit">Speichern</button>
+      </form>
+    </div>
+  </div>
+    <div class="modal-overlay" id="jp-status-overlay" onclick="if (event.target === this) jpStatusSchliessen()">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-status-titel" style="max-width:560px">
+        <button type="button" class="btn modal-close" onclick="jpStatusSchliessen()" aria-label="Schließen">X</button>
+        <h2 id="jp-status-titel">Unterrichtstermin bearbeiten</h2>
+        <p id="jp-status-info"></p>
+        <div id="jp-status-neu">
+          <button type="button" class="btn" onclick="jpStatusAusfall()">Unterricht fällt aus</button>
+          <div class="jp-event-form">
+            <label>Neuer Termin<input id="jp-status-datum" type="date" onchange="jpStatusSlotsLaden()"></label>
+            <label>Stunde<select id="jp-status-slot"></select></label>
+            <button type="button" class="btn" onclick="jpStatusVerlegen()">Verlegen</button>
+          </div>
+        </div>
+        <button type="button" class="btn" id="jp-status-zurueck" onclick="jpStatusZurueck()">Ausnahme zurücknehmen</button>
+      </div>
+    </div>
   <div class="modal-overlay" id="jp-zeiten-overlay" onclick="if (event.target === this) jpZeitenSchliessen()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-zeiten-titel" style="max-width:1400px">
       <button type="button" class="btn modal-close" onclick="jpZeitenSchliessen()" aria-label="Schließen">X</button>
@@ -1140,8 +1185,11 @@
       <div class="zeile">
         <label>Gültig ab<input id="jp-plan-abdatum" type="date" onchange="jpPlanDatumGeaendert()"></label>
         <label>Name <input id="jp-plan-name" type="text" maxlength="120" placeholder="z. B. Nach den Herbstferien"></label>
+        <label>Erste A-Woche (Schulbeginn)<input id="jp-a-woche-start" type="date"></label>
+        <label>Woche bearbeiten<select id="jp-editor-woche" onchange="jpPlanSlotsRendern()"><option value="A">A-Woche</option><option value="B">B-Woche</option></select></label>
         <button type="button" class="btn" onclick="jpZeitdialogOeffnen()">Stundenzeiten ändern</button>
       </div>
+      <p class="klein">Die erste A-Woche wird aus den geladenen Ferien vorgeschlagen. Bitte den Schulbeginn prüfen; der Wechsel läuft auch in den Ferien weiter.</p>
       <div class="jp-editor-layout">
         <div class="jp-table-wrap"><table class="tabelle"><thead><tr><th>Zeit</th><th>Montag</th><th>Dienstag</th><th>Mittwoch</th><th>Donnerstag</th><th>Freitag</th></tr></thead><tbody id="jp-editor-wochenplan"></tbody></table></div>
         <aside class="jp-editor-auswahl"><strong>Fächer und Einträge</strong><p class="klein">Ziehen oder auswählen</p><div id="jp-editor-palette"></div></aside>
@@ -1172,6 +1220,7 @@
         <label for="jp-slot-nummer" id="jp-slot-nummer-label">Stunde</label><select id="jp-slot-nummer"></select>
         <label for="jp-slot-name" id="jp-slot-name-label">Bezeichnung</label><input id="jp-slot-name" type="text" maxlength="120">
         <label for="jp-slot-modus" id="jp-slot-modus-label">Dauer</label><select id="jp-slot-modus"><option value="einzel">Einzelstunde</option><option value="doppel">Doppelstunde</option></select>
+        <label for="jp-slot-woche">Gültig in</label><select id="jp-slot-woche"><option value="beide">Jeder Woche</option><option value="A">A-Wochen</option><option value="B">B-Wochen</option></select>
         <label for="jp-slot-ort">Raum / Ort</label><input id="jp-slot-ort" type="text" maxlength="80">
         <label for="jp-slot-farbe" id="jp-slot-farbe-label">Fachfarbe</label><input id="jp-slot-farbe" type="color" value="#dbe5f4">
         <label for="jp-slot-start" id="jp-slot-start-label">Abweichender Beginn (optional)</label><input id="jp-slot-start" type="time">
@@ -7093,6 +7142,8 @@ function jpKalenderwoche(datum) {
   return Math.ceil(((donnerstag.getTime() - jahresanfang) / 86400000 + 1) / 7);
 }
 function jahresplanungAnsicht(ansicht) {
+  const icsImport = document.getElementById("jp-ics-import");
+  if (icsImport) icsImport.hidden = ansicht !== "jahr";
   ["jahr", "sequenz", "stundenplan"].forEach((name) => {
     const nav = document.getElementById("jp-nav-" + name);
     const inhalt = document.getElementById("jp-inhalt-" + name);

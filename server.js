@@ -26,7 +26,7 @@ const BENUTZER_FILE = path.join(DATA, "benutzer.json");
 const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
 const { BUNDESLAENDER, ferienAbrufen } = require("./ferien");
-const { planValidieren, schuljahrBereich } = require("./public/jahresplanung");
+const { planValidieren, schuljahrBereich, slotGiltAmDatum } = require("./public/jahresplanung");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
 
@@ -799,6 +799,8 @@ async function api(req, res, url) {
         for (const sequenz of klasse.sequenzplaene || []) {
           for (const stunde of sequenz.stunden || []) stundenMap.set(stunde.id, { klasseId: klasse.id, fachId: sequenz.fachId });
         }
+        for (const stunde of klasse.unzugeordneteStunden || [])
+          stundenMap.set(stunde.id, { klasseId: klasse.id, fachId: stunde.fachId });
       }
       for (const ausnahme of d.ausnahmen) {
         if (ausnahme.vonDatum < heute) continue;
@@ -808,7 +810,7 @@ async function api(req, res, url) {
         const tag = new Date(ausnahme.zielDatum + "T00:00:00Z").getUTCDay() || 7;
         const version = d.versionen.filter((v) => v.abDatum <= ausnahme.zielDatum).sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
         const slotVorhanden = version && version.slots.some((slot) =>
-          slot.tag === tag && slot.slot === ausnahme.zielSlot && slot.art === "unterricht" &&
+          slot.tag === tag && slot.slot === ausnahme.zielSlot && slot.art === "unterricht" && slotGiltAmDatum(d, slot, ausnahme.zielDatum) &&
           slot.klasseId === zuordnung.klasseId && slot.fachId === zuordnung.fachId);
         if (!slotVorhanden) return sendeJson(res, 400, { fehler: "Der Verlegungsslot ist an diesem Datum nicht im passenden Fachstundenplan vorhanden." });
       }

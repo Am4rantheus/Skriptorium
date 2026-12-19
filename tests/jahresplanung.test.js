@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum } = require("../public/jahresplanung.js");
+const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum, aOderBWoche } = require("../public/jahresplanung.js");
 
 function basisPlan() {
   return {
@@ -31,6 +31,22 @@ function klassenMitStunden(anzahl = 3) {
     }]
   }];
 }
+
+test("A- und B-Wochen wechseln über Ferien und den Jahreswechsel fortlaufend", () => {
+  const plan = basisPlan();
+  plan.aWocheStart = "2026-08-03";
+  plan.versionen[0].slots = [
+    { id: "a", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g", woche: "A" },
+    { id: "b", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g", woche: "B" }
+  ];
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  const ferien = [{ art: "ferien", start: "2026-08-10", ende: "2026-08-16", name: "Ferien" }];
+  const stunden = berechneStunden(plan, klassenMitStunden(3), "2026/27", ferien, "2026-08-01").stunden;
+  assert.deepEqual(stunden.map((x) => [x.datum, x.slot.id]), [["2026-08-03", "a"], ["2026-08-17", "a"], ["2026-08-24", "b"]]);
+  assert.notEqual(aOderBWoche(plan, "2026-12-28"), aOderBWoche(plan, "2027-01-04"));
+  plan.versionen[0].slots.push({ ...plan.versionen[0].slots[0], id: "konflikt", woche: "beide" });
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+});
 
 test("Jahresbereich und Planvalidierung prüfen Zeitfenster und Überschneidungen", () => {
   assert.deepEqual(schuljahrBereich("2026/27"), { start: "2026-08-01", ende: "2027-07-31" });
@@ -109,6 +125,24 @@ test("Zukünftige Stundenplanversionen verschieben Sequenztermine, erhalten aber
   assert.deepEqual(planValidieren(plan, "2026/27"), []);
 });
 
+test("Nicht zugeordnete Stunden behalten Inhalt und Kennung bei Stundenplanänderung", () => {
+  const plan = basisPlan();
+  const klassen = klassenMitStunden(0);
+  klassen[0].unzugeordneteStunden = [{ id: "offen", fachId: "g", startDatum: "2026-08-04",
+    startPosition: 1, thema: "Einführung", material: "Karte", tags: ["🧭"] }];
+  const vorher = berechneStunden(plan, klassen, "2026/27", [], "2026-08-01").stunden[0];
+  assert.equal(vorher.datum, "2026-08-04");
+  assert.equal(vorher.sequenzOffen, true);
+  plan.versionen.push({ abDatum: "2026-08-04", slots: [
+    { id: "do", tag: 4, slot: 2, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" }
+  ] });
+  const nachher = berechneStunden(plan, klassen, "2026/27", [], "2026-08-01").stunden[0];
+  assert.equal(nachher.datum, "2026-08-06");
+  assert.equal(nachher.stundeId, vorher.stundeId);
+  assert.equal(nachher.thema, "Einführung");
+  assert.equal(nachher.material, "Karte");
+});
+
 test("Ausgewählte Startposition folgt auch früheren Stundenplanterminen ohne Vergangenes zu ändern", () => {
   const plan = basisPlan();
   const klassen = klassenMitStunden(1);
@@ -130,6 +164,24 @@ test("Schulinterne freie Tage verschieben Sequenztermine und sperren den Stunden
   assert.equal(unterrichtsfrei(plan, [], "2026-08-03"), true);
   assert.equal(berechneStunden(plan, klassenMitStunden(1), "2026/27", [], "2026-08-01").stunden[0].datum, "2026-08-04");
   assert.deepEqual(planValidieren(plan, "2026/27"), []);
+});
+
+test("Schulfreie Ereignisse blockieren nur die gewählte Stufe und alte freie Tage bleiben global", () => {
+  const plan = basisPlan();
+  plan.ereignisse.push({ id: "termin", start: "2026-08-03", ende: "2026-08-03",
+    titel: "Notenstopp", art: "notenstopp", stufe: "sek2", schulfrei: true });
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03", "sek1"), false);
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03", "sek2"), true);
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03"), false);
+  const klassen = klassenMitStunden(1);
+  klassen[0].stufe = "sek2";
+  assert.equal(berechneStunden(plan, klassen, "2026/27", [], "2026-08-01").stunden[0].datum, "2026-08-04");
+  klassen[0].stufe = "sek1";
+  assert.equal(berechneStunden(plan, klassen, "2026/27", [], "2026-08-01").stunden[0].datum, "2026-08-03");
+  plan.ereignisse[0] = { id: "alt", start: "2026-08-03", ende: "2026-08-03", titel: "Frei", art: "freier-tag" };
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03"), true);
+  assert.equal(unterrichtsfrei(plan, [], "2026-08-03", "sek1"), true);
 });
 
 test("Parallelklassen führen dieselbe Fachsequenz unabhängig nach ihren eigenen Wochen-Slots fort", () => {
