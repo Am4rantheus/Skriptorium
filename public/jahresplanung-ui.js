@@ -14,6 +14,8 @@ var jpSpeicherKette = Promise.resolve(true);
 var jpEventId = 0;
 var jpEventBearbeitenId = null;
 var jpStatusStunde = null;
+var jpStundenansichtModus = "kommende";
+var jpTagSuche = "";
 var jpTagNamen = ["", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"];
 var jpStandardzeiten = [
   "08:00", "08:50", "09:55", "10:45", "11:45", "12:35"
@@ -106,6 +108,7 @@ async function jpPlanLaden() {
   jpGeladenesSchuljahr = schuljahr;
   const kalender = (jpPlan.kalenderVersionen || []).slice().sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
   jpFerien = kalender ? kalender.eintraege : [];
+  if (typeof jpWochenAnkerAktualisieren === "function") jpWochenAnkerAktualisieren();
   jpAuswahlenLaden();
   jpWochenRendern();
   jahresplanungWocheWaehlen(jpAusgewaehlteWoche);
@@ -120,6 +123,8 @@ function jpPlanSpeichern() {
       const r = await fetch("/api/jahresplanung?schuljahr=" + encodeURIComponent(schuljahr), {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: daten
       });
+      const wochenzeile = zelle.closest("tr");
+      if (wochenzeile) wochenzeile.dataset.tags += " " + (eintrag.stunde?.tags || []).join(" ").toLocaleLowerCase("de");
       const antwort = await r.json();
       if (!r.ok) throw new Error(antwort.fehler || "Stundenplan konnte nicht gespeichert werden.");
       document.getElementById("status").textContent = "Jahresplanung gespeichert: " + new Date().toLocaleTimeString("de-DE");
@@ -420,11 +425,15 @@ function jpSequenzRendern() {
   jpWochenTabelleRendern(klasse, jpAuswahlFach(klasse));
   tbody.innerHTML = "";
   const termine = new Map(jpBerechneterPlan.stunden.map((x) => [x.stundeId, x]));
+  const rasterNummern = new Map(SkriptJahresplanung.unterrichtsRaster(jpPlan, aktivesSchuljahr, jpFerien,
+    klasse?.id, jpAuswahlFach(klasse)?.id, jpBerechneterPlan, klasse?.stufe || "sek1")
+    .filter((x) => x.stunde).map((x) => [x.stunde.stundeId, x.laufendeNummer]));
   (sequenz?.stunden || []).forEach((stunde, index) => {
     const termin = termine.get(stunde.id);
     const row = tbody.insertRow();
     row.dataset.stundeId = stunde.id;
-    row.insertCell().textContent = String(index + 1);
+    row.dataset.tags = (stunde.tags || []).join(" ").toLocaleLowerCase("de");
+    row.insertCell().textContent = String(rasterNummern.get(stunde.id) || index + 1);
     const datenzelle = row.insertCell();
     datenzelle.textContent = termin?.datum ? new Date(termin.datum + "T12:00:00Z").toLocaleDateString("de-DE", { dateStyle: "medium", timeZone: "UTC" }) + " · " + (termin.slot?.slot || "") + ". Std." : "Kein passender Fachslot";
     if (termin?.ausnahme?.typ === "ausfall") datenzelle.append(document.createElement("br"), document.createTextNode("Ausfall · weitergeschoben"));
@@ -438,6 +447,7 @@ function jpSequenzRendern() {
     const schreibbar = !termin?.vergangen;
     ["thema", "lernziel", "material", "tags"].forEach((feld) => {
       const zelle = row.insertCell();
+      if (feld === "thema") zelle.classList.add("jp-thema-cell");
       const eingabe = document.createElement(feld === "material" ? "textarea" : "input");
       if (feld === "tags") eingabe.value = (stunde.tags || []).join(", ");
       else eingabe.value = stunde[feld] || "";
@@ -457,13 +467,24 @@ function jpSequenzRendern() {
   document.getElementById("jp-sequenzmeldung").textContent = sequenz
     ? (sequenz.stunden || []).length + " Stunde(n) · " + jpBerechneterPlan.konflikte.length + " Planungsproblem(e) im Schuljahr."
     : "Lege für eine Klasse/Kurs und ein Fach eine Sequenz an.";
+  jpStundenTagsFiltern();
 }
 function jpUnterrichtsRasterRendern(klasse, fach) {
   const tbody = document.getElementById("jp-unterrichtsraster");
   tbody.innerHTML = "";
   if (!klasse || !fach) return;
   const sequenzen = (klasse.sequenzplaene || []).filter((x) => x.fachId === fach.id);
-  const eintraege = SkriptJahresplanung.unterrichtsRaster(jpPlan, aktivesSchuljahr, jpFerien, klasse.id, fach.id, jpBerechneterPlan, klasse.stufe || "sek1");
+  const alleEintraege = SkriptJahresplanung.unterrichtsRaster(jpPlan, aktivesSchuljahr, jpFerien, klasse.id, fach.id, jpBerechneterPlan, klasse.stufe || "sek1");
+  const heute = jpHeute();
+  const kommende = alleEintraege.filter((x) => x.datum >= heute && x.slot && x.art === "unterricht");
+  const naechsteStunde = kommende.find((x) => x.stunde?.stundeId) || kommende[0];
+  const eintraege = alleEintraege.slice();
+  if (jpStundenansichtModus !== "gesamt") {
+    eintraege.sort((a, b) => {
+      const aZukunft = a.datum >= heute, bZukunft = b.datum >= heute;
+      return aZukunft !== bZukunft ? (aZukunft ? -1 : 1) : a.datum.localeCompare(b.datum);
+    });
+  }
   let letzteFerien = "";
   eintraege.forEach((eintrag) => {
     const ferien = jpKalenderInWoche(eintrag.datum, eintrag.datum).find((x) =>
@@ -474,7 +495,7 @@ function jpUnterrichtsRasterRendern(klasse, fach) {
         const row = tbody.insertRow();
         row.className = "jp-unterrichtsfrei";
         const zelle = row.insertCell();
-        zelle.colSpan = 9;
+        zelle.colSpan = 10;
         zelle.textContent = (ferien.name || "Ferien") + " · " + ferien.start + "–" + ferien.ende;
       }
       letzteFerien = key;
@@ -483,7 +504,13 @@ function jpUnterrichtsRasterRendern(klasse, fach) {
     letzteFerien = "";
     const row = tbody.insertRow();
     if (eintrag.stunde) row.dataset.stundeId = eintrag.stunde.stundeId;
+    row.dataset.tags = (eintrag.stunde?.tags || []).join(" ").toLocaleLowerCase("de");
+    const istVergangen = eintrag.datum < heute;
+    if (istVergangen) row.classList.add("jp-past-lesson");
+    if (naechsteStunde && naechsteStunde.datum === eintrag.datum &&
+        naechsteStunde.slot?.slot === eintrag.slot?.slot) row.classList.add("jp-next-lesson");
     const auswahl = row.insertCell();
+    row.insertCell().textContent = eintrag.laufendeNummer || "—";
     row.insertCell().textContent = new Date(eintrag.datum + "T12:00:00Z").toLocaleDateString("de-DE", { dateStyle: "medium", timeZone: "UTC" });
     row.insertCell().textContent = eintrag.slot ? eintrag.slot.slot + ". Std." + (eintrag.slot.modus === "doppel" ? " · Doppelstunde" : "") : "—";
     const status = row.insertCell();
@@ -531,10 +558,11 @@ function jpUnterrichtsRasterRendern(klasse, fach) {
     }
     ["thema", "lernziel", "material", "tags"].forEach((feld) => {
       const zelle = row.insertCell();
+      if (feld === "thema") zelle.classList.add("jp-thema-cell");
       if (eintrag.art !== "unterricht") return;
       const eingabe = document.createElement(feld === "material" ? "textarea" : "input");
       eingabe.value = feld === "tags" ? (eintrag.stunde?.tags || []).join(", ") : eintrag.stunde?.[feld] || "";
-      eingabe.disabled = eintrag.datum < jpHeute();
+      eingabe.disabled = istVergangen;
       eingabe.setAttribute("aria-label", feld + " am " + eintrag.datum);
       eingabe.addEventListener("change", () => jpRasterFeldAendern(klasse, fach, eintrag, feld, eingabe.value));
       zelle.appendChild(eingabe);
@@ -547,6 +575,17 @@ function jpUnterrichtsRasterRendern(klasse, fach) {
       knopf.addEventListener("click", () => jpRasterStatusOeffnen(klasse, fach, eintrag));
       aktionen.appendChild(knopf);
     }
+  });
+  jpStundenTagsFiltern();
+}
+function jpStundenansichtAendern(modus) {
+  jpStundenansichtModus = modus === "gesamt" ? "gesamt" : "kommende";
+  jpUnterrichtsRasterRendern(jpAuswahlKlasse(), jpAuswahlFach(jpAuswahlKlasse()));
+}
+function jpStundenTagsFiltern(wert = jpTagSuche) {
+  jpTagSuche = String(wert || "").trim().toLocaleLowerCase("de");
+  document.querySelectorAll("#jp-unterrichtsraster tr[data-tags], #jp-sequenzzeilen tr[data-tags], #jp-wochentabelle tr[data-tags]").forEach((row) => {
+    row.hidden = jpTagSuche && !row.dataset.tags.includes(jpTagSuche);
   });
 }
 function jpRasterStatusOeffnen(klasse, fach, eintrag) {
@@ -574,29 +613,76 @@ function jpWochenTabelleRendern(klasse, fach) {
     const arbeitswoche = gueltigeTage.some((datum) => !SkriptJahresplanung.unterrichtsfrei(jpPlan, jpFerien, datum, klasse.stufe || "sek1"));
     if (arbeitswoche) schulwoche++;
     const row = tbody.insertRow();
+    row.dataset.tags = "";
     const wochenart = SkriptJahresplanung.aOderBWoche(jpPlan, tage[0]);
-    row.insertCell().textContent = String(jpKalenderwoche(woche.start)) + (wochenart ? " · " + wochenart : "");
+    row.insertCell().textContent = String(jpKalenderwoche(woche.start));
     row.insertCell().textContent = arbeitswoche ? String(schulwoche) : "—";
+    row.insertCell().textContent = wochenart || "—";
     const kalender = jpKalenderInWoche(tage[0], tage[4]);
-    row.insertCell().textContent = kalender.filter((x) => x.art === "ferien").map((x) => x.name).join(", ");
+    const ferienzelle = row.insertCell();
+    const ferienNamen = kalender.filter((x) => x.art === "ferien").map((x) => x.name);
+    ferienzelle.textContent = ferienNamen.map((x) => x.replace(/ferien/i, "").trim() || "Ferien").join(", ");
+    ferienzelle.title = ferienNamen.join(", ");
     row.insertCell().textContent = woche.text;
     tage.forEach((datum) => {
       const zelle = row.insertCell();
       if (datum < bereich.start || datum > bereich.ende) return;
+      zelle.classList.add("jp-wochentag");
+      const datumsLabel = document.createElement("small");
+      datumsLabel.className = "jp-wochentag-datum";
+      datumsLabel.textContent = new Date(datum + "T12:00:00Z").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+      zelle.appendChild(datumsLabel);
       const ereignisse = jpPlan.ereignisse.filter((x) => x.start <= datum && x.ende >= datum &&
         SkriptJahresplanung.ereignisGiltFuerStufe(x, klasse.stufe || "sek1"));
       const frei = SkriptJahresplanung.unterrichtsfrei(jpPlan, jpFerien, datum, klasse.stufe || "sek1");
       const relevant = ereignisse.some((x) => ["notenstopp", "zeugnis"].includes(x.art));
       if (frei || relevant) zelle.classList.add("jp-wochentag-wichtig");
       else if (ereignisse.length) zelle.classList.add("jp-wochentag-event");
-      const texte = ereignisse.map((x) => x.titel);
-      if (frei) texte.push(jpTagesfreiText(datum, klasse.stufe || "sek1"));
+      ereignisse.forEach((ereignis) => {
+        const label = document.createElement("span");
+        label.className = "jp-wochentag-eventlabel";
+        label.textContent = ereignis.titel;
+        zelle.appendChild(label);
+      });
+      if (frei) {
+        const label = document.createElement("span");
+        label.className = "jp-wochentag-eventlabel";
+        label.textContent = jpTagesfreiText(datum, klasse.stufe || "sek1");
+        zelle.appendChild(label);
+      }
       raster.filter((x) => x.datum === datum && x.slot).forEach((x) =>
-        texte.push([x.slot.slot + ". Std.", x.art === "ausfall" ? "Ausfall" : x.art === "verlegt" ? "Verlegt" : "",
-          x.stunde?.thema, ...(x.stunde?.tags || [])].filter(Boolean).join(" · ")));
-      zelle.textContent = texte.join(" | ") || "—";
+        jpWochenTabelleStundeAnhaengen(zelle, x));
+      if (zelle.children.length === 1) {
+        const leer = document.createElement("span");
+        leer.textContent = "—";
+        zelle.appendChild(leer);
+      }
     });
   }
+}
+function jpWochenTabelleStundeAnhaengen(zelle, eintrag) {
+  const zeile = document.createElement("span");
+  zeile.className = "jp-wochentag-stunde";
+  const nummer = document.createElement("strong");
+  nummer.textContent = (eintrag.laufendeNummer || "—") + ".";
+  zeile.appendChild(nummer);
+  if (eintrag.stunde?.thema) {
+    const thema = document.createElement("b");
+    thema.textContent = " " + eintrag.stunde.thema;
+    zeile.appendChild(thema);
+  }
+  (eintrag.stunde?.tags || []).forEach((tag) => {
+    const tagElement = document.createElement("span");
+    tagElement.className = "jp-tag";
+    tagElement.textContent = tag;
+    zeile.appendChild(tagElement);
+  });
+  if (eintrag.art === "ausfall" || eintrag.art === "verlegt") {
+    const status = document.createElement("small");
+    status.textContent = eintrag.art === "ausfall" ? "Ausfall" : "Verlegt";
+    zeile.appendChild(status);
+  }
+  zelle.appendChild(zeile);
 }
 function jpVerlegungsSlotsLaden(select, datum, klasseId, fachId) {
   const tag = new Date(datum + "T00:00:00Z").getUTCDay();
@@ -1090,6 +1176,8 @@ function jpPlanSlots() { return jpPlanEntwurf ? jpPlanEntwurf.slots : []; }
 function jpErsteSchulwoche() {
   const bereich = SkriptJahresplanung.schuljahrBereich(aktivesSchuljahr);
   if (!bereich) return "";
+  const sommerferienMontag = SkriptJahresplanung.ersterMontagNachSommerferien(jpFerien, aktivesSchuljahr);
+  if (sommerferienMontag) return sommerferienMontag;
   for (let datum = bereich.start; datum <= bereich.ende; datum = SkriptJahresplanung.datumPlus(datum, 1)) {
     const tag = new Date(datum + "T00:00:00Z").getUTCDay();
     if (tag && tag !== 6 && !jpFerien.some((x) =>
@@ -1572,6 +1660,98 @@ function jpSequenzVorlageImportieren(event) {
 async function jpJahresplanJsonExportieren() {
   if (typeof schuljahrBeenden === "function") await schuljahrBeenden(true);
 }
+function jpJahresstatistikOeffnen() {
+  jpBerechneterPlan = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
+  const termine = jpBerechneterPlan.stunden;
+  const gehalten = termine.filter((x) => x.datum && x.datum < jpHeute() && !x.ausnahme);
+  const verschoben = termine.filter((x) => x.ausnahme?.typ === "verlegung");
+  const zukuenftig = termine.filter((x) => x.datum && x.datum >= jpHeute() && !x.ausnahme);
+  const offen = termine.filter((x) => !x.datum);
+  const werte = [
+    ["Gehaltene Stunden", gehalten.length],
+    ["Künftige Vorschläge", zukuenftig.length],
+    ["Verschobene Stunden", verschoben.length],
+    ["Ausgefallene Termine", jpBerechneterPlan.ausfaelle.length],
+    ["Ohne Terminvorschlag", offen.length],
+    ["Planungskonflikte", jpBerechneterPlan.konflikte.length]
+  ];
+  const inhalt = document.getElementById("jp-statistik-inhalt");
+  inhalt.replaceChildren();
+  werte.forEach(([titel, anzahl]) => {
+    const karte = document.createElement("div");
+    karte.className = "jp-stat";
+    const wert = document.createElement("strong");
+    wert.textContent = String(anzahl);
+    const label = document.createElement("span");
+    label.textContent = titel;
+    karte.append(wert, label);
+    inhalt.appendChild(karte);
+  });
+  document.getElementById("jp-statistik-overlay").classList.add("open");
+}
+function jpJahresstatistikSchliessen() {
+  document.getElementById("jp-statistik-overlay").classList.remove("open");
+}
+async function jpSequenzDruckAuswahl() {
+  const sequenz = jpAuswahlSequenz(jpAuswahlKlasse());
+  if (sequenz) return jpSequenzPdfDrucken();
+  if (confirm("Es ist keine Sequenz ausgewählt. Soll die gesamte Jahresübersicht als PDF gedruckt werden?"))
+    await jpJahresuebersichtPdfDrucken();
+}
+async function jpJahresuebersichtPdfDrucken() {
+  jpBerechneterPlan = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
+  const d = pdfDokument();
+  let y = PDF_RAND_MM;
+  let titelSeite = true;
+  const abschnitt = (text) => {
+    if (y + 14 > PDF_UNTEN) { pdfSeiteNeu(d); y = PDF_RAND_MM; titelSeite = false; }
+    pdfText(d, 18, y, text, 12, true);
+    y += 7;
+    pdfLinie(d, 18, y, 192, y, "0 0 0", 0.7);
+    y += 5;
+  };
+  const zeile = (text, fett = false) => {
+    const wrapped = pdfUmbruch(text, 170, 8.5, fett);
+    if (y + wrapped.length * 4.5 + 2 > PDF_UNTEN) { pdfSeiteNeu(d); y = PDF_RAND_MM; titelSeite = false; }
+    wrapped.forEach((line) => { pdfText(d, 20, y, line, 8.5, fett); y += 4.5; });
+  };
+  if (titelSeite) {
+    pdfSeiteNeu(d);
+    pdfText(d, 18, y, "Jahresübersicht · Schuljahr " + aktivesSchuljahr, 16, true);
+    y += 11;
+  }
+  const passendeKlassen = klassen.filter((klasse) => klasse.schuljahr === aktivesSchuljahr);
+  for (const klasse of passendeKlassen) {
+    for (const fach of klasse.faecher || []) {
+      abschnitt(klasse.name + " · " + fach.name);
+      const raster = SkriptJahresplanung.unterrichtsRaster(jpPlan, aktivesSchuljahr, jpFerien,
+        klasse.id, fach.id, jpBerechneterPlan, klasse.stufe || "sek1");
+      if (!raster.length) { zeile("Keine Unterrichtsslots im Stundenplan angelegt."); continue; }
+      raster.forEach((eintrag) => {
+        const datum = new Date(eintrag.datum + "T12:00:00Z").toLocaleDateString("de-DE", { dateStyle: "medium", timeZone: "UTC" });
+        if (!eintrag.slot) {
+          if (eintrag.art === "unterrichtsfrei") zeile(datum + " · " + jpTagesfreiText(eintrag.datum, klasse.stufe || "sek1"));
+          return;
+        }
+        const stunde = eintrag.stunde;
+        const sequenz = stunde && (klasse.sequenzplaene || []).find((x) => x.id === stunde.sequenzId);
+        const status = eintrag.art === "ausfall" ? " · Ausfall"
+          : eintrag.art === "verlegt" ? " · Verlegt"
+            : stunde?.ausnahme?.typ === "verlegung" ? " · Verlegt von " + stunde.ausnahme.vonDatum : "";
+        zeile((eintrag.laufendeNummer || "—") + ". Stunde · " + datum + " · " + eintrag.slot.slot + ". Std." +
+          (sequenz ? " · " + sequenz.titel : "") + status, true);
+        if (stunde?.thema) zeile("Thema: " + stunde.thema, true);
+        if (stunde?.lernziel) zeile("Lernziel: " + stunde.lernziel);
+        if (stunde?.material) zeile("Material: " + stunde.material);
+        if (stunde?.tags?.length) zeile("Tags: " + stunde.tags.join(", "));
+        y += 2;
+      });
+    }
+  }
+  if (!passendeKlassen.length) zeile("Für dieses Schuljahr sind keine Klassen oder Kurse angelegt.");
+  const titel = "Skriptorium_Jahresuebersicht_" + aktivesSchuljahr;
+  pdfOeffnen(await pdfBauen(d, titel), titel);
+}
 async function jpSequenzPdfDrucken() {
   const klasse = jpAuswahlKlasse(), fach = jpAuswahlFach(klasse), sequenz = jpAuswahlSequenz(klasse);
   if (!sequenz || !fach) { hinweis("Bitte eine Sequenz auswählen, bevor ein PDF erstellt wird."); return; }
@@ -1591,9 +1771,10 @@ async function jpSequenzPdfDrucken() {
       "Materialien: " + (stunde.material || "—"),
       "Tags: " + ((stunde.tags || []).join(", ") || "—")
     ];
-    const wrapped = lines.flatMap((line) => pdfUmbruch(line, 170, 9, false));
+    const wrapped = lines.flatMap((line, zeilenIndex) =>
+      pdfUmbruch(line, 170, 9, zeilenIndex === 0).map((text) => ({ text, fett: zeilenIndex === 0 })));
     if (y + wrapped.length * 5 + 6 > PDF_UNTEN) { pdfSeiteNeu(d); y = PDF_RAND_MM; }
-    wrapped.forEach((line) => { pdfText(d, 20, y, line, 9, false); y += 5; });
+    wrapped.forEach((line) => { pdfText(d, 20, y, line.text, 9, line.fett); y += 5; });
     pdfLinie(d, 18, y, 192, y, "0.55 0.55 0.55", 0.5); y += 5;
   });
   pdfOeffnen(await pdfBauen(d, titel), titel);

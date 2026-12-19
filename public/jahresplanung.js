@@ -216,6 +216,20 @@
     return ((wochen % 2) + 2) % 2 === 0 ? "A" : "B";
   }
 
+  function ersterMontagNachSommerferien(ferien, schuljahr) {
+    const bereich = schuljahrBereich(schuljahr);
+    if (!bereich || !Array.isArray(ferien)) return null;
+    const endeSuchbereich = datumPlus(bereich.start, 75);
+    const sommerferien = ferien.filter((eintrag) =>
+      eintrag?.art === "ferien" && /sommerferien/i.test(eintrag.name || "") &&
+      datumGueltig(eintrag.ende) && eintrag.ende >= bereich.start && eintrag.ende <= endeSuchbereich)
+      .sort((a, b) => a.ende.localeCompare(b.ende))[0];
+    if (!sommerferien) return null;
+    const tag = new Date(sommerferien.ende + "T00:00:00Z").getUTCDay();
+    const tageBisMontag = (8 - tag) % 7 || 7;
+    return datumPlus(sommerferien.ende, tageBisMontag);
+  }
+
   function slotGiltAmDatum(plan, slot, datum) {
     return !slot.woche || slot.woche === "beide" || slot.woche === aOderBWoche(plan, datum);
   }
@@ -233,6 +247,7 @@
     const result = [];
     const stunden = (berechnet?.stunden || []).filter((x) => x.klasseId === klasseId && x.fachId === fachId && x.datum);
     const ausfaelle = (berechnet?.ausfaelle || []).filter((x) => x.klasseId === klasseId && x.fachId === fachId);
+    let laufendeNummer = 0;
     for (let datum = bereich.start; datum <= bereich.ende; datum = datumPlus(datum, 1)) {
       const tag = new Date(datum + "T00:00:00Z").getUTCDay();
       if (tag === 0 || tag === 6) continue;
@@ -249,7 +264,10 @@
         const verlegung = stunden.find((x) => x.ausnahme?.typ === "verlegung" && x.basisDatum === datum && x.basisSlot?.slot === slot.slot &&
           x.ausnahme.vonDatum === datum && (x.datum !== datum || x.slot.slot !== slot.slot));
         const stunde = stunden.find((x) => x.datum === datum && x.slot.slot === slot.slot);
-        result.push({ datum, slot, art: ausfall ? "ausfall" : verlegung && !stunde ? "verlegt" : "unterricht", stunde: stunde || null });
+        const art = ausfall ? "ausfall" : verlegung && !stunde ? "verlegt" : "unterricht";
+        if (art !== "ausfall" && art !== "verlegt") laufendeNummer++;
+        result.push({ datum, slot, art, stunde: stunde || null,
+          laufendeNummer: art === "ausfall" || art === "verlegt" ? null : laufendeNummer });
       });
     }
     return result;
@@ -433,7 +451,7 @@
     return { stunden, ausfaelle, konflikte };
   }
 
-  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, ereignisGiltFuerStufe, aOderBWoche, slotGiltAmDatum, kalenderAktualisieren, zeitfensterEnde, slotZeitraum };
+  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, ereignisGiltFuerStufe, aOderBWoche, ersterMontagNachSommerferien, slotGiltAmDatum, kalenderAktualisieren, zeitfensterEnde, slotZeitraum };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkriptJahresplanung = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum, aOderBWoche } = require("../public/jahresplanung.js");
+const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum, aOderBWoche, ersterMontagNachSommerferien } = require("../public/jahresplanung.js");
 
 function basisPlan() {
   return {
@@ -46,6 +46,26 @@ test("A- und B-Wochen wechseln über Ferien und den Jahreswechsel fortlaufend", 
   assert.notEqual(aOderBWoche(plan, "2026-12-28"), aOderBWoche(plan, "2027-01-04"));
   plan.versionen[0].slots.push({ ...plan.versionen[0].slots[0], id: "konflikt", woche: "beide" });
   assert.ok(planValidieren(plan, "2026/27").some((x) => /überschneiden/.test(x)));
+});
+
+test("Erste A-Woche beginnt am Montag nach dem Ende der Sommerferien", () => {
+  const ferien = [
+    { art: "ferien", name: "Sommerferien", start: "2026-07-20", ende: "2026-08-16" },
+    { art: "ferien", name: "Herbstferien", start: "2026-10-12", ende: "2026-10-23" }
+  ];
+  assert.equal(ersterMontagNachSommerferien(ferien, "2026/27"), "2026-08-17");
+  assert.equal(ersterMontagNachSommerferien([], "2026/27"), null);
+});
+
+test("Unterrichtsraster nummeriert Unterrichtsstunden je Fach chronologisch", () => {
+  const plan = basisPlan();
+  const berechnet = berechneStunden(plan, klassenMitStunden(3), "2026/27", [], "2026-08-01");
+  const raster = unterrichtsRaster(plan, "2026/27", [], "k", "g", berechnet);
+  assert.deepEqual(raster.filter((x) => x.slot).slice(0, 9).map((x) => [x.datum, x.laufendeNummer]), [
+    ["2026-08-03", 1], ["2026-08-04", 2], ["2026-08-05", 3],
+    ["2026-08-10", 4], ["2026-08-11", 5], ["2026-08-12", 6],
+    ["2026-08-17", 7], ["2026-08-18", 8], ["2026-08-19", 9]
+  ]);
 });
 
 test("Jahresbereich und Planvalidierung prüfen Zeitfenster und Überschneidungen", () => {
