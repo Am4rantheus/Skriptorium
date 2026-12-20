@@ -471,6 +471,27 @@ function jpSequenzRendern() {
     : "Lege für eine Klasse/Kurs und ein Fach eine Sequenz an.";
   jpStundenTagsFiltern();
 }
+function jpNaechsteUnterrichtsstunde(eintraege, heute) {
+  const kommende = eintraege.filter((x) => x.datum >= heute && x.slot && x.art === "unterricht");
+  return kommende.find((x) => x.stunde?.stundeId) || kommende[0];
+}
+function jpUnterrichtsRasterZeilen(eintraege) {
+  const ferienEingefuegt = new Set();
+  const zeilen = [];
+  eintraege.forEach((eintrag) => {
+    const ferien = jpKalenderInWoche(eintrag.datum, eintrag.datum).find((x) =>
+      x.art === "ferien" && x.start <= eintrag.datum && x.ende >= eintrag.datum);
+    if (!ferien) {
+      zeilen.push({ art: "unterricht", eintrag });
+      return;
+    }
+    const key = [ferien.start, ferien.ende, ferien.name].join("|");
+    if (ferienEingefuegt.has(key)) return;
+    ferienEingefuegt.add(key);
+    zeilen.push({ art: "ferien", ferien });
+  });
+  return zeilen;
+}
 function jpUnterrichtsRasterRendern(klasse, fach) {
   const tbody = document.getElementById("jp-unterrichtsraster");
   tbody.innerHTML = "";
@@ -478,8 +499,7 @@ function jpUnterrichtsRasterRendern(klasse, fach) {
   const sequenzen = (klasse.sequenzplaene || []).filter((x) => x.fachId === fach.id);
   const alleEintraege = SkriptJahresplanung.unterrichtsRaster(jpPlan, aktivesSchuljahr, jpFerien, klasse.id, fach.id, jpBerechneterPlan, klasse.stufe || "sek1");
   const heute = jpHeute();
-  const kommende = alleEintraege.filter((x) => x.datum >= heute && x.slot && x.art === "unterricht");
-  const naechsteStunde = kommende.find((x) => x.stunde?.stundeId) || kommende[0];
+  const naechsteStunde = jpNaechsteUnterrichtsstunde(alleEintraege, heute);
   const eintraege = alleEintraege.slice();
   if (jpStundenansichtModus !== "gesamt") {
     eintraege.sort((a, b) => {
@@ -487,23 +507,16 @@ function jpUnterrichtsRasterRendern(klasse, fach) {
       return aZukunft !== bZukunft ? (aZukunft ? -1 : 1) : a.datum.localeCompare(b.datum);
     });
   }
-  let letzteFerien = "";
-  eintraege.forEach((eintrag) => {
-    const ferien = jpKalenderInWoche(eintrag.datum, eintrag.datum).find((x) =>
-      x.art === "ferien" && x.start <= eintrag.datum && x.ende >= eintrag.datum);
-    if (ferien) {
-      const key = [ferien.start, ferien.ende, ferien.name].join("|");
-      if (key !== letzteFerien) {
-        const row = tbody.insertRow();
-        row.className = "jp-unterrichtsfrei";
-        const zelle = row.insertCell();
-        zelle.colSpan = 10;
-        zelle.textContent = (ferien.name || "Ferien") + " · " + ferien.start + "–" + ferien.ende;
-      }
-      letzteFerien = key;
+  jpUnterrichtsRasterZeilen(eintraege).forEach((zeile) => {
+    if (zeile.art === "ferien") {
+      const row = tbody.insertRow();
+      row.className = "jp-unterrichtsfrei jp-ferieneintrag";
+      const zelle = row.insertCell();
+      zelle.colSpan = 10;
+      zelle.textContent = (zeile.ferien.name || "Ferien") + " · " + zeile.ferien.start + "–" + zeile.ferien.ende;
       return;
     }
-    letzteFerien = "";
+    const eintrag = zeile.eintrag;
     const row = tbody.insertRow();
     if (eintrag.stunde) row.dataset.stundeId = eintrag.stunde.stundeId;
     row.dataset.tags = (eintrag.stunde?.tags || []).join(" ").toLocaleLowerCase("de");
@@ -607,6 +620,7 @@ function jpWochenTabelleRendern(klasse, fach) {
   if (!bereich) return;
   const raster = SkriptJahresplanung.unterrichtsRaster(jpPlan, aktivesSchuljahr, jpFerien, klasse.id, fach.id,
     jpBerechneterPlan, klasse.stufe || "sek1");
+  const naechsteStunde = jpNaechsteUnterrichtsstunde(raster, jpHeute());
   let schulwoche = 0;
   for (let nummer = 1; nummer <= jpWochenAnzahl; nummer++) {
     const woche = jpDatumsbereich(nummer);
@@ -625,6 +639,7 @@ function jpWochenTabelleRendern(klasse, fach) {
     const ferienNamen = kalender.filter((x) => x.art === "ferien").map((x) => x.name);
     ferienzelle.textContent = ferienNamen.map((x) => x.replace(/ferien/i, "").trim() || "Ferien").join(", ");
     ferienzelle.title = ferienNamen.join(", ");
+    if (ferienNamen.length) ferienzelle.classList.add("jp-wochenferien");
     row.insertCell().textContent = woche.text;
     tage.forEach((datum) => {
       const zelle = row.insertCell();
@@ -638,7 +653,10 @@ function jpWochenTabelleRendern(klasse, fach) {
         SkriptJahresplanung.ereignisGiltFuerStufe(x, klasse.stufe || "sek1"));
       const frei = SkriptJahresplanung.unterrichtsfrei(jpPlan, jpFerien, datum, klasse.stufe || "sek1");
       const relevant = ereignisse.some((x) => ["notenstopp", "zeugnis"].includes(x.art));
-      if (frei || relevant) zelle.classList.add("jp-wochentag-wichtig");
+      const istFerien = jpKalenderInWoche(datum, datum).some((x) =>
+        x.art === "ferien" && x.start <= datum && x.ende >= datum);
+      if (istFerien) zelle.classList.add("jp-wochentag-ferien");
+      else if (frei || relevant) zelle.classList.add("jp-wochentag-wichtig");
       else if (ereignisse.length) zelle.classList.add("jp-wochentag-event");
       ereignisse.forEach((ereignis) => {
         const label = document.createElement("span");
@@ -653,7 +671,8 @@ function jpWochenTabelleRendern(klasse, fach) {
         zelle.appendChild(label);
       }
       raster.filter((x) => x.datum === datum && x.slot).forEach((x) =>
-        jpWochenTabelleStundeAnhaengen(zelle, x));
+        jpWochenTabelleStundeAnhaengen(zelle, x,
+          naechsteStunde && naechsteStunde.datum === x.datum && naechsteStunde.slot?.slot === x.slot?.slot));
       if (zelle.children.length === 1) {
         const leer = document.createElement("span");
         leer.textContent = "—";
@@ -662,9 +681,10 @@ function jpWochenTabelleRendern(klasse, fach) {
     });
   }
 }
-function jpWochenTabelleStundeAnhaengen(zelle, eintrag) {
+function jpWochenTabelleStundeAnhaengen(zelle, eintrag, istNaechsteStunde = false) {
   const zeile = document.createElement("span");
-  zeile.className = "jp-wochentag-stunde";
+  zeile.className = "jp-wochentag-stunde" + (istNaechsteStunde ? " jp-next-lesson" : "");
+  if (istNaechsteStunde) zeile.title = "Nächste bevorstehende Unterrichtsstunde";
   const nummer = document.createElement("strong");
   nummer.textContent = (eintrag.laufendeNummer || "—") + ".";
   zeile.appendChild(nummer);

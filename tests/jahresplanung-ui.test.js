@@ -93,6 +93,38 @@ test("Wochenübersicht übernimmt Tags aus allen Unterrichtsstunden in die Suche
   assert.match(row.dataset.tags, /🌲 wald/);
 });
 
+test("Unterrichtsraster fasst Ferien je Zeitraum zusammen und markiert die nächste Stunde", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpNaechsteUnterrichtsstunde(");
+  const end = code.indexOf("\nfunction jpUnterrichtsRasterRendern(", start);
+  const weekStart = code.indexOf("function jpWochenTabelleStundeAnhaengen(");
+  const weekEnd = code.indexOf("\nfunction jpVerlegungsSlotsLaden(", weekStart);
+  assert.ok(start >= 0 && end > start && weekStart >= 0 && weekEnd > weekStart);
+  const ferien = { art: "ferien", name: "Herbstferien", start: "2026-10-12", ende: "2026-10-16" };
+  const erstellteElemente = [];
+  const ctx = vm.createContext({
+    jpKalenderInWoche: (datum) => datum === "2026-10-13" ? [] : [ferien],
+    document: { createElement: () => {
+      const element = { appendChild() {}, className: "", title: "" };
+      erstellteElemente.push(element);
+      return element;
+    } }
+  });
+  vm.runInContext(code.slice(start, end) + code.slice(weekStart, weekEnd), ctx);
+  const zeilen = ctx.jpUnterrichtsRasterZeilen([
+    { datum: "2026-10-12", slot: null },
+    { datum: "2026-10-13", slot: null },
+    { datum: "2026-10-14", slot: null }
+  ]);
+  assert.deepEqual(Array.from(zeilen, (x) => x.art), ["ferien", "unterricht"]);
+  assert.equal(Array.from(zeilen).filter((x) => x.art === "ferien").length, 1);
+  const zelle = { closest: () => null, appendChild() {} };
+  const eintrag = { laufendeNummer: 1, art: "unterricht" };
+  ctx.jpWochenTabelleStundeAnhaengen(zelle, eintrag, true);
+  assert.match(erstellteElemente[0].className, /jp-next-lesson/);
+  assert.match(erstellteElemente[0].title, /bevorstehende Unterrichtsstunde/);
+});
+
 test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("function jpIcsImportieren(event)");

@@ -103,6 +103,7 @@
   .jp-raster { margin: 12px 0; max-height: 55vh; overflow-y: auto; }
   .jp-raster thead th { position: sticky; top: 0; z-index: 2; }
   .jp-raster .jp-unterrichtsfrei td { background: #e5e5e5 !important; color: #333; }
+  .jp-raster .jp-ferieneintrag td { background: #fdf1c9 !important; color: #3e3218; }
   .jp-raster .jp-past-lesson td { background: #e4e4e4 !important; color: #666; }
   .jp-raster .jp-next-lesson td { background: #fff1a8 !important; color: #211d0e; border-top: 2px solid #806b00; border-bottom: 2px solid #806b00; }
   .jp-raster .jp-next-lesson td:first-child { border-left: 2px solid #806b00; }
@@ -123,6 +124,7 @@
   .jp-wochentag-datum { display: block; font-size: 10px; font-weight: bold; }
   .jp-wochentag-eventlabel, .jp-wochentag-stunde { display: block; font-size: 10px; overflow-wrap: anywhere; }
   .jp-wochentag-stunde { border-top: 1px solid rgba(0,0,0,.2); padding-top: 2px; margin-top: 2px; }
+  .jp-wochentag-stunde.jp-next-lesson { background: #fff1a8; color: #211d0e; outline: 1px solid #806b00; font-weight: bold; }
   .jp-wochentag-stunde .jp-tag { margin: 1px; }
   .jp-status-aktionen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .jp-status-aktionen > .btn { justify-self: start; white-space: normal; }
@@ -188,12 +190,21 @@
   .jp-notentermine { border-left: 4px solid #b52338; padding: 6px 10px; margin: 8px 0; }
   .tabelle td.jp-wochentag-wichtig { background: #f7dbe4 !important; color: #43141f; }
   .tabelle td.jp-wochentag-event { background: #dceafa !important; color: #17314b; }
+  .tabelle td.jp-wochentag-ferien { background: #fdf1c9 !important; color: #3e3218; }
+  .tabelle td.jp-wochenferien { background: #fdf1c9 !important; color: #3e3218; font-weight: bold; }
   html.theme-dunkel .tabelle td.jp-wochentag-wichtig { background: #693e4d !important; color: #f1e8eb; }
   html.theme-dunkel .tabelle td.jp-wochentag-event { background: #304d69 !important; color: #e8eef5; }
+  html.theme-dunkel .tabelle td.jp-wochentag-ferien, html.theme-anthrazit .tabelle td.jp-wochentag-ferien { background: #6b5b2c !important; color: #fff5c2; }
   html.theme-dunkel .jp-raster .jp-past-lesson td { background: #383e44 !important; color: #b9bfc6; }
   html.theme-dunkel .jp-raster .jp-next-lesson td { background: #665c2c !important; color: #fff5c2; }
+  html.theme-dunkel .jp-raster .jp-ferieneintrag td, html.theme-anthrazit .jp-raster .jp-ferieneintrag td { background: #6b5b2c !important; color: #fff5c2; }
+  html.theme-dunkel .jp-wochentag-stunde.jp-next-lesson, html.theme-anthrazit .jp-wochentag-stunde.jp-next-lesson { background: #665c2c; color: #fff5c2; outline-color: #dfc678; }
+  html.theme-dunkel .tabelle td.jp-wochenferien, html.theme-anthrazit .tabelle td.jp-wochenferien { background: #6b5b2c !important; color: #fff5c2; }
   html.theme-dunkel .jp-wochentag-stunde { border-color: rgba(230,232,234,.25); }
   html.theme-sepia .jp-raster .jp-next-lesson td { background: #f1df9c !important; color: #302813; }
+  html.theme-sepia .jp-raster .jp-ferieneintrag td, html.theme-sepia .tabelle td.jp-wochenferien { background: #dfc678 !important; color: #302813; }
+  html.theme-sepia .tabelle td.jp-wochentag-ferien { background: #dfc678 !important; color: #302813; }
+  html.theme-sepia .jp-wochentag-stunde.jp-next-lesson { background: #f1df9c; color: #302813; outline-color: #6c5522; }
   @media (max-width: 600px) { .jp-status-verlegung { grid-template-columns: 1fr; } }
   .jp-hinweis { border-left: 5px solid #111; padding: 8px 10px; background: #f5f5f5; font-size: 12px; margin-top: 12px; }
   html.theme-sepia .jp-setup, html.theme-sepia .jp-hinweis { background: #eee3ca; }
