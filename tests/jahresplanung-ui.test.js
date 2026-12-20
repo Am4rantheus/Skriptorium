@@ -127,6 +127,85 @@ test("Tag-Suche filtert Stundenraster, Sequenzliste und Schulwochentabelle", () 
   assert.deepEqual(zeilen.map((x) => x.hidden), [false, true]);
 });
 
+test("Jahresstatistik zählt alle Fächer und ordnet Änderungen ursprünglichen Wochentagen zu", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const planung = require("../public/jahresplanung.js");
+  const klassen = [{
+    id: "k", name: "8a", schuljahr: "2026/27", stufe: "sek1",
+    faecher: [{ id: "g", name: "Geschichte" }, { id: "m", name: "Mathematik" }],
+    sequenzplaene: [
+      { id: "sg", fachId: "g", stunden: [{ id: "hg" }] },
+      { id: "sm", fachId: "m", stunden: [{ id: "hm" }] }
+    ]
+  }];
+  const plan = {
+    zeiten: [{ von: "08:00" }, { von: "09:00" }],
+    versionen: [{ abDatum: "2026-08-01", slots: [
+      { id: "g", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" },
+      { id: "m", tag: 2, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "m" },
+      { id: "m2", tag: 3, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "m" }
+    ] }],
+    ausnahmen: [
+      { stundeId: "hg", typ: "ausfall", vonDatum: "2026-08-03" },
+      { stundeId: "hm", typ: "verlegung", vonDatum: "2026-08-04", zielDatum: "2026-08-05", zielSlot: 1 }
+    ], ereignisse: []
+  };
+  const ctx = vm.createContext({ SkriptJahresplanung: planung, aktivesSchuljahr: "2026/27", jpFerien: [], klassen });
+  vm.runInContext(code, ctx);
+  ctx.jpPlan = plan;
+  ctx.jpHeute = () => "2026-08-06";
+  const berechnet = planung.berechneStunden(plan, klassen, "2026/27", [], ctx.jpHeute());
+  const statistik = ctx.jpJahresstatistikBerechnen(berechnet);
+  assert.equal(statistik.gehalten, 1);
+  assert.ok(statistik.zukuenftig > 0);
+  assert.equal(statistik.ausgefallen, 1);
+  assert.equal(statistik.verschoben, 1);
+  assert.equal(statistik.faecher.get("Geschichte").ausfall, 1);
+  assert.equal(statistik.faecher.get("Mathematik").verlegung, 1);
+  assert.equal(statistik.tage.get("Montag").ausfall, 1);
+  assert.equal(statistik.tage.get("Dienstag").verlegung, 1);
+});
+
+test("Erster Stundenplan darf rückwirkend beginnen, spätere Änderungen nicht", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("async function jpPlanVersionSpeichern()");
+  const end = code.indexOf("\nasync function jpPlanSofortSpeichern()", start);
+  const values = { "jp-plan-abdatum": "2026-08-01", "jp-a-woche-start": "2026-08-03", "jp-plan-name": "Ausgangsplan" };
+  let meldung = "";
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => ({ value: values[id] }) },
+    jpHeute: () => "2026-09-10", aktivesSchuljahr: "2026/27",
+    jpPlan: { zeiten: [{ von: "08:00" }], versionen: [], ausnahmen: [], ereignisse: [] },
+    jpPlanEntwurf: { zeiten: [{ von: "08:00" }], dauerMinuten: 45, slots: [] },
+    SkriptJahresplanung: require("../public/jahresplanung.js"),
+    jpPlanSofortSpeichern: async () => true, jpZeitenSchliessen: () => {},
+    hinweis: (text) => { meldung = text; }
+  });
+  vm.runInContext(code.slice(start, end), ctx);
+  await ctx.jpPlanVersionSpeichern();
+  assert.equal(ctx.jpPlan.versionen[0].abDatum, "2026-08-01");
+  values["jp-plan-abdatum"] = "2026-09-01";
+  await ctx.jpPlanVersionSpeichern();
+  assert.equal(ctx.jpPlan.versionen.length, 1);
+  assert.match(meldung, /Nur der erste Stundenplan/);
+});
+
+test("Datum des ersten Stundenplans ändern erhält bereits entworfene Slots", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpPlanDatumGeaendert()");
+  const end = code.indexOf("\nfunction jpZeitdialogOeffnen()", start);
+  const ctx = vm.createContext({
+    jpPlan: { versionen: [] },
+    jpPlanEntwurf: { abDatum: "2026-08-01", slots: [{ id: "slot" }] },
+    document: { getElementById: () => ({ value: "2026-08-10" }) },
+    confirm: () => { throw new Error("Unnötige Rückfrage beim ersten Plan"); }
+  });
+  vm.runInContext(code.slice(start, end), ctx);
+  ctx.jpPlanDatumGeaendert();
+  assert.equal(ctx.jpPlanEntwurf.abDatum, "2026-08-10");
+  assert.equal(ctx.jpPlanEntwurf.slots[0].id, "slot");
+});
+
 test("Vergangene freie Tage können nicht nachträglich verändert werden", () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const context = vm.createContext({ SkriptJahresplanung: require("../public/jahresplanung.js"), aktivesSchuljahr: "2026/27" });

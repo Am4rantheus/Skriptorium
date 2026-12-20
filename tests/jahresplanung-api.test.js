@@ -50,6 +50,13 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
     ausnahmen: [], ereignisse: [{ id: "e", start: ereignisdatum, ende: ereignisdatum, titel: "Zeugnisausgabe" }]
   };
   assert.deepEqual(await (await get()).json(), { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [] });
+  const historisch = structuredClone(plan);
+  historisch.versionen[0].abDatum = startjahr + "-08-01";
+  const unbekannteKlasse = structuredClone(historisch);
+  unbekannteKlasse.versionen[0].slots[0].klasseId = "nicht-vorhanden";
+  assert.equal((await put(unbekannteKlasse)).status, 400);
+  assert.equal((await put(historisch)).status, 200);
+  assert.deepEqual(await (await get()).json(), historisch);
   const eventPlan = { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [{ start: ereignisdatum, ende: ereignisdatum, titel: "Zeugnisausgabe" }] };
   assert.equal((await put(eventPlan)).status, 200);
   assert.deepEqual(await (await get()).json(), eventPlan);

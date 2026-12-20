@@ -934,6 +934,36 @@ function jpFachName(klasseId, fachId) {
 function jpPlanVersion(datum) {
   return jpPlan.versionen.filter((x) => x.abDatum <= datum).sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0] || null;
 }
+function jpVersionAnzeigen(abDatum) {
+  const version = jpPlan.versionen.find((x) => x.abDatum === abDatum);
+  if (!version) { hinweis("Die Stundenplan-Version wurde nicht gefunden."); return; }
+  const titel = document.getElementById("jp-version-titel");
+  titel.textContent = (version.name || "Stundenplan") + " · gültig ab " + version.abDatum;
+  const tbody = document.getElementById("jp-version-zeilen");
+  tbody.replaceChildren();
+  const zeiten = version.zeiten || jpPlan.zeiten;
+  const dauer = version.dauerMinuten || jpPlan.dauerMinuten || 45;
+  const slots = version.slots.slice().sort((a, b) => a.tag - b.tag ||
+    (SkriptJahresplanung.slotZeitraum(a, zeiten, dauer, version.doppelOhnePause === true)?.von || "")
+      .localeCompare(SkriptJahresplanung.slotZeitraum(b, zeiten, dauer, version.doppelOhnePause === true)?.von || ""));
+  slots.forEach((slot) => {
+    const row = tbody.insertRow();
+    const zeitraum = SkriptJahresplanung.slotZeitraum(slot, zeiten, dauer, version.doppelOhnePause === true);
+    [jpTagNamen[slot.tag], slot.woche === "A" || slot.woche === "B" ? slot.woche : "A und B",
+      zeitraum ? zeitraum.von + "–" + zeitraum.bis : "Zeit fehlt",
+      jpSlotText(slot) + (slot.modus === "doppel" ? " · Doppelstunde" : ""), slot.ort || "—"]
+      .forEach((text) => { row.insertCell().textContent = text; });
+  });
+  if (!slots.length) {
+    const cell = tbody.insertRow().insertCell();
+    cell.colSpan = 5;
+    cell.textContent = "Diese Version enthält keine Einträge.";
+  }
+  document.getElementById("jp-version-overlay").classList.add("open");
+}
+function jpVersionSchliessen() {
+  document.getElementById("jp-version-overlay").classList.remove("open");
+}
 function jpUnterrichtOeffnen(slot, lesson) {
   jahresplanungAnsicht("sequenz");
   document.getElementById("jp-klasse-auswahl").value = slot.klasseId;
@@ -1152,8 +1182,11 @@ function jpStundenplanRendern() {
   const versionen = document.getElementById("jp-versionen");
   versionen.innerHTML = "<strong>Stundenplan-Versionen</strong>";
   jpPlan.versionen.slice().sort((a, b) => a.abDatum.localeCompare(b.abDatum)).forEach((version) => {
-    const span = document.createElement("span"); span.className = "jp-tag"; span.textContent = (version.name ? version.name + " · " : "") + "ab " + version.abDatum;
-    versionen.append(" ", span);
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "btn";
+    button.textContent = (version.name ? version.name + " · " : "") + "ab " + version.abDatum;
+    button.addEventListener("click", () => jpVersionAnzeigen(version.abDatum));
+    versionen.append(" ", button);
   });
   document.getElementById("jp-stundenplan-hinweis").textContent = jpBerechneterPlan.konflikte.length
     ? jpBerechneterPlan.konflikte.length + " Planungsproblem(e) prüfen."
@@ -1196,11 +1229,11 @@ async function jpZeitenOeffnen(zeitdialog = false) {
   if (!jpPlan.zeiten.length) jpPlan.zeiten = jpPlanLeer().zeiten;
   const heute = jpHeute();
   const bereich = SkriptJahresplanung.schuljahrBereich(aktivesSchuljahr);
-  if (!bereich || heute > bereich.ende) { hinweis("Bitte ein aktuelles oder zukünftiges Schuljahr wählen."); return; }
+  if (!bereich || (heute > bereich.ende && jpPlan.versionen.length)) { hinweis("Ein vergangenes Schuljahr kann nur eingesehen werden."); return; }
   const wirksam = jpPlan.versionen.filter((x) => x.abDatum <= heute).sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
   const wirksameZeiten = wirksam?.zeiten || jpPlan.zeiten;
   jpPlanEntwurf = {
-    abDatum: heute >= bereich.start && heute <= bereich.ende ? heute : bereich.start,
+    abDatum: !jpPlan.versionen.length ? bereich.start : heute >= bereich.start && heute <= bereich.ende ? heute : bereich.start,
     slots: JSON.parse(JSON.stringify(wirksam?.slots || [])),
     zeiten: JSON.parse(JSON.stringify(wirksameZeiten.map((zeit) => ({ von: zeit.von })))),
     dauerMinuten: wirksam?.dauerMinuten || jpPlan.dauerMinuten || 45
@@ -1221,6 +1254,10 @@ function jpZeitenSchliessen() {
 }
 function jpPlanDatumGeaendert() {
   if (!jpPlanEntwurf) return;
+  if (!jpPlan.versionen.length) {
+    jpPlanEntwurf.abDatum = document.getElementById("jp-plan-abdatum").value;
+    return;
+  }
   if (!confirm("Der Entwurf wird durch die zu diesem Datum gültige Version ersetzt. Fortfahren?")) {
     document.getElementById("jp-plan-abdatum").value = jpPlanEntwurf.abDatum;
     return;
@@ -1532,7 +1569,9 @@ function jpSlotLoeschen() {
 }
 async function jpPlanVersionSpeichern() {
   const datum = document.getElementById("jp-plan-abdatum").value;
-  if (!datum || datum < jpHeute()) { hinweis("Eine Stundenplanänderung muss ab heute oder einem späteren Datum gelten."); return; }
+  if (!datum || (jpPlan.versionen.length && datum < jpHeute())) {
+    hinweis("Nur der erste Stundenplan darf rückwirkend beginnen; spätere Änderungen gelten ab heute oder später."); return;
+  }
   const aWocheStart = document.getElementById("jp-a-woche-start").value;
   if (jpPlan.aWocheStart && aWocheStart !== jpPlan.aWocheStart &&
       jpPlan.versionen.some((version) => version.abDatum < jpHeute() && version.slots.some((slot) => ["A", "B"].includes(slot.woche)))) {
@@ -1662,17 +1701,13 @@ async function jpJahresplanJsonExportieren() {
 }
 function jpJahresstatistikOeffnen() {
   jpBerechneterPlan = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
-  const termine = jpBerechneterPlan.stunden;
-  const gehalten = termine.filter((x) => x.datum && x.datum < jpHeute() && !x.ausnahme);
-  const verschoben = termine.filter((x) => x.ausnahme?.typ === "verlegung");
-  const zukuenftig = termine.filter((x) => x.datum && x.datum >= jpHeute() && !x.ausnahme);
-  const offen = termine.filter((x) => !x.datum);
+  const statistik = jpJahresstatistikBerechnen(jpBerechneterPlan);
   const werte = [
-    ["Gehaltene Stunden", gehalten.length],
-    ["Künftige Vorschläge", zukuenftig.length],
-    ["Verschobene Stunden", verschoben.length],
-    ["Ausgefallene Termine", jpBerechneterPlan.ausfaelle.length],
-    ["Ohne Terminvorschlag", offen.length],
+    ["Gehaltene Termine", statistik.gehalten],
+    ["Künftige Termine", statistik.zukuenftig],
+    ["Verschobene Termine", statistik.verschoben],
+    ["Ausgefallene Termine", statistik.ausgefallen],
+    ["Ohne Terminvorschlag", jpBerechneterPlan.stunden.filter((x) => !x.datum).length],
     ["Planungskonflikte", jpBerechneterPlan.konflikte.length]
   ];
   const inhalt = document.getElementById("jp-statistik-inhalt");
@@ -1687,7 +1722,53 @@ function jpJahresstatistikOeffnen() {
     karte.append(wert, label);
     inhalt.appendChild(karte);
   });
+  const listeFuellen = (id, daten) => {
+    const liste = document.getElementById(id);
+    liste.replaceChildren();
+    const sortiert = [...daten.entries()].sort((a, b) =>
+      (b[1].ausfall + b[1].verlegung) - (a[1].ausfall + a[1].verlegung) || a[0].localeCompare(b[0], "de"));
+    if (!sortiert.length) sortiert.push(["Keine Änderungen erfasst", null]);
+    sortiert.forEach(([name, count]) => {
+      const item = document.createElement("li");
+      item.textContent = count ? name + ": " + count.ausfall + " Ausfall, " + count.verlegung + " verlegt" : name;
+      liste.appendChild(item);
+    });
+  };
+  listeFuellen("jp-statistik-faecher", statistik.faecher);
+  listeFuellen("jp-statistik-tage", statistik.tage);
   document.getElementById("jp-statistik-overlay").classList.add("open");
+}
+function jpJahresstatistikBerechnen(berechnet) {
+  const statistik = { gehalten: 0, zukuenftig: 0, verschoben: 0, ausgefallen: 0, faecher: new Map(), tage: new Map() };
+  const heute = jpHeute();
+  klassen.filter((klasse) => klasse.schuljahr === aktivesSchuljahr).forEach((klasse) => {
+    (klasse.faecher || []).forEach((fach) => {
+      const raster = SkriptJahresplanung.unterrichtsRaster(jpPlan, aktivesSchuljahr, jpFerien,
+        klasse.id, fach.id, berechnet, klasse.stufe || "sek1");
+      raster.filter((x) => x.slot && x.art === "unterricht").forEach((x) => {
+        if (x.datum < heute) statistik.gehalten++;
+        else statistik.zukuenftig++;
+      });
+    });
+  });
+  const erfassen = (datum, fachId, klasseId, art) => {
+    const fach = jpFachName(klasseId, fachId) || "Unbekanntes Fach";
+    const tag = new Date(datum + "T00:00:00Z").getUTCDay();
+    [[statistik.faecher, fach], [statistik.tage, jpTagNamen[tag] || "Wochenende"]].forEach(([map, name]) => {
+      if (!map.has(name)) map.set(name, { ausfall: 0, verlegung: 0 });
+      map.get(name)[art]++;
+    });
+  };
+  berechnet.ausfaelle.forEach((x) => {
+    statistik.ausgefallen++;
+    erfassen(x.datum, x.fachId, x.klasseId, "ausfall");
+  });
+  berechnet.stunden.filter((x) => x.ausnahme?.typ === "verlegung" && !x.konflikt && x.datum && x.basisDatum)
+    .forEach((x) => {
+      statistik.verschoben++;
+      erfassen(x.basisDatum, x.fachId, x.klasseId, "verlegung");
+    });
+  return statistik;
 }
 function jpJahresstatistikSchliessen() {
   document.getElementById("jp-statistik-overlay").classList.remove("open");

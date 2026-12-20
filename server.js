@@ -785,8 +785,9 @@ async function api(req, res, url) {
       const klassenMap = new Map((klassendaten.klassen || []).map((k) => [k.id, k]));
       const stundenMap = new Map();
       const heute = new Date().toISOString().slice(0, 10);
+      const ersteVersion = !(allePlaene.schuljahre[schuljahr]?.versionen || []).length;
       for (const version of d.versionen) {
-        if (version.abDatum < heute) continue;
+        if (version.abDatum < heute && !ersteVersion) continue;
         for (const slot of version.slots) {
           if (slot.art !== "unterricht") continue;
           const klasse = klassenMap.get(slot.klasseId);
