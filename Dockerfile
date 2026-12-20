@@ -4,7 +4,7 @@
 # alle Daten liegen als JSON-Dateien im eingebundenen Ordner data/.
 FROM node:22-alpine
 WORKDIR /app
-COPY package.json server.js pdf-mini.js ferien.js ./
+COPY package.json server.js pdf-mini.js ferien.js stundenplan24.js ./
 COPY public ./public
 # Im Container muss der Server auf allen Schnittstellen lauschen, damit das
 # Port-Mapping der docker-compose.yml funktioniert (der Containerport bleibt

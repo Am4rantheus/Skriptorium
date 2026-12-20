@@ -15,7 +15,7 @@ test("Alternative Korrektur schreibt nur in die zugeordnete Leistung und erhält
     if (child && child.exitCode === null && child.signalCode === null) { child.kill(); await once(child, "exit"); }
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  for (const file of ["server.js", "pdf-mini.js", "ferien.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
+  for (const file of ["server.js", "pdf-mini.js", "ferien.js", "stundenplan24.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
   fs.mkdirSync(path.join(dir, "public"), { recursive: true });
   fs.copyFileSync(path.join(__dirname, "../public/jahresplanung.js"), path.join(dir, "public/jahresplanung.js"));
   fs.mkdirSync(path.join(dir, "data", "eb"), { recursive: true });

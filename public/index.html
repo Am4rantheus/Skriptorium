@@ -126,8 +126,8 @@
   .jp-wochentag-stunde { border-top: 1px solid rgba(0,0,0,.2); padding-top: 2px; margin-top: 2px; }
   .jp-wochentag-stunde.jp-next-lesson { background: #fff1a8; color: #211d0e; outline: 1px solid #806b00; font-weight: bold; }
   .jp-wochentag-stunde .jp-tag { margin: 1px; }
-  .jp-status-aktionen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .jp-status-aktionen > .btn { justify-self: start; white-space: normal; }
+  .jp-status-aktionen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; text-align: center; }
+  .jp-status-aktionen > .btn { justify-self: center; white-space: normal; }
   .jp-status-verlegung { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
   .jp-status-verlegung label { min-width: 0; }
   .jp-status-verlegung input, .jp-status-verlegung select { min-width: 0; max-width: 100%; }
@@ -135,6 +135,8 @@
   #jp-status-overlay .modal { max-height: calc(100vh - 40px); overflow-y: auto; }
   .jp-sequenzfarbpunkt { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid currentColor; }
   .jp-sequenz td:nth-child(2) { min-width: 180px; }
+  #jp-sequenz-details > summary { text-align: center; }
+  .jp-raster td:nth-child(5) { text-align: center; }
   .jp-sequenz td:last-child { min-width: 190px; }
   .jp-stundenplan, .jp-editor-layout .tabelle { table-layout: fixed; min-width: 800px; }
   .jp-stundenplan th:first-child, .jp-editor-layout .tabelle th:first-child { width: 140px; }
@@ -142,7 +144,16 @@
   .jp-stundenplan tbody th small { display: block; font-size: 11px; }
   .jp-stundenplan .jp-pausenzeile th { background: #555; color: #fff; }
   #jp-ics-import[hidden] { display: none; }
-  .jp-stundenplan td { overflow-wrap: anywhere; }
+  .jp-stundenplan td { overflow-wrap: anywhere; text-align: center; vertical-align: middle; }
+  .tabelle td.jp-stundenplan-frei { background: #fdf1c9 !important; color: #3e3218; font-weight: bold; }
+  html.theme-sepia .tabelle td.jp-stundenplan-frei { background: #dfc678 !important; color: #302813; }
+  html.theme-dunkel .tabelle td.jp-stundenplan-frei, html.theme-anthrazit .tabelle td.jp-stundenplan-frei { background: #6b5b2c !important; color: #fff5c2; }
+  .jp-ganztagsereignis { display: block; padding: 3px; margin: 2px 0; background: #dceafa; color: #17314b; }
+  .jp-ganztagsereignis.wichtig { background: #f7dbe4; color: #43141f; font-weight: bold; }
+  .jp-sp24-ergebnis { border: 1px solid #888; margin: 8px 0; padding: 8px 12px; }
+  .jp-sp24-ergebnis p { margin: 4px 0; }
+  html.theme-dunkel .jp-ganztagsereignis, html.theme-anthrazit .jp-ganztagsereignis { background: #304d69; color: #e8eef5; }
+  html.theme-dunkel .jp-ganztagsereignis.wichtig, html.theme-anthrazit .jp-ganztagsereignis.wichtig { background: #693e4d; color: #f1e8eb; }
   .jp-stundenplan .jp-fach { font-weight: bold; }
   .jp-stundenplan .jp-material { display: block; margin-top: 4px; font-size: 11px; color: #444; }
   .jp-stundenplan td .jp-stundenkarte { display: inline-block; max-width: 100%; padding: 5px 7px; border: 1px solid rgba(0,0,0,.25); border-radius: 2px; }
@@ -958,6 +969,25 @@
         <label>Bundesland: <select id="jp-bundesland" aria-label="Bundesland für Ferien und Feiertage" onchange="jahresplanungBundeslandGeaendert()"><option value="" disabled selected>Bitte wählen</option><option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option><option value="BB">Brandenburg</option><option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option><option value="MV">Mecklenburg-Vorpommern</option><option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option><option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option><option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option><option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option></select></label>
       </div>
       <p class="klein" id="einstellungen-kalenderstatus" role="status"></p>
+      <h3>Stundenplan24-Vertretungsplan</h3>
+      <p class="klein">Schulnummer, VpMobile24-Benutzername und Lehrerkürzel filtern den richtigen Plan; wähle den Downloadserver laut Schulunterlagen. Beim Öffnen der Jahresplanung wird einmal täglich die kommende Woche abgerufen. Das Lehrerpasswort kommt ausschließlich aus der Server-Umgebungsvariable <code>STUNDENPLAN24_PASSWORT</code> und wird nicht in Skriptorium gespeichert.</p>
+      <div class="zeile">
+        <label>Schulnummer (8 Ziffern) <input id="jp-sp24-schul-id" maxlength="8" inputmode="numeric" autocomplete="off"></label>
+        <label>Benutzername <input id="jp-sp24-benutzername" maxlength="100" autocomplete="off"></label>
+        <label>Lehrerkürzel <input id="jp-sp24-lehrer" maxlength="30" autocomplete="off"></label>
+        <label>Downloadserver
+          <select id="jp-sp24-server">
+            <option value="www">www (Standard)</option>
+            <option value="zusatz1">Zusatzserver 1</option><option value="zusatz2">Zusatzserver 2</option>
+            <option value="zusatz3">Zusatzserver 3</option><option value="zusatz4">Zusatzserver 4</option>
+            <option value="zusatz5">Zusatzserver 5</option><option value="zusatz6">Zusatzserver 6</option>
+            <option value="zusatz7">Zusatzserver 7</option><option value="zusatz8">Zusatzserver 8</option>
+            <option value="zusatz9">Zusatzserver 9</option><option value="zusatz10">Zusatzserver 10</option>
+          </select>
+        </label>
+        <button type="button" class="btn" onclick="jpStundenplan24EinstellungenSpeichern()">Zugangsdaten speichern</button>
+      </div>
+      <p class="klein" id="jp-sp24-einstellungen-status" role="status"></p>
       <h3>Stundenplan</h3>
       <button type="button" class="btn" onclick="einstellungenSchliessen(); tabWechseln('jahresplanung'); jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen(true)">Stundenzeiten und Stundenzahl bearbeiten</button>
       <h3>Notentabelle</h3>
@@ -1174,6 +1204,7 @@
                     <label>Sequenzname <input id="jp-sequenz-titel" maxlength="120" onchange="jpSequenzMetadatenAendern()"></label>
                     <label>Lernbereich <input id="jp-lernbereich" maxlength="160" onchange="jpSequenzMetadatenAendern()"></label>
                     <label>Sequenzfarbe <input id="jp-sequenz-farbe" type="color" onchange="jpSequenzMetadatenAendern()"></label>
+                    <button type="button" class="btn" onclick="jpSequenzLoeschen()">Sequenz löschen</button>
                   </div>
                   <div class="zeile">
                     <button type="button" class="btn" onclick="jpSequenzVorlageExportieren()">Sequenz exportieren (.json)</button>
@@ -1197,12 +1228,15 @@
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(-1)" aria-label="Vorherige Woche">← Vorwoche</button>
                   <strong id="jp-stundenplan-woche">KW 51 · 14.–20. Dezember 2026</strong>
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(1)" aria-label="Nächste Woche">Folgewoche →</button>
+                  <button type="button" class="btn" onclick="jpStundenplan24Abrufen()">Vertretungsplan der kommenden Woche abrufen</button>
                   <button type="button" class="btn" style="margin-left:auto" onclick="jpZeitenOeffnen()">Stundenplan bearbeiten</button>
                 </div>
+                <p class="klein" id="jp-stundenplan24-status" role="status"></p>
+                <div id="jp-stundenplan24-ergebnis" class="jp-sp24-ergebnis" hidden></div>
                 <div class="jp-versionen" id="jp-versionen"></div>
                 <div class="jp-table-wrap">
                   <table class="tabelle jp-stundenplan">
-                    <thead><tr><th>Stunde</th><th>Montag<br><span id="jp-datum-0">14.12.</span></th><th>Dienstag<br><span id="jp-datum-1">15.12.</span></th><th>Mittwoch<br><span id="jp-datum-2">16.12.</span></th><th>Donnerstag<br><span id="jp-datum-3">17.12.</span></th><th>Freitag<br><span id="jp-datum-4">18.12.</span></th></tr></thead>
+                    <thead><tr><th>Stunde</th><th>Montag<br><span id="jp-datum-0">14.12.</span></th><th>Dienstag<br><span id="jp-datum-1">15.12.</span></th><th>Mittwoch<br><span id="jp-datum-2">16.12.</span></th><th>Donnerstag<br><span id="jp-datum-3">17.12.</span></th><th>Freitag<br><span id="jp-datum-4">18.12.</span></th></tr><tr id="jp-stundenplan-ereignisse" hidden></tr></thead>
                     <tbody id="jp-stundenplan-zeilen"></tbody>
                   </table>
                 </div>
@@ -3651,6 +3685,7 @@ async function benutzerMenue(zeigen) {
 function einstellungenOeffnen() {
   document.getElementById("einstellungen-kalenderstatus").textContent = document.getElementById("jp-kalenderstatus").textContent;
   document.getElementById("einstellungen-overlay").classList.add("open");
+  if (typeof jpStundenplan24EinstellungenLaden === "function") jpStundenplan24EinstellungenLaden();
 }
 function einstellungenSchliessen() {
   document.getElementById("einstellungen-overlay").classList.remove("open");

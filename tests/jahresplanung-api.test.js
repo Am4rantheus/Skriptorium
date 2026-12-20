@@ -20,7 +20,7 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
     if (child && child.exitCode === null && child.signalCode === null) { child.kill(); await once(child, "exit"); }
     fs.rmSync(dir, { recursive: true, force: true });
   });
-  for (const file of ["server.js", "pdf-mini.js", "ferien.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
+  for (const file of ["server.js", "pdf-mini.js", "ferien.js", "stundenplan24.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
   fs.mkdirSync(path.join(dir, "public"), { recursive: true });
   fs.copyFileSync(path.join(__dirname, "../public/jahresplanung.js"), path.join(dir, "public/jahresplanung.js"));
   fs.mkdirSync(path.join(dir, "data"), { recursive: true });
@@ -33,12 +33,46 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   await once(socket, "listening");
   const port = socket.address().port;
   await new Promise((resolve) => socket.close(resolve));
-  child = spawn(process.execPath, ["server.js"], { cwd: dir, env: { ...process.env, HOST: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
+  child = spawn(process.execPath, ["server.js"], { cwd: dir, env: { ...process.env, STUNDENPLAN24_PASSWORT: "", HOST: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
   await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => { throw new Error("Server nicht gestartet"); })]);
   const url = "http://127.0.0.1:" + port;
   const login = await fetch(url + "/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nutzer: "test", kennwort: "test-password" }) });
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
+  const sp24Get = await fetch(url + "/api/stundenplan24/einstellung", { headers: { cookie } });
+  assert.deepEqual(await sp24Get.json(), {
+    schulId: "", benutzername: "lehrer", lehrerkuerzel: "", server: "www", passwortKonfiguriert: false
+  });
+  const sp24Invalid = await fetch(url + "/api/stundenplan24/einstellung", {
+    method: "PUT", headers: { "content-type": "application/json", cookie, origin: url },
+    body: JSON.stringify({ schulId: "12345", benutzername: "lehrer", lehrerkuerzel: "AB", server: "www" })
+  });
+  assert.equal(sp24Invalid.status, 400);
+  for (const invalid of [
+    { schulId: "12345678", benutzername: "lehrer:evil", lehrerkuerzel: "AB", server: "www" },
+    { schulId: "12345678", benutzername: "lehrer", lehrerkuerzel: "AB", server: "https://example.com" }
+  ]) {
+    const response = await fetch(url + "/api/stundenplan24/einstellung", {
+      method: "PUT", headers: { "content-type": "application/json", cookie, origin: url },
+      body: JSON.stringify(invalid)
+    });
+    assert.equal(response.status, 400);
+  }
+  const sp24Put = await fetch(url + "/api/stundenplan24/einstellung", {
+    method: "PUT", headers: { "content-type": "application/json", cookie, origin: url },
+    body: JSON.stringify({ schulId: "12345678", benutzername: "eigener.login", lehrerkuerzel: "AB", server: "zusatz2" })
+  });
+  assert.deepEqual(await sp24Put.json(), {
+    schulId: "12345678", benutzername: "eigener.login", lehrerkuerzel: "AB", server: "zusatz2",
+    passwortKonfiguriert: false
+  });
+  const gespeicherteBenutzer = fs.readFileSync(path.join(dir, "data", "benutzer.json"), "utf8");
+  assert.equal(gespeicherteBenutzer.includes("STUNDENPLAN24_PASSWORT"), false);
+  assert.equal(gespeicherteBenutzer.includes("eigener.login"), true);
+  const sp24Abruf = await fetch(url + "/api/stundenplan24/abrufen?schuljahr=" + encodeURIComponent(schuljahr), {
+    method: "POST", headers: { "content-type": "application/json", cookie, origin: url }, body: "{}"
+  });
+  assert.equal(sp24Abruf.status, 503);
   const route = "/api/jahresplanung?schuljahr=" + encodeURIComponent(schuljahr);
   const get = () => fetch(url + route, { headers: { cookie } });
   const put = (plan) => fetch(url + route, {

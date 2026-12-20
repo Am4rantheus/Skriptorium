@@ -125,6 +125,116 @@ test("Unterrichtsraster fasst Ferien je Zeitraum zusammen und markiert die näch
   assert.match(erstellteElemente[0].title, /bevorstehende Unterrichtsstunde/);
 });
 
+test("Ferien werden als DD.MM.YYYY formatiert", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpDatumDeutsch(");
+  const end = code.indexOf("\nfunction jpEscText(", start);
+  const context = vm.createContext({});
+  vm.runInContext(code.slice(start, end), context);
+  assert.equal(context.jpDatumDeutsch("2026-12-23"), "23.12.2026");
+  assert.equal(context.jpDatumDeutsch("2027-01-02"), "02.01.2027");
+});
+
+test("Stundenplan24 aktualisiert nur eindeutig gematchte Ausfälle und entfernt aufgehobene Importmarken", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpStundenplan24AusnahmenSynchronisieren(");
+  const end = code.indexOf("\nasync function jpStundenplan24Abrufen()", start);
+  const context = vm.createContext({ jpId: (() => { let n = 0; return () => "s24-" + ++n; })() });
+  vm.runInContext(code.slice(start, end), context);
+  const plan = { ausnahmen: [
+    { id: "old", stundeId: "h-old", typ: "ausfall", vonDatum: "2026-12-28", quelle: "stundenplan24", quelleId: "old-key" },
+    { id: "manual", stundeId: "h-manual", typ: "ausfall", vonDatum: "2026-12-28" },
+    { id: "later", stundeId: "h-later", typ: "ausfall", vonDatum: "2027-01-04", quelle: "stundenplan24", quelleId: "later-key" }
+  ] };
+  const daten = {
+    tage: [{ datum: "2026-12-28", verfuegbar: true }, { datum: "2026-12-29", verfuegbar: false }],
+    aenderungen: [{ id: "8a|28|2", datum: "2026-12-28", typ: "ausfall", stundeId: "h1", automatischAnwendbar: true }]
+  };
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 1);
+  assert.deepEqual(plan.ausnahmen.map((x) => x.quelleId || x.id), ["manual", "later-key", "8a|28|2"]);
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 0);
+  assert.equal(plan.ausnahmen.filter((x) => x.quelleId === "8a|28|2").length, 1);
+});
+
+test("Sequenz löschen entfernt künftige Stunden und schützt bereits gehaltene Sequenzen", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpSequenzLoeschen()");
+  const end = code.indexOf("\nfunction jpSequenzMetadatenAendern()", start);
+  const context = vm.createContext({});
+  vm.runInContext(code.slice(start, end), context);
+  const klasse = { sequenzplaene: [{ id: "s", titel: "Wald", stunden: [{ id: "h1" }] }] };
+  let gespeichert = false, neuGerendert = false;
+  let hinweistext = "";
+  context.jpAuswahlKlasse = () => klasse;
+  context.jpAuswahlSequenz = () => klasse.sequenzplaene[0];
+  context.jpBerechneterPlan = { stunden: [{ sequenzId: "s", stundeId: "h1", vergangen: false }] };
+  context.jpPlan = { ausnahmen: [{ stundeId: "h1" }, { stundeId: "h2" }] };
+  context.confirm = () => true;
+  context.speichern = () => { gespeichert = true; };
+  context.jpFaecherNeuRendern = () => {};
+  context.jpRendern = () => { neuGerendert = true; };
+  context.hinweis = (message) => { hinweistext = message; };
+  context.jpSequenzLoeschen();
+  assert.equal(klasse.sequenzplaene.length, 0);
+  assert.deepEqual(context.jpPlan.ausnahmen.map((x) => x.stundeId), ["h2"]);
+  assert.equal(gespeichert && neuGerendert, true);
+
+  klasse.sequenzplaene = [{ id: "s", stunden: [{ id: "h1" }] }];
+  context.jpBerechneterPlan.stunden[0].vergangen = true;
+  context.confirm = () => { throw new Error("Vergangene Sequenz darf keine Rückfrage zum Löschen erreichen"); };
+  context.jpSequenzLoeschen();
+  assert.equal(klasse.sequenzplaene.length, 1);
+  assert.match(hinweistext, /vergangene Stunden/);
+});
+
+test("Stundenplan fasst unterrichtsfreie Tage zusammen und zeigt ganztägige Termine im Kopf", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  function element(tag = "") {
+    const node = {
+      tag, children: [], dataset: {}, style: {}, textContent: "", hidden: false,
+      classList: { add(name) { node.className = (node.className || "") + " " + name; } },
+      appendChild(child) { this.children.push(child); return child; },
+      append(...children) { this.children.push(...children); },
+      insertRow() { return this.appendChild(element("tr")); },
+      insertCell() { return this.appendChild(element("td")); },
+      addEventListener() {}, setAttribute() {}
+    };
+    Object.defineProperty(node, "innerHTML", { set() { node.children = []; } });
+    Object.defineProperty(node, "childNodes", { get() { return node.children; } });
+    return node;
+  }
+  const elements = Object.fromEntries(["jp-stundenplan-zeilen", "jp-stundenplan-ereignisse", "jp-aufsichten",
+    "jp-versionen", "jp-stundenplan-hinweis"].map((id) => [id, element()]));
+  const planung = require("../public/jahresplanung.js");
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements[id], createElement: element, createTextNode: (text) => ({ textContent: text }) },
+    SkriptJahresplanung: planung, aktivesSchuljahr: "2026/27", klassen: [],
+    jpWochenAnzahl: 1, jpFerien: []
+  });
+  vm.runInContext(code, ctx);
+  ctx.jpPlan = {
+    zeiten: [{ von: "08:00" }, { von: "09:00" }], versionen: [], ausnahmen: [],
+    ereignisse: [{ start: "2026-08-03", ende: "2026-08-03", titel: "Schulfest", art: "freier-tag" },
+      { start: "2026-08-04", ende: "2026-08-04", titel: "Noten", art: "notenstopp", stufe: "sek2" }]
+  };
+  ctx.jpWocheGrenzen = () => ({ start: "2026-08-03", ende: "2026-08-09" });
+  ctx.jpHeute = () => "2026-08-01";
+  ctx.jpPlanVersion = () => null;
+  ctx.jpSequenzRendern = () => {};
+  ctx.jpEreignisseRendern = () => {};
+  ctx.jpStundenplanRendern();
+  const rows = elements["jp-stundenplan-zeilen"].children;
+  const freizelle = rows[0].children[1];
+  assert.match(freizelle.className, /jp-stundenplan-frei/);
+  assert.equal(freizelle.rowSpan, 3);
+  assert.match(freizelle.textContent, /Schulfest/);
+  assert.equal(rows[1].children.length, 5);
+  assert.equal(rows[2].children.length, 5);
+  const termine = elements["jp-stundenplan-ereignisse"];
+  assert.equal(termine.hidden, false);
+  assert.match(termine.children[2].children[0].textContent, /Notenstopp.*Sek II/);
+});
+
 test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("function jpIcsImportieren(event)");
@@ -154,9 +264,10 @@ test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {
 
 test("Sequenzplan-PDF initialisiert die erste Seite vor der Ausgabe", async () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const helperStart = code.indexOf("function jpPdfTabelle(");
   const start = code.indexOf("async function jpSequenzPdfDrucken()");
   const end = code.indexOf("\nfunction jpRenderKalender()", start);
-  assert.ok(start >= 0 && end > start);
+  assert.ok(helperStart >= 0 && start >= 0 && end > start);
   let ausgegeben = false;
   const context = vm.createContext({
     jpAuswahlKlasse: () => ({ name: "8a" }),
@@ -164,20 +275,41 @@ test("Sequenzplan-PDF initialisiert die erste Seite vor der Ausgabe", async () =
     jpAuswahlSequenz: () => ({ id: "s", titel: "Europa", stunden: [] }),
     jpBerechneterPlan: { stunden: [] },
     aktivesSchuljahr: "2026/27",
-    pdfDokument: () => ({ ops: null }),
+    pdfDokument: (format) => { assert.equal(format.b, 297); assert.equal(format.h, 210); return { ops: null }; },
     pdfSeiteNeu: (d) => { d.ops = []; },
     pdfText: (d, ...args) => { d.ops.push(args); },
     pdfLinie: (d) => { d.ops.push("linie"); },
+    pdfUmbruch: (text) => [text],
     pdfBauen: async (d) => d.ops,
     pdfOeffnen: (ops) => { assert.ok(ops.length); ausgegeben = true; }
   });
-  vm.runInContext(code.slice(start, end), context);
+  vm.runInContext(code.slice(helperStart, code.indexOf("\nasync function jpJahresuebersichtPdfDrucken()", helperStart)) + code.slice(start, end), context);
   await context.jpSequenzPdfDrucken();
   assert.equal(ausgegeben, true);
 });
 
+test("Querformat-Tabelle wiederholt den Tabellenkopf auf jeder Seite", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpPdfTabelle(");
+  const end = code.indexOf("\nasync function jpJahresuebersichtPdfDrucken()", start);
+  const seiten = [];
+  const context = vm.createContext({
+    pdfSeiteNeu: () => { seiten.push([]); },
+    pdfText: (_d, _x, _y, text) => { seiten.at(-1).push(text); },
+    pdfLinie: () => {},
+    pdfUmbruch: (text) => [text]
+  });
+  vm.runInContext(code.slice(start, end), context);
+  context.jpPdfTabelle({}, "Jahresübersicht", "Klasse", Array.from({ length: 60 },
+    (_, n) => [n + 1, "10.09.2026", "1", "Sequenz", "Thema " + n, "", "", ""]));
+  assert.ok(seiten.length > 1);
+  assert.ok(seiten.every((seite) => seite.includes("Thema") && seite.includes("Datum")));
+  assert.ok(seiten.flat().includes("Thema 59"));
+});
+
 test("Jahresübersichts-PDF enthält Unterrichtsthemen", async () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const helperStart = code.indexOf("function jpPdfTabelle(");
   const start = code.indexOf("async function jpJahresuebersichtPdfDrucken()");
   const end = code.indexOf("\nasync function jpSequenzPdfDrucken()", start);
   assert.ok(start >= 0 && end > start);
@@ -199,12 +331,15 @@ test("Jahresübersichts-PDF enthält Unterrichtsthemen", async () => {
     jpHeute: () => "2026-08-01",
     SkriptJahresplanung: require("../public/jahresplanung.js"),
     PDF_RAND_MM: 18, PDF_UNTEN: 270,
-    pdfDokument: () => ({}), pdfSeiteNeu: () => {},
+    pdfDokument: (format) => { assert.equal(format.b, 297); assert.equal(format.h, 210); return { ops: null }; },
+    pdfSeiteNeu: (d) => { d.ops = []; },
     pdfText: (_d, _x, _y, text, _size, fett) => texte.push({ text, fett }),
     pdfLinie: () => {}, pdfUmbruch: (text) => [text],
+    jpUnterrichtsRasterZeilen: (raster) => raster.map((eintrag) => ({ art: "unterricht", eintrag })),
+    jpDatumDeutsch: (datum) => datum, jpTagesfreiText: () => "Frei",
     pdfBauen: async () => "pdf", pdfOeffnen: () => {}
   });
-  vm.runInContext(code.slice(start, end), context);
+  vm.runInContext(code.slice(helperStart, start) + code.slice(start, end), context);
   await context.jpJahresuebersichtPdfDrucken();
   assert.ok(texte.some((x) => x.text.includes("Nahrungsnetze") && x.fett));
 });

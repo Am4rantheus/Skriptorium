@@ -1,5 +1,6 @@
 # Personenbezogene und vertrauliche Anwendungsdaten
 /data/
+/.env
 
 # Lokale Node.js-Artefakte
 /node_modules/

@@ -3,6 +3,8 @@ services:
     build: .
     container_name: skriptorium
     restart: unless-stopped
+    environment:
+      STUNDENPLAN24_PASSWORT: ${STUNDENPLAN24_PASSWORT:-}
     ports:
       # Notation: "Hostport:Containerport"; der Containerport bleibt stets 8080
       # (siehe Dockerfile). Nur die linke Zahl darf angepasst werden.
