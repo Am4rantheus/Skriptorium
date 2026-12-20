@@ -23,6 +23,30 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   for (const file of ["server.js", "pdf-mini.js", "ferien.js", "stundenplan24.js"]) fs.copyFileSync(path.join(__dirname, "..", file), path.join(dir, file));
   fs.mkdirSync(path.join(dir, "public"), { recursive: true });
   fs.copyFileSync(path.join(__dirname, "../public/jahresplanung.js"), path.join(dir, "public/jahresplanung.js"));
+  const mockPfad = path.join(dir, "stundenplan24-mock.js");
+  fs.writeFileSync(mockPfad, `
+    const https = require("node:https");
+    const { EventEmitter } = require("node:events");
+    https.get = (url, options, callback) => {
+      const request = new EventEmitter();
+      request.destroy = (error) => request.emit("error", error);
+      const adresse = new URL(url);
+      const katalog = "<VpMobil><Kl><Kurz>8a</Kurz><UeNr UeLe=\\"AB\\">300</UeNr></Kl></VpMobil>";
+      const tagesplan = "<VpMobil><Kl><Kurz>8a</Kurz><Pl><Std><St>1</St><Beginn>08:00</Beginn><Ende>08:45</Ende><Fa></Fa><Le>CD</Le><Nr>300</Nr><If>fällt aus</If></Std></Pl></Kl></VpMobil>";
+      const datei = adresse.pathname.match(/PlanKl(\\d{4})(\\d{2})(\\d{2})\\.xml$/);
+      const montag = datei && new Date(Date.UTC(Number(datei[1]), Number(datei[2]) - 1, Number(datei[3]))).getUTCDay() === 1;
+      const body = adresse.pathname.endsWith("/Klassen.xml") ? katalog
+        : montag ? tagesplan : "<VpMobil><Kl><Kurz>8a</Kurz><Pl></Pl></Kl></VpMobil>";
+      process.nextTick(() => {
+        const response = new EventEmitter();
+        response.statusCode = 200;
+        callback(response);
+        response.emit("data", Buffer.from(body));
+        response.emit("end");
+      });
+      return request;
+    };
+  `);
   fs.mkdirSync(path.join(dir, "data"), { recursive: true });
   const write = (file, value) => fs.writeFileSync(path.join(dir, "data", file), JSON.stringify(value));
   const salt = "test-salt";
@@ -33,7 +57,10 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   await once(socket, "listening");
   const port = socket.address().port;
   await new Promise((resolve) => socket.close(resolve));
-  child = spawn(process.execPath, ["server.js"], { cwd: dir, env: { ...process.env, STUNDENPLAN24_PASSWORT: "", HOST: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] });
+  child = spawn(process.execPath, ["server.js"], { cwd: dir, env: {
+    ...process.env, NODE_OPTIONS: "--require " + mockPfad,
+    STUNDENPLAN24_PASSWORT: "", HOST: "127.0.0.1", PORT: String(port)
+  }, stdio: ["ignore", "pipe", "pipe"] });
   await Promise.race([once(child.stdout, "data"), once(child, "exit").then(() => { throw new Error("Server nicht gestartet"); })]);
   const url = "http://127.0.0.1:" + port;
   const login = await fetch(url + "/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nutzer: "test", kennwort: "test-password" }) });
@@ -140,6 +167,9 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   const invalid = structuredClone(plan);
   invalid.versionen[0].slots[0].klasseId = "nicht-vorhanden";
   assert.equal((await put(invalid)).status, 400);
+  const invalidNr = structuredClone(historisch);
+  invalidNr.versionen[0].slots[0].stundenplan24Nr = "  ";
+  assert.equal((await put(invalidNr)).status, 400);
   const invalidKalender = structuredClone(plan);
   invalidKalender.kalenderVersionen = [{ abDatum: heute, eintraege: [{ start: "kein Datum", ende: heute, name: "Ferien", art: "ferien" }] }];
   assert.equal((await put(invalidKalender)).status, 400);
@@ -148,4 +178,54 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   assert.deepEqual(await (await get()).json(), plan);
   assert.equal((await fetch(url + route, { method: "DELETE", headers: { cookie } })).status, 200);
   assert.deepEqual(await (await get()).json(), { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [] });
+
+  const augustStart = new Date(Date.UTC(startjahr, 7, 1));
+  while (augustStart.getUTCDay() !== 1) augustStart.setUTCDate(augustStart.getUTCDate() + 1);
+  const wochenstart = augustStart.toISOString().slice(0, 10);
+  const mappingPlan = {
+    zeiten: [{ von: "08:00", bis: "08:45" }],
+    versionen: [{ abDatum: startjahr + "-08-01", slots: [
+      { id: "mo-1", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "g" }
+    ] }],
+    ausnahmen: [], ereignisse: []
+  };
+  assert.equal((await put(mappingPlan)).status, 200);
+  const sp24MappingEinstellung = await fetch(url + "/api/stundenplan24/einstellung", {
+    method: "PUT", headers: { "content-type": "application/json", cookie, origin: url },
+    body: JSON.stringify({
+      schulId: "12345678", benutzername: "eigener.login", lehrerkuerzel: "AB",
+      server: "zusatz2", passwort: testPasswort
+    })
+  });
+  assert.equal(sp24MappingEinstellung.status, 200);
+  const loginNeu = await fetch(url + "/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ nutzer: "test", kennwort: "test-password" })
+  });
+  const cookieNeu = loginNeu.headers.get("set-cookie").split(";")[0];
+  const sp24AbrufOhneNr = await fetch(url + "/api/stundenplan24/abrufen?schuljahr=" +
+    encodeURIComponent(schuljahr) + "&start=" + wochenstart, {
+    method: "POST", headers: { "content-type": "application/json", cookie: cookieNeu, origin: url }, body: "{}"
+  });
+  const ohneNr = await sp24AbrufOhneNr.json();
+  assert.equal(sp24AbrufOhneNr.status, 200);
+  assert.equal(ohneNr.aenderungen[0].zuordnungFehlt, true);
+  assert.equal(ohneNr.aenderungen[0].automatischAnwendbar, false);
+  assert.equal(ohneNr.nichtZuordenbar, 1);
+
+  mappingPlan.versionen[0].slots[0].stundenplan24Nr = "300";
+  assert.equal((await put(mappingPlan)).status, 200);
+  const loginMitNr = await fetch(url + "/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ nutzer: "test", kennwort: "test-password" })
+  });
+  const cookieMitNr = loginMitNr.headers.get("set-cookie").split(";")[0];
+  const sp24AbrufMitNr = await fetch(url + "/api/stundenplan24/abrufen?schuljahr=" +
+    encodeURIComponent(schuljahr) + "&start=" + wochenstart, {
+    method: "POST", headers: { "content-type": "application/json", cookie: cookieMitNr, origin: url }, body: "{}"
+  });
+  const mitNr = await sp24AbrufMitNr.json();
+  assert.equal(sp24AbrufMitNr.status, 200);
+  assert.equal(mitNr.aenderungen[0].zuordnungsart, "stundenplan24Nr");
+  assert.equal(mitNr.aenderungen[0].automatischAnwendbar, true);
 });

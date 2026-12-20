@@ -27,7 +27,7 @@ const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
 const { BUNDESLAENDER, ferienAbrufen } = require("./ferien");
 const { planValidieren, schuljahrBereich, slotGiltAmDatum, berechneStunden } = require("./public/jahresplanung");
-const { DOWNLOAD_SERVERS, kommendePlanwoche, wochenplanAbrufen } = require("./stundenplan24");
+const { DOWNLOAD_SERVERS, kommendePlanwoche, planwocheAbStart, wochenplanAbrufen } = require("./stundenplan24");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
 
@@ -602,16 +602,21 @@ async function api(req, res, url) {
       const schuljahr = String(url.searchParams.get("schuljahr") || "");
       const bereich = schuljahrBereich(schuljahr);
       if (!bereich) return sendeJson(res, 400, { fehler: "Ungültiges Schuljahr." });
-      const datumswerte = kommendePlanwoche();
+      let datumswerte;
+      try {
+        const wochenstart = url.searchParams.get("start");
+        datumswerte = wochenstart ? planwocheAbStart(wochenstart) : kommendePlanwoche();
+      } catch (e) {
+        return sendeJson(res, 400, { fehler: e.message });
+      }
       try {
         const tage = await wochenplanAbrufen({
           ...konfiguration, passwort
         }, datumswerte);
         const allePlaene = leseJson(path.join(DATA, "jahresplanung.json"), { schuljahre: {} });
-        const plan = allePlaene?.schuljahre?.[schuljahr];
+        const plan = allePlaene?.schuljahre?.[schuljahr] || {};
         const klassen = (leseJson(path.join(DATA, "klassen.json"), { klassen: [] }).klassen || [])
           .filter((klasse) => klasse.schuljahr === schuljahr);
-        if (!plan) return sendeJson(res, 400, { fehler: "Für dieses Schuljahr ist keine Stundenplanung gespeichert." });
         const berechnet = berechneStunden(plan, klassen, schuljahr, [], new Date().toISOString().slice(0, 10));
         const norm = (wert) => String(wert || "").trim().toLocaleLowerCase("de").replace(/[\s._-]+/g, "");
         const aenderungen = [];
@@ -620,23 +625,38 @@ async function api(req, res, url) {
           if (!tag.verfuegbar) return;
           tag.aenderungen.forEach((eintrag) => {
             const wochentag = (new Date(tag.datum + "T00:00:00Z").getUTCDay() + 6) % 7 + 1;
-            const version = plan.versionen.filter((x) => x.abDatum <= tag.datum)
+            const version = (plan.versionen || []).filter((x) => x.abDatum <= tag.datum)
               .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
             const klassenTreffer = klassen.filter((klasse) =>
               norm(klasse.name) === norm(eintrag.klasse) || norm(klasse.kuerzel) === norm(eintrag.klasse));
-            let passendeSlots = klassenTreffer.flatMap((klasse) => (version?.slots || [])
+            const positionSlots = klassenTreffer.flatMap((klasse) => (version?.slots || [])
               .filter((slot) => slot.art === "unterricht" && slot.tag === wochentag && slot.slot === eintrag.stunde &&
                 slot.klasseId === klasse.id && slotGiltAmDatum(plan, slot, tag.datum))
               .map((slot) => ({ klasse, slot })));
-            if (passendeSlots.length !== 1) { nichtZuordenbar++; return; }
+            const stundenplan24Nr = String(eintrag.nr || "").trim();
+            const passendeSlots = positionSlots.filter(({ slot }) =>
+              !!stundenplan24Nr && slot.stundenplan24Nr === stundenplan24Nr);
+            if (passendeSlots.length !== 1) {
+              nichtZuordenbar++;
+              const kandidat = positionSlots.length === 1 ? positionSlots[0] : null;
+              const fach = kandidat?.klasse.faecher?.find((x) => x.id === kandidat.slot.fachId);
+              aenderungen.push({
+                id: ["nicht-zugeordnet", tag.datum, eintrag.klasse, eintrag.stunde, stundenplan24Nr].join("|"),
+                datum: tag.datum, klasse: kandidat?.klasse.name || eintrag.klasse,
+                fach: fach?.name || "Stundenplan24-Eintrag", stunde: eintrag.stunde,
+                vertretungsfach: eintrag.fach, lehrkraft: eintrag.lehrer, raum: eintrag.raum, info: eintrag.info,
+                typ: eintrag.faelltAus ? "ausfall" : eintrag.fachGeaendert ? "pruefen" : "hinweis",
+                stundeId: "", automatischAnwendbar: false, zuordnungFehlt: true
+              });
+              return;
+            }
             const { klasse, slot } = passendeSlots[0];
             const fach = (klasse.faecher || []).find((x) => x.id === slot.fachId);
             if (!fach) { nichtZuordenbar++; return; }
             const geplant = berechnet.stunden.filter((x) => x.datum === tag.datum &&
               x.klasseId === klasse.id && x.fachId === slot.fachId && x.slot?.slot === slot.slot);
             const fachGeaendert = !!(eintrag.fach && norm(eintrag.fach) !== norm(fach.name));
-            const eindeutigVertreten = fachGeaendert && /(?:vertret|ersatz|statt)/i.test(eintrag.info || "");
-            const uebernommen = !!(eintrag.faelltAus || eindeutigVertreten);
+            const uebernommen = !!eintrag.faelltAus;
             const eindeutigeStunde = geplant.length === 1 ? geplant[0] : null;
             const id = [tag.datum, klasse.id, slot.slot].join("|");
             aenderungen.push({
@@ -645,12 +665,18 @@ async function api(req, res, url) {
               raum: eintrag.raum, info: eintrag.info,
               typ: uebernommen ? "ausfall" : fachGeaendert ? "pruefen" : "hinweis",
               stundeId: eindeutigeStunde?.stundeId || "",
+              zuordnungsart: "stundenplan24Nr",
               automatischAnwendbar: uebernommen && !!eindeutigeStunde &&
                 (!eindeutigeStunde.ausnahme || eindeutigeStunde.ausnahme.quelleId === id)
             });
           });
         });
-        return sendeJson(res, 200, { tage: tage.map(({ datum, verfuegbar }) => ({ datum, verfuegbar })), aenderungen, nichtZuordenbar });
+        return sendeJson(res, 200, {
+          tage: tage.map(({ datum, verfuegbar, stunden, perioden, pausen, schultermine, lehrerIndexVerfuegbar }) => ({
+            datum, verfuegbar, stunden, perioden, pausen, schultermine, lehrerIndexVerfuegbar
+          })),
+          aenderungen, nichtZuordenbar
+        });
       } catch (e) {
         console.error("Stundenplan24-Abruf fehlgeschlagen:", e.message);
         return sendeJson(res, 502, { fehler: e.message });

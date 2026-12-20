@@ -1,5 +1,6 @@
 "use strict";
 var jpPlan = { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [] };
+var jpStundenplan24Woche = {};
 var jpGeladenesSchuljahr = "";
 var jpPlanLadeGeneration = 0;
 var jpPlanEntwurf = null;
@@ -190,8 +191,8 @@ function jpStundenplan24ErgebnisRendern(daten, automatischUebernommen) {
   ziel.replaceChildren();
   const meldung = document.createElement("p");
   meldung.textContent = automatischUebernommen
-    ? automatischUebernommen + " erkannte Unterrichtsänderung(en) wurden den passenden Sequenzstunden zugeordnet; deren Themen bleiben erhalten und die Folgetermine rücken nach."
-    : "Keine eindeutig zuordenbaren Sequenzstunden mussten verschoben werden.";
+    ? automatischUebernommen + " erkannte Unterrichtsänderung(en) wurden über die Stundenplan24-Nr. den passenden Sequenzstunden zugeordnet; deren Themen bleiben erhalten und die Folgetermine rücken nach."
+    : "Keine eindeutig zugeordneten Sequenzstunden mussten verschoben werden.";
   ziel.appendChild(meldung);
   daten.aenderungen.forEach((eintrag) => {
     const zeile = document.createElement("p");
@@ -203,12 +204,14 @@ function jpStundenplan24ErgebnisRendern(daten, automatischUebernommen) {
       [eintrag.lehrkraft && "Lehrkraft " + eintrag.lehrkraft, eintrag.raum && "Raum " + eintrag.raum, eintrag.info]
         .filter(Boolean).join(" · ") +
       (eintrag.automatischAnwendbar ? " · Sequenztermin automatisch weitergeschoben" :
-        eintrag.typ === "ausfall" ? " · keine eindeutige Sequenzstunde; bitte prüfen" : "");
+        eintrag.zuordnungFehlt ? " · keine automatische Zuordnung: Stundenplan24-Nr. im Unterrichtsslot fehlt oder stimmt nicht überein" :
+          eintrag.typ === "ausfall" ? " · keine eindeutige Sequenzstunde; bitte prüfen" : "");
     ziel.appendChild(zeile);
   });
   if (daten.nichtZuordenbar) {
     const hinweistext = document.createElement("p");
-    hinweistext.textContent = daten.nichtZuordenbar + " Änderung(en) konnten keiner einzelnen Klasse/Fachstunde sicher zugeordnet werden.";
+    hinweistext.textContent = daten.nichtZuordenbar +
+      " Änderung(en) konnten keiner eindeutig über die Stundenplan24-Nr. bestätigten Sequenzstunde zugeordnet werden. Die Vertretungsdaten bleiben im Wochenplan sichtbar.";
     ziel.appendChild(hinweistext);
   }
   ziel.hidden = false;
@@ -242,7 +245,7 @@ async function jpStundenplan24AutomatischAbrufen() {
     const antwort = await fetch("/api/stundenplan24/einstellung");
     const daten = await antwort.json();
     if (!antwort.ok) throw new Error(daten.fehler || "Einstellungen konnten nicht geprüft werden.");
-    if (!daten.passwortKonfiguriert || !daten.schulId || !daten.lehrerkuerzel) return;
+    if (!daten.passwortKonfiguriert || !daten.schulId || !daten.benutzername || !daten.lehrerkuerzel) return;
     if (await jpStundenplan24Abrufen(true)) localStorage.setItem(schluessel, "1");
   } catch (e) {
     document.getElementById("jp-stundenplan24-status").textContent =
@@ -252,14 +255,18 @@ async function jpStundenplan24AutomatischAbrufen() {
 async function jpStundenplan24Abrufen(automatisch = false) {
   const status = document.getElementById("jp-stundenplan24-status");
   const ziel = document.getElementById("jp-stundenplan24-ergebnis");
-  status.textContent = (automatisch ? "Automatischer Abruf: " : "") + "Vertretungsplan für die kommende Woche wird abgerufen …";
+  status.textContent = (automatisch ? "Automatischer Abruf: " : "") + "Stundenplan24-Plan für die angezeigte Woche wird abgerufen …";
   ziel.hidden = true;
   try {
-    const antwort = await fetch("/api/stundenplan24/abrufen?schuljahr=" + encodeURIComponent(aktivesSchuljahr), {
+    const bereich = jpWocheGrenzen();
+    if (!bereich) throw new Error("Die angezeigte Planwoche konnte nicht bestimmt werden.");
+    const antwort = await fetch("/api/stundenplan24/abrufen?schuljahr=" + encodeURIComponent(aktivesSchuljahr) +
+      "&start=" + encodeURIComponent(bereich.start), {
       method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
     });
     const daten = await antwort.json();
     if (!antwort.ok) throw new Error(daten.fehler || "Vertretungsplan konnte nicht abgerufen werden.");
+    jpStundenplan24Woche = Object.fromEntries(daten.tage.map((tag) => [tag.datum, tag]));
     const ausnahmenVorher = JSON.stringify(jpPlan.ausnahmen || []);
     const automatischUebernommen = jpStundenplan24AusnahmenSynchronisieren(jpPlan, daten);
     if (JSON.stringify(jpPlan.ausnahmen || []) !== ausnahmenVorher) {
@@ -268,8 +275,11 @@ async function jpStundenplan24Abrufen(automatisch = false) {
     jpBerechneterPlan = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
     jpStundenplanRendern();
     jpStundenplan24ErgebnisRendern(daten, automatischUebernommen);
-    status.textContent = "Vertretungsplan abgerufen: " + daten.aenderungen.length +
-      " Änderung(en), " + automatischUebernommen + " Sequenzstunde(n) aktualisiert.";
+    status.textContent = "Stundenplan24-Wochenplan abgerufen: " + daten.tage.filter((x) => x.verfuegbar).length +
+      " Tag(e), " + daten.aenderungen.length + " Änderung(en), " +
+      automatischUebernommen + " Sequenzstunde(n) aktualisiert.";
+    if (daten.tage.some((tag) => tag.verfuegbar && !tag.lehrerIndexVerfuegbar))
+      status.textContent += " Hinweis: Klassenkatalog fehlt; Vertretungsstunden ohne eigenes Lehrerkürzel können unentdeckt bleiben.";
     return true;
   } catch (e) {
     status.textContent = "Vertretungsplan konnte nicht abgerufen oder übernommen werden: " + e.message;
@@ -1196,6 +1206,10 @@ function jpStundenplanRendern() {
   tbody.innerHTML = "";
   jpBerechneterPlan = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
   const start = new Date(jpWocheGrenzen().start + "T00:00:00Z");
+  const tageDaten = Array.from({ length: 5 }, (_, tag) => {
+    const datum = new Date(start.getTime() + tag * 86400000).toISOString().slice(0, 10);
+    return jpStundenplan24Woche[datum] || null;
+  });
   const assignments = new Map();
   const unterrichtsSlots = new Map();
   const freieSlots = new Map();
@@ -1235,7 +1249,9 @@ function jpStundenplanRendern() {
     });
     aufsichtsliste.append(heading, liste);
   }
-  const maxSlots = Math.max(1, ...wochenVersionen.map((x) => (x?.zeiten || jpPlan.zeiten).length));
+  const maxSlots = Math.max(1,
+    ...wochenVersionen.map((x) => (x?.zeiten || jpPlan.zeiten).length),
+    ...tageDaten.flatMap((tag) => (tag?.stunden || []).map((x) => Number(x.stunde) + 1).filter(Number.isInteger)));
   const standardVersion = wochenVersionen.find(Boolean);
   const standardZeiten = standardVersion?.zeiten || jpPlan.zeiten;
   const standardDauer = standardVersion?.dauerMinuten || jpPlan.dauerMinuten || 45;
@@ -1243,7 +1259,7 @@ function jpStundenplanRendern() {
     const zeiten = version?.zeiten || jpPlan.zeiten;
     const ende = SkriptJahresplanung.zeitfensterEnde(zeiten, index, version?.dauerMinuten || jpPlan.dauerMinuten || 45);
     return ende && zeiten[index + 1]?.von && ende < zeiten[index + 1].von;
-  }));
+  }) || tageDaten.some((tag) => (tag?.pausen || []).some((pause) => pause.nachStunde === index + 1)));
   const freieTage = Array.from({ length: 5 }, (_, tag) => {
     const datum = new Date(start.getTime() + tag * 86400000).toISOString().slice(0, 10);
     return SkriptJahresplanung.unterrichtsfrei(jpPlan, jpFerien, datum);
@@ -1267,6 +1283,13 @@ function jpStundenplanRendern() {
         cell.appendChild(label);
         hatEreignisse = true;
       });
+    (tageDaten[tag]?.schultermine || []).forEach((termin) => {
+      const label = document.createElement("span");
+      label.className = "jp-ganztagsereignis jp-sp24-schultermin";
+      label.textContent = "Stundenplan24 · " + termin;
+      cell.appendChild(label);
+      hatEreignisse = true;
+    });
   });
   ereigniszeile.hidden = !hatEreignisse;
   for (let nummer = 1; nummer <= maxSlots; nummer++) {
@@ -1302,6 +1325,20 @@ function jpStundenplanRendern() {
         const dauer = wochenVersionen[tag]?.dauerMinuten || jpPlan.dauerMinuten || 45;
         zeitText.textContent = zeit.von + "–" + SkriptJahresplanung.zeitfensterEnde(wochenVersionen[tag]?.zeiten || jpPlan.zeiten, nummer - 1, dauer);
         cell.appendChild(zeitText);
+      }
+      const externePeriode = tageDaten[tag]?.perioden?.find((x) => x.stunde === nummer);
+      if (externePeriode?.beginn && externePeriode?.ende) {
+        const lokaleZeit = zeit && [
+          zeit.von,
+          SkriptJahresplanung.zeitfensterEnde(wochenVersionen[tag]?.zeiten || jpPlan.zeiten, nummer - 1,
+            wochenVersionen[tag]?.dauerMinuten || jpPlan.dauerMinuten || 45)
+        ];
+        if (!lokaleZeit || externePeriode.beginn !== lokaleZeit[0] || externePeriode.ende !== lokaleZeit[1]) {
+          const zeitText = document.createElement("small");
+          zeitText.className = "jp-material jp-sp24-zeit";
+          zeitText.textContent = "Stundenplan24: " + externePeriode.beginn + "–" + externePeriode.ende;
+          cell.appendChild(zeitText);
+        }
       }
       const lesson = assignments.get(datum + "|" + nummer);
       const duty = supervision.get(datum + "|" + nummer);
@@ -1378,6 +1415,24 @@ function jpStundenplanRendern() {
         }
         cell.appendChild(karte);
       }
+      (tageDaten[tag]?.stunden || []).filter((x) => x.stunde === nummer).forEach((externeStunde) => {
+        const externeKarte = document.createElement("div");
+        externeKarte.className = "jp-stundenkarte jp-sp24-stundenkarte" + (externeStunde.geaendert ? " geaendert" : "");
+        const titel = document.createElement("strong");
+        titel.textContent = (externeStunde.faelltAus ? "Ausfall" : externeStunde.fach || "Stunde") +
+          " · " + externeStunde.klasse + (externeStunde.kurs ? " · Kurs " + externeStunde.kurs : "");
+        const details = document.createElement("span");
+        details.className = "jp-material";
+        details.textContent = [
+          externeStunde.beginn && externeStunde.ende && externeStunde.beginn + "–" + externeStunde.ende,
+          externeStunde.lehrer && "Lehrkraft " + externeStunde.lehrer,
+          externeStunde.raum && "Raum " + externeStunde.raum,
+          externeStunde.nr && "Nr " + externeStunde.nr,
+          externeStunde.info
+        ].filter(Boolean).join(" · ");
+        externeKarte.append(titel, details);
+        cell.appendChild(externeKarte);
+      });
     }
     if (nummer < maxSlots) {
       const pausen = [];
@@ -1386,7 +1441,9 @@ function jpStundenplanRendern() {
         const dauer = wochenVersionen[tag]?.dauerMinuten || jpPlan.dauerMinuten || 45;
         const ende = SkriptJahresplanung.zeitfensterEnde(zeiten, nummer - 1, dauer);
         const naechsterStart = zeiten[nummer]?.von;
-        pausen.push(ende && naechsterStart && ende < naechsterStart ? ende + "–" + naechsterStart : "");
+        const externePause = tageDaten[tag]?.pausen?.find((pause) => pause.nachStunde === nummer);
+        pausen.push(externePause ? externePause.beginn + "–" + externePause.ende
+          : ende && naechsterStart && ende < naechsterStart ? ende + "–" + naechsterStart : "");
       }
       if (pausenNach[nummer - 1]) {
         const pause = tbody.insertRow();
@@ -1408,7 +1465,8 @@ function jpStundenplanRendern() {
           if (freieTage[tag]) return;
           if (doppelFortsetzungen.has(datum + "|" + (nummer + 1))) return;
           const cell = pause.insertCell();
-          if (zeit !== standardPause) cell.textContent = zeit;
+          if (zeit !== standardPause || tageDaten[tag]?.pausen?.some((pause) => pause.nachStunde === nummer))
+            cell.textContent = zeit;
         });
       }
     }
@@ -1704,6 +1762,7 @@ function jpSlotOeffnen(slot, tag = slot.tag, nummer = slot.slot, verschieben = f
   document.getElementById("jp-slot-modus").value = slot.modus || "einzel";
   document.getElementById("jp-slot-woche").value = slot.woche || "beide";
   document.getElementById("jp-slot-ort").value = slot.ort || "";
+  document.getElementById("jp-slot-stundenplan24-nr").value = slot.stundenplan24Nr || "";
   document.getElementById("jp-slot-farbe").value = fach?.farbe || "#dbe5f4";
   document.getElementById("jp-slot-start").value = pause ? "" : slot.von || "";
   document.getElementById("jp-slot-von").value = slot.von || "";
@@ -1713,6 +1772,8 @@ function jpSlotOeffnen(slot, tag = slot.tag, nummer = slot.slot, verschieben = f
   for (const id of ["jp-slot-start", "jp-slot-start-label"]) document.getElementById(id).hidden = pause;
   for (const id of ["jp-slot-name", "jp-slot-name-label"]) document.getElementById(id).hidden = slot.art !== "frei";
   for (const id of ["jp-slot-farbe", "jp-slot-farbe-label"]) document.getElementById(id).hidden = slot.art !== "unterricht";
+  for (const id of ["jp-slot-stundenplan24-nr", "jp-slot-stundenplan24-nr-label"])
+    document.getElementById(id).hidden = slot.art !== "unterricht";
   for (const id of ["jp-slot-modus", "jp-slot-modus-label"]) document.getElementById(id).hidden = slot.art === "aufsicht";
   document.getElementById("jp-slot-loeschen").hidden = !vorhanden || verschieben;
   document.getElementById("jp-slot-fehler").textContent = "";
@@ -1731,6 +1792,9 @@ function jpSlotUebernehmen() {
   }
   const slot = { ...jpSlotEntwurf, tag: Number(document.getElementById("jp-slot-tag").value),
     ort: document.getElementById("jp-slot-ort").value.trim(), woche: document.getElementById("jp-slot-woche").value };
+  const stundenplan24Nr = document.getElementById("jp-slot-stundenplan24-nr").value.trim();
+  if (slot.art === "unterricht" && stundenplan24Nr) slot.stundenplan24Nr = stundenplan24Nr;
+  else delete slot.stundenplan24Nr;
   delete slot.verschieben;
   if (slot.slot === 0 && slot.art === "aufsicht") {
     slot.von = document.getElementById("jp-slot-von").value;

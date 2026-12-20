@@ -235,6 +235,68 @@ test("Stundenplan fasst unterrichtsfreie Tage zusammen und zeigt ganztägige Ter
   assert.match(termine.children[2].children[0].textContent, /Notenstopp.*Sek II/);
 });
 
+test("Stundenplan zeigt nicht sequenzierte Stundenplan24-Stunden, Pausen und Tageshinweise", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  function element(tag = "") {
+    const node = {
+      tag, children: [], dataset: {}, style: {}, textContent: "", hidden: false,
+      classList: { add(name) { node.className = (node.className || "") + " " + name; } },
+      appendChild(child) { this.children.push(child); return child; },
+      append(...children) { this.children.push(...children); },
+      insertRow() { return this.appendChild(element("tr")); },
+      insertCell() { return this.appendChild(element("td")); },
+      addEventListener() {}, setAttribute() {}
+    };
+    Object.defineProperty(node, "innerHTML", { set() { node.children = []; } });
+    Object.defineProperty(node, "childNodes", { get() { return node.children; } });
+    return node;
+  }
+  const elements = Object.fromEntries(["jp-stundenplan-zeilen", "jp-stundenplan-ereignisse", "jp-aufsichten",
+    "jp-versionen", "jp-stundenplan-hinweis"].map((id) => [id, element()]));
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements[id], createElement: element, createTextNode: (text) => ({ textContent: text }) },
+    SkriptJahresplanung: require("../public/jahresplanung.js"), aktivesSchuljahr: "2026/27", klassen: [],
+    jpWochenAnzahl: 1, jpFerien: [], jpStundenplan24Woche: {
+      "2026-08-03": {
+        verfuegbar: true,
+        perioden: [{ stunde: 1, beginn: "08:00", ende: "08:45" }, { stunde: 2, beginn: "09:00", ende: "09:45" }],
+        pausen: [{ nachStunde: 1, beginn: "08:45", ende: "09:00" }],
+        schultermine: ["Schulfest ab 12 Uhr"],
+        stunden: [{
+          stunde: 1, beginn: "08:00", ende: "08:45", klasse: "8a", kurs: "8a-DE",
+          fach: "Deutsch", lehrer: "AB", raum: "101", info: "Vertretung", nr: "300", geaendert: true
+        }]
+      }
+    }
+  });
+  vm.runInContext(code, ctx);
+  ctx.jpStundenplan24Woche = {
+    "2026-08-03": {
+      verfuegbar: true,
+      perioden: [{ stunde: 1, beginn: "08:00", ende: "08:45" }, { stunde: 2, beginn: "09:00", ende: "09:45" }],
+      pausen: [{ nachStunde: 1, beginn: "08:45", ende: "09:00" }],
+      schultermine: ["Schulfest ab 12 Uhr"],
+      stunden: [{
+        stunde: 1, beginn: "08:00", ende: "08:45", klasse: "8a", kurs: "8a-DE",
+        fach: "Deutsch", lehrer: "AB", raum: "101", info: "Vertretung", nr: "300", geaendert: true
+      }]
+    }
+  };
+  ctx.jpPlan = { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [] };
+  ctx.jpWocheGrenzen = () => ({ start: "2026-08-03", ende: "2026-08-09" });
+  ctx.jpHeute = () => "2026-08-01";
+  ctx.jpPlanVersion = () => null;
+  ctx.jpSequenzRendern = () => {};
+  ctx.jpEreignisseRendern = () => {};
+  ctx.jpStundenplanRendern();
+  const rows = elements["jp-stundenplan-zeilen"].children;
+  const stundenkarte = rows[0].children[1].children.find((x) => /jp-sp24-stundenkarte/.test(x.className || ""));
+  assert.match(stundenkarte.children[0].textContent, /Deutsch · 8a · Kurs 8a-DE/);
+  assert.match(stundenkarte.children[1].textContent, /Lehrkraft AB.*Raum 101.*Nr 300.*Vertretung/);
+  assert.match(rows[1].children[1].textContent, /08:45–09:00/);
+  assert.match(elements["jp-stundenplan-ereignisse"].children[1].children[0].textContent, /Schulfest ab 12 Uhr/);
+});
+
 test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("function jpIcsImportieren(event)");

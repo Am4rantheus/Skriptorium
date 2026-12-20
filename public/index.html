@@ -152,8 +152,13 @@
   .jp-ganztagsereignis.wichtig { background: #f7dbe4; color: #43141f; font-weight: bold; }
   .jp-sp24-ergebnis { border: 1px solid #888; margin: 8px 0; padding: 8px 12px; }
   .jp-sp24-ergebnis p { margin: 4px 0; }
+  .jp-stundenplan .jp-sp24-stundenkarte { display: block; margin-top: 5px; background: #e8eef5; color: #172433; border-left: 3px solid #416b93; text-align: left; }
+  .jp-stundenplan .jp-sp24-stundenkarte.geaendert { background: #fff0dd; color: #3b2514; border-left-color: #a45020; }
+  .jp-sp24-zeit { display: block; }
   html.theme-dunkel .jp-ganztagsereignis, html.theme-anthrazit .jp-ganztagsereignis { background: #304d69; color: #e8eef5; }
   html.theme-dunkel .jp-ganztagsereignis.wichtig, html.theme-anthrazit .jp-ganztagsereignis.wichtig { background: #693e4d; color: #f1e8eb; }
+  html.theme-dunkel .jp-stundenplan .jp-sp24-stundenkarte, html.theme-anthrazit .jp-stundenplan .jp-sp24-stundenkarte { background: #304052; color: #edf2f7; border-left-color: #8ab4dc; }
+  html.theme-dunkel .jp-stundenplan .jp-sp24-stundenkarte.geaendert, html.theme-anthrazit .jp-stundenplan .jp-sp24-stundenkarte.geaendert { background: #55402c; color: #fff1dc; border-left-color: #e5a667; }
   .jp-stundenplan .jp-fach { font-weight: bold; }
   .jp-stundenplan .jp-material { display: block; margin-top: 4px; font-size: 11px; color: #444; }
   .jp-stundenplan td .jp-stundenkarte { display: inline-block; max-width: 100%; padding: 5px 7px; border: 1px solid rgba(0,0,0,.25); border-radius: 2px; }
@@ -1230,7 +1235,7 @@
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(-1)" aria-label="Vorherige Woche">← Vorwoche</button>
                   <strong id="jp-stundenplan-woche">KW 51 · 14.–20. Dezember 2026</strong>
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(1)" aria-label="Nächste Woche">Folgewoche →</button>
-                  <button type="button" class="btn" onclick="jpStundenplan24Abrufen()">Vertretungsplan der kommenden Woche abrufen</button>
+                  <button type="button" class="btn" onclick="jpStundenplan24Abrufen()">Stundenplan24 für diese Woche abrufen</button>
                   <button type="button" class="btn" style="margin-left:auto" onclick="jpZeitenOeffnen()">Stundenplan bearbeiten</button>
                 </div>
                 <p class="klein" id="jp-stundenplan24-status" role="status"></p>
@@ -1337,6 +1342,7 @@
         <label for="jp-slot-modus" id="jp-slot-modus-label">Dauer</label><select id="jp-slot-modus"><option value="einzel">Einzelstunde</option><option value="doppel">Doppelstunde</option></select>
         <label for="jp-slot-woche">Gültig in</label><select id="jp-slot-woche"><option value="beide">Jeder Woche</option><option value="A">A-Wochen</option><option value="B">B-Wochen</option></select>
         <label for="jp-slot-ort">Raum / Ort</label><input id="jp-slot-ort" type="text" maxlength="80">
+        <label for="jp-slot-stundenplan24-nr" id="jp-slot-stundenplan24-nr-label">Stundenplan24-Nr. (optional)</label><input id="jp-slot-stundenplan24-nr" type="text" maxlength="30">
         <label for="jp-slot-farbe" id="jp-slot-farbe-label">Fachfarbe</label><input id="jp-slot-farbe" type="color" value="#dbe5f4">
         <label for="jp-slot-start" id="jp-slot-start-label">Abweichender Beginn (optional)</label><input id="jp-slot-start" type="time">
         <label for="jp-slot-von" id="jp-slot-von-label">Beginn</label><input id="jp-slot-von" type="time">

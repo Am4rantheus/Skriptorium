@@ -148,6 +148,11 @@
           fehler.push("Freie Stunden benötigen eine Bezeichnung.");
         if (slot.ort !== undefined && (typeof slot.ort !== "string" || slot.ort.length > 80))
           fehler.push("Der Raum oder Ort ist ungültig.");
+        if (slot.stundenplan24Nr !== undefined &&
+            (slot.art !== "unterricht" || typeof slot.stundenplan24Nr !== "string" ||
+             !slot.stundenplan24Nr.trim() || slot.stundenplan24Nr !== slot.stundenplan24Nr.trim() ||
+             slot.stundenplan24Nr.length > 30 || /[\u0000-\u001f\u007f]/.test(slot.stundenplan24Nr)))
+          fehler.push("Die Stundenplan24-Kennung ist ungültig.");
       });
     });
     if (!Array.isArray(plan.ausnahmen) || plan.ausnahmen.length > 5000) fehler.push("Die Termin-Ausnahmen sind ungültig.");

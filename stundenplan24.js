@@ -11,7 +11,6 @@ const DOWNLOAD_SERVERS = Object.freeze(Object.fromEntries([
   })
 ]));
 const MAX_XML_BYTES = 2 * 1024 * 1024;
-const MAX_PARALLEL = 5;
 
 function kommendePlanwoche(zeitpunkt = new Date()) {
   if (!(zeitpunkt instanceof Date) || Number.isNaN(zeitpunkt.getTime()))
@@ -22,6 +21,14 @@ function kommendePlanwoche(zeitpunkt = new Date()) {
   const montag = new Date(Date.UTC(Number(teile.year), Number(teile.month) - 1, Number(teile.day)));
   const wochentag = montag.getUTCDay() || 7;
   montag.setUTCDate(montag.getUTCDate() + ((8 - wochentag) % 7 || 7));
+  return planwocheAbStart(montag.toISOString().slice(0, 10));
+}
+
+function planwocheAbStart(startDatum) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDatum || "")) throw new Error("Wochenbeginn muss ein gültiges Datum sein.");
+  const montag = new Date(startDatum + "T00:00:00Z");
+  if (Number.isNaN(montag.getTime()) || montag.toISOString().slice(0, 10) !== startDatum || montag.getUTCDay() !== 1)
+    throw new Error("Die gewählte Planwoche muss an einem Montag beginnen.");
   return Array.from({ length: 5 }, (_, tag) => {
     const datum = new Date(montag);
     datum.setUTCDate(datum.getUTCDate() + tag);
@@ -44,6 +51,13 @@ function xmlElemente(text, tag) {
     (match) => match[1]);
 }
 
+function xmlElementeMitStartTag(text, tag) {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const name = "(?:[\\w.-]+:)?" + escaped;
+  return Array.from(String(text || "").matchAll(new RegExp("(<" + name + "\\b[^>]*>)([\\s\\S]*?)</" + name + "\\s*>", "gi")),
+    (match) => ({ startTag: match[1], inhalt: match[2] }));
+}
+
 function xmlWert(text, tag) {
   return xmlDekodieren(xmlElemente(text, tag)[0] || "");
 }
@@ -53,11 +67,42 @@ function xmlStartTag(text, tag) {
   return String(text || "").match(new RegExp("<(?:[\\w.-]+:)?" + escaped + "\\b[^>]*>", "i"))?.[0] || "";
 }
 
-function stundenplanAenderungenParsen(xml, datum, lehrerkuerzel = "") {
+function xmlAttribut(startTag, attribut) {
+  const escaped = attribut.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return String(startTag || "").match(new RegExp("\\b" + escaped + "\\s*=\\s*([\"'])(.*?)\\1", "i"))?.[2] || "";
+}
+
+function lehrerSchluessel(wert) {
+  return String(wert || "").trim().toLocaleUpperCase("de");
+}
+
+function lehrerIst(wert, kuerzel) {
+  const ziel = lehrerSchluessel(kuerzel);
+  return String(wert || "").split(/[,;/|]+/).some((teil) => lehrerSchluessel(teil) === ziel);
+}
+
+function stundenplan24LehrerIndexParsen(xml) {
+  if (!/<(?:[\w.-]+:)?Kl\b/i.test(xml))
+    throw new Error("Der Stundenplan24-Klassenkatalog enthält keine Klassen.");
+  const index = new Map();
+  xmlElemente(xml, "Kl").forEach((klassenBlock) => {
+    const klasse = xmlWert(klassenBlock, "Kurz");
+    xmlElementeMitStartTag(klassenBlock, "UeNr").forEach(({ startTag, inhalt }) => {
+      const nr = xmlDekodieren(inhalt);
+      const lehrer = xmlAttribut(startTag, "UeLe");
+      if (klasse && nr && lehrer)
+        index.set(lehrerSchluessel(klasse) + "|" + nr.trim(), lehrer.trim());
+    });
+  });
+  return index;
+}
+
+function stundenplanTagParsen(xml, datum, lehrerkuerzel = "", lehrerIndex = new Map()) {
   if (!/<(?:[\w.-]+:)?Kl\b/i.test(xml) || !/<(?:[\w.-]+:)?Pl\b/i.test(xml))
     throw new Error("Die Stundenplan24-Antwort enthält keinen gültigen Tagesplan.");
-  const lehrerNorm = String(lehrerkuerzel).trim().toLocaleUpperCase("de");
-  const aenderungen = [];
+  const lehrerNorm = lehrerSchluessel(lehrerkuerzel);
+  const stunden = [];
+  const perioden = new Map();
   xmlElemente(xml, "Kl").forEach((klassenBlock) => {
     const klasse = xmlWert(klassenBlock, "Kurz");
     const plan = xmlElemente(klassenBlock, "Pl")[0] || "";
@@ -69,30 +114,89 @@ function stundenplanAenderungenParsen(xml, datum, lehrerkuerzel = "") {
       const fachAenderung = /(?:FaAe|Ae)\s*=\s*["']FaGeaendert["']/i.test(fachBlock);
       const lehrerAenderung = /(?:LeAe|Ae)\s*=\s*["']LeGeaendert["']/i.test(lehrerBlock);
       const raumAenderung = /(?:RaAe|Ae)\s*=\s*["']RaGeaendert["']/i.test(raumBlock);
-      if (!info && !fachAenderung && !lehrerAenderung && !raumAenderung) return;
       const fach = xmlWert(stunde, "Fa");
       const lehrer = xmlWert(stunde, "Le");
-      if (lehrerNorm && lehrer.trim().toLocaleUpperCase("de") !== lehrerNorm) return;
+      const raum = xmlWert(stunde, "Ra");
+      const kurs = xmlWert(stunde, "Ku2");
+      const nr = xmlWert(stunde, "Nr").trim();
+      const stundenText = xmlWert(stunde, "St");
+      const stundenNummer = /^\d+$/.test(stundenText) ? Number(stundenText) : null;
+      const beginn = xmlWert(stunde, "Beginn");
+      const ende = xmlWert(stunde, "Ende");
+      const originalLehrer = lehrerIndex.get(lehrerSchluessel(klasse) + "|" + nr) || "";
+      const istEigeneStunde = !lehrerNorm ||
+        lehrerIst(lehrer, lehrerNorm) || lehrerIst(originalLehrer, lehrerNorm);
+      const gueltigeZeit = (zeit) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(zeit);
+      if (Number.isInteger(stundenNummer) && stundenNummer >= 0 &&
+          gueltigeZeit(beginn) && gueltigeZeit(ende) && beginn < ende) {
+        if (!perioden.has(stundenNummer)) perioden.set(stundenNummer, new Set());
+        perioden.get(stundenNummer).add(beginn + "|" + ende);
+      }
+      if (!istEigeneStunde) return;
       const leer = /^(?:-|—|–|entfällt|faellt aus|ausfall|ersatzlos)$/i.test(fach);
-      aenderungen.push({
+      const faelltAus = leer || /(?:fällt aus|faellt aus|entfällt|ersatzlos|kein unterricht)/i.test(info);
+      stunden.push({
         datum,
         klasse,
-        stunde: Number(xmlWert(stunde, "St")),
+        kurs,
+        stunde: stundenNummer,
+        beginn,
+        ende,
         fach,
         lehrer,
-        raum: xmlWert(stunde, "Ra"),
+        originalLehrer,
+        raum,
         info,
-        faelltAus: leer || /(?:fällt aus|faellt aus|entfällt|ersatzlos|kein unterricht)/i.test(info)
+        nr,
+        faelltAus,
+        geaendert: fachAenderung || lehrerAenderung || raumAenderung || !!info,
+        fachGeaendert: fachAenderung,
+        lehrerGeaendert: lehrerAenderung,
+        raumGeaendert: raumAenderung
       });
     });
   });
-  return aenderungen;
+  const periodenListe = Array.from(perioden, ([stunde, zeiten]) => {
+    const werte = Array.from(zeiten, (wert) => wert.split("|"));
+    return {
+      stunde,
+      beginn: werte.length === 1 ? werte[0][0] : "",
+      ende: werte.length === 1 ? werte[0][1] : "",
+      uneinheitlich: werte.length > 1
+    };
+  }).sort((a, b) => a.stunde - b.stunde);
+  const pausen = [];
+  for (let i = 0; i < periodenListe.length - 1; i++) {
+    const vorher = periodenListe[i];
+    const nachher = periodenListe[i + 1];
+    if (nachher.stunde === vorher.stunde + 1 && vorher.ende && nachher.beginn && vorher.ende < nachher.beginn)
+      pausen.push({ nachStunde: vorher.stunde, beginn: vorher.ende, ende: nachher.beginn });
+  }
+  const schultermine = xmlElemente(xml, "ZusatzInfo").flatMap((zusatz) =>
+    xmlElemente(zusatz, "ZiZeile").map(xmlDekodieren).filter(Boolean));
+  const aenderungen = stunden.filter((stunde) => stunde.geaendert);
+  return {
+    datum, verfuegbar: true, stunden, aenderungen, perioden: periodenListe, pausen, schultermine,
+    lehrerIndexVerfuegbar: lehrerIndex.size > 0
+  };
 }
 
-function xmlAmTagAbrufen(schulId, datum, benutzername, passwort, basisUrl) {
+function stundenplanAenderungenParsen(xml, datum, lehrerkuerzel = "") {
+  return stundenplanTagParsen(xml, datum, lehrerkuerzel).aenderungen.map((stunde) => ({
+    datum: stunde.datum,
+    klasse: stunde.klasse,
+    stunde: stunde.stunde,
+    fach: stunde.fach,
+    lehrer: stunde.lehrer,
+    raum: stunde.raum,
+    info: stunde.info,
+    faelltAus: stunde.faelltAus
+  }));
+}
+
+function xmlDateiAbrufen(schulId, dateiname, benutzername, passwort, basisUrl) {
   return new Promise((resolve, reject) => {
-    const datumDateiname = datum.replace(/-/g, "");
-    const pfad = "/" + encodeURIComponent(schulId) + "/mobil/mobdaten/PlanKl" + datumDateiname + ".xml";
+    const pfad = "/" + encodeURIComponent(schulId) + "/mobil/mobdaten/" + dateiname;
     const anfrage = https.get(basisUrl + pfad, {
       headers: { Authorization: "Basic " + Buffer.from(benutzername + ":" + passwort, "utf8").toString("base64") },
       timeout: 15000
@@ -134,14 +238,31 @@ async function wochenplanAbrufen(konfiguration, datumswerte) {
       datumswerte.length !== 5 || datumswerte.some((datum) => !/^\d{4}-\d{2}-\d{2}$/.test(datum)) ||
       typeof passwort !== "string" || !passwort)
     throw new Error("Stundenplan24-Einstellungen oder Wochenzeitraum sind ungültig.");
-  const tage = await Promise.all(datumswerte.slice(0, MAX_PARALLEL).map(async (datum) => {
-    const xml = await xmlAmTagAbrufen(schulId, datum, benutzername, passwort, basisUrl);
-    return xml === null ? { datum, aenderungen: [], verfuegbar: false }
-      : { datum, aenderungen: stundenplanAenderungenParsen(xml, datum, lehrerkuerzel), verfuegbar: true };
-  }));
-  if (!tage.some((tag) => tag.verfuegbar))
+  let erwarteteTage;
+  try { erwarteteTage = planwocheAbStart(datumswerte[0]); }
+  catch { throw new Error("Stundenplan24 benötigt fünf aufeinanderfolgende Werktage ab Montag."); }
+  if (datumswerte.some((datum, index) => erwarteteTage[index] !== datum))
+    throw new Error("Stundenplan24 benötigt fünf aufeinanderfolgende Werktage ab Montag.");
+  const [rohdaten, katalogXml] = await Promise.all([
+    Promise.all(datumswerte.map(async (datum) => {
+      const dateiname = "PlanKl" + datum.replace(/-/g, "") + ".xml";
+      return xmlDateiAbrufen(schulId, dateiname, benutzername, passwort, basisUrl);
+    })),
+    xmlDateiAbrufen(schulId, "Klassen.xml", benutzername, passwort, basisUrl)
+  ]);
+  const lehrerIndex = katalogXml ? stundenplan24LehrerIndexParsen(katalogXml) : new Map();
+  const geparsteTage = rohdaten.map((xml, index) => xml === null
+    ? {
+      datum: datumswerte[index], stunden: [], aenderungen: [], perioden: [], pausen: [],
+      schultermine: [], verfuegbar: false, lehrerIndexVerfuegbar: lehrerIndex.size > 0
+    }
+    : stundenplanTagParsen(xml, datumswerte[index], lehrerkuerzel, lehrerIndex));
+  if (!geparsteTage.some((tag) => tag.verfuegbar))
     throw new Error("Für die kommende Woche wurden noch keine Tagespläne veröffentlicht.");
-  return tage;
+  return geparsteTage;
 }
 
-module.exports = { DOWNLOAD_SERVERS, kommendePlanwoche, stundenplanAenderungenParsen, wochenplanAbrufen };
+module.exports = {
+  DOWNLOAD_SERVERS, kommendePlanwoche, planwocheAbStart, stundenplan24LehrerIndexParsen, stundenplanAenderungenParsen,
+  stundenplanTagParsen, wochenplanAbrufen
+};
