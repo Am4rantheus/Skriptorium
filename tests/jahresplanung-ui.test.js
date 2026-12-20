@@ -4,6 +4,95 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
+test("Jahresplanung speichert erfolgreich und meldet Darstellungsfehler getrennt", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const status = { textContent: "" };
+  const meldungen = [];
+  const requests = [];
+  const context = vm.createContext({
+    aktivesSchuljahr: "2026/27", speicherAusstehend: false,
+    document: { getElementById: () => status },
+    fetch: async (url, options) => {
+      requests.push({ url, options });
+      return { ok: true, json: async () => ({ ok: true }) };
+    },
+    hinweis: (text) => meldungen.push(text)
+  });
+  vm.runInContext(code, context);
+  context.jpPlan = { versionen: [], kalenderVersionen: [{ abDatum: "2026-08-01", eintraege: [] }] };
+  context.jpGeladenesSchuljahr = "2026/27";
+  context.jpAusgewaehlteWoche = 1;
+  context.jpWochenRendern = () => {};
+  context.jahresplanungWocheWaehlen = () => {};
+  assert.equal(await context.jpPlanSpeichern(), true);
+  assert.match(status.textContent, /^Jahresplanung gespeichert:/);
+  assert.deepEqual(JSON.parse(requests[0].options.body), context.jpPlan);
+  context.jpWochenRendern = () => { throw new Error("Ansicht defekt"); };
+  assert.equal(await context.jpPlanSpeichern(), true);
+  assert.match(meldungen.at(-1), /gespeichert, aber die Anzeige.*Ansicht defekt/);
+  assert.equal(requests.length, 2);
+});
+
+test("Abgerufener Ferienkalender wird gespeichert und in der Jahresplanung übernommen", async () => {
+  const ui = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8");
+  const start = html.indexOf("async function jahresplanungKalenderLaden()");
+  const end = html.indexOf("\n</script>", start);
+  assert.ok(start >= 0 && end > start);
+  const kalender = [{ art: "ferien", name: "Sommerferien", start: "2026-07-20", ende: "2026-08-16" }];
+  const elements = {
+    "jp-bundesland": { value: "BY" }, "status": { textContent: "" },
+    "jp-kalenderstatus": { textContent: "" }, "einstellungen-kalenderstatus": { textContent: "" }
+  };
+  let gespeichert;
+  const context = vm.createContext({
+    aktivesSchuljahr: "2026/27", jpFerien: [], jpKalenderGeneration: 0, jpAusgewaehlteWoche: 1, speicherAusstehend: false,
+    SkriptJahresplanung: require("../public/jahresplanung.js"),
+    document: { getElementById: (id) => elements[id] },
+    fetch: async (url, options) => {
+      if (url.startsWith("/api/ferien?")) return { ok: true, json: async () => ({ bundesland: "BY", jahr: 2026, eintraege: kalender }) };
+      gespeichert = JSON.parse(options.body);
+      return { ok: true, json: async () => ({ ok: true }) };
+    },
+    hinweis: (message) => { throw new Error(message); },
+    jpAnfangsjahr: () => 2026,
+    jpWochenAnkerAktualisieren: () => {}, jahresplanungWochenRendern: () => {},
+    jahresplanungWocheWaehlen: () => {}, jpRendern: () => {},
+    jpKalenderStatus: (text) => { elements["jp-kalenderstatus"].textContent = text; }
+  });
+  vm.runInContext(ui, context);
+  vm.runInContext(html.slice(start, end), context);
+  context.jpPlan = { zeiten: [], versionen: [], ausnahmen: [], ereignisse: [], kalenderVersionen: [] };
+  context.jpGeladenesSchuljahr = "2026/27";
+  context.jpHeute = () => "2026-09-10";
+  context.jpWochenRendern = () => {};
+  context.jahresplanungWocheWaehlen = () => {};
+  context.jahresplanungWochenRendern = () => {};
+  context.jpRendern = () => {};
+  await context.jahresplanungKalenderLaden();
+  assert.equal(gespeichert.aWocheStart, "2026-08-17");
+  assert.deepEqual(gespeichert.kalenderVersionen[0].eintraege, kalender);
+  assert.equal(context.jpPlan.aWocheStart, "2026-08-17");
+  assert.match(elements["jp-kalenderstatus"].textContent, /Ferienkalender gespeichert/);
+});
+
+test("Wochenübersicht übernimmt Tags aus allen Unterrichtsstunden in die Suche", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpWochenTabelleStundeAnhaengen(");
+  const end = code.indexOf("\nfunction jpVerlegungsSlotsLaden(", start);
+  assert.ok(start >= 0 && end > start);
+  const row = { dataset: { tags: "" } };
+  const zelle = { closest: () => row, appendChild() {} };
+  const context = vm.createContext({
+    document: { createElement: () => ({ appendChild() {} }) }
+  });
+  vm.runInContext(code.slice(start, end), context);
+  context.jpWochenTabelleStundeAnhaengen(zelle, { art: "unterricht", laufendeNummer: 1, stunde: { tags: ["Ökologie"] } });
+  context.jpWochenTabelleStundeAnhaengen(zelle, { art: "unterricht", laufendeNummer: 2, stunde: { tags: ["🌲 Wald"] } });
+  assert.match(row.dataset.tags, /ökologie/);
+  assert.match(row.dataset.tags, /🌲 wald/);
+});
+
 test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("function jpIcsImportieren(event)");

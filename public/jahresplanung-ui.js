@@ -123,21 +123,23 @@ function jpPlanSpeichern() {
       const r = await fetch("/api/jahresplanung?schuljahr=" + encodeURIComponent(schuljahr), {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: daten
       });
-      const wochenzeile = zelle.closest("tr");
-      if (wochenzeile) wochenzeile.dataset.tags += " " + (eintrag.stunde?.tags || []).join(" ").toLocaleLowerCase("de");
       const antwort = await r.json();
       if (!r.ok) throw new Error(antwort.fehler || "Stundenplan konnte nicht gespeichert werden.");
-      document.getElementById("status").textContent = "Jahresplanung gespeichert: " + new Date().toLocaleTimeString("de-DE");
-      if (schuljahr === aktivesSchuljahr && jpGeladenesSchuljahr === schuljahr) {
-        jpWochenRendern();
-        jahresplanungWocheWaehlen(jpAusgewaehlteWoche);
-      }
-      return true;
     } catch (e) {
       document.getElementById("status").textContent = "Jahresplanung nicht gespeichert: " + e.message;
       hinweis("Jahresplanung für " + schuljahr + " konnte nicht gespeichert werden: " + e.message);
       return false;
     }
+    document.getElementById("status").textContent = "Jahresplanung gespeichert: " + new Date().toLocaleTimeString("de-DE");
+    try {
+      if (schuljahr === aktivesSchuljahr && jpGeladenesSchuljahr === schuljahr) {
+        jpWochenRendern();
+        jahresplanungWocheWaehlen(jpAusgewaehlteWoche);
+      }
+    } catch (e) {
+      hinweis("Jahresplanung gespeichert, aber die Anzeige konnte nicht aktualisiert werden: " + e.message);
+    }
+    return true;
   });
   return jpSpeicherKette;
 }
@@ -677,6 +679,8 @@ function jpWochenTabelleStundeAnhaengen(zelle, eintrag) {
     tagElement.textContent = tag;
     zeile.appendChild(tagElement);
   });
+  const wochenzeile = zelle.closest("tr");
+  if (wochenzeile) wochenzeile.dataset.tags += " " + (eintrag.stunde?.tags || []).join(" ").toLocaleLowerCase("de");
   if (eintrag.art === "ausfall" || eintrag.art === "verlegt") {
     const status = document.createElement("small");
     status.textContent = eintrag.art === "ausfall" ? "Ausfall" : "Verlegt";
