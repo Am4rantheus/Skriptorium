@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum, aOderBWoche, ersterMontagNachSommerferien, stundenplan24SlotTreffer } = require("../public/jahresplanung.js");
+const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum, aOderBWoche, ersterMontagNachSommerferien, stundenplan24SlotTreffer, stundenplan24GleicheGruppe, stundenplan24GruppenTreffer } = require("../public/jahresplanung.js");
 
 function basisPlan() {
   return {
@@ -32,6 +32,31 @@ function klassenMitStunden(anzahl = 3) {
   }];
 }
 
+test("Kursgruppierung verlangt gleiche Unterrichtsnummer und widerspruchsfreie Quelldaten", () => {
+  const a = { datum: "2026-08-03", klasse: "5a", nr: "123", stunde: 3, fach: "GEWI", lehrer: "AB", beginn: "10:00", ende: "10:45", raum: "101" };
+  const b = { ...a, klasse: "5b" };
+  assert.equal(stundenplan24GleicheGruppe(a, b), true);
+  assert.equal(stundenplan24GleicheGruppe(a, { ...b, nr: "124" }), false);
+  assert.equal(stundenplan24GleicheGruppe(a, { ...b, raum: "102" }), false);
+  assert.equal(stundenplan24GleicheGruppe(a, { ...b, datum: "2026-08-04" }), false);
+  assert.equal(stundenplan24GleicheGruppe(a, { ...b, fachGeaendert: true }), false);
+  assert.equal(stundenplan24GleicheGruppe({ ...a, lehrer: "" }, { ...b, lehrer: "" }), false);
+  assert.equal(stundenplan24GleicheGruppe({ ...a, nr: "" }, { ...b, nr: "" }), false);
+});
+
+test("Eine bestätigte Zuordnung gilt für gleiche Kurszeilen, widersprüchliche Zuordnungen bleiben mehrdeutig", () => {
+  const plan = basisPlan();
+  const kurs = { datum: "2026-08-03", klasse: "5a", nr: "123", stunde: 1, fach: "GEWI",
+    kurs: "GEWI", lehrer: "AB", beginn: "08:00", ende: "08:45", raum: "101" };
+  const zeilen = [kurs, { ...kurs, klasse: "5b" }];
+  const klassen = [{ id: "k", name: "Kurs", faecher: [{ id: "g", name: "Geschichte" }] },
+    { id: "k2", name: "Anderer Kurs", faecher: [{ id: "g", name: "Geschichte" }] }];
+  plan.stundenplan24Zuordnungen = [{ klasse: "5a", kurs: "GEWI", fach: "GEWI", klasseId: "k", fachId: "g" }];
+  assert.deepEqual(stundenplan24GruppenTreffer(plan, klassen, zeilen[1], kurs.datum, zeilen).map((x) => x.id), ["mo-1"]);
+  plan.versionen[0].slots.push({ ...plan.versionen[0].slots[0], id: "parallel", klasseId: "k2" });
+  plan.stundenplan24Zuordnungen.push({ klasse: "5b", kurs: "GEWI", fach: "GEWI", klasseId: "k2", fachId: "g" });
+  assert.equal(stundenplan24GruppenTreffer(plan, klassen, kurs, kurs.datum, zeilen).length, 2);
+});
 test("Bestätigte Stundenplan24-Zuordnung berücksichtigt Klasse, Kurs, Fach, A/B-Woche und Doppelstunden", () => {
   const plan = basisPlan();
   plan.aWocheStart = "2026-08-03";
@@ -266,6 +291,25 @@ test("Verlegung innerhalb derselben Woche ändert nicht den Vorschlag der folgen
   plan.ausnahmen.push({ stundeId: "h1", typ: "verlegung", vonDatum: "2026-08-03", zielDatum: "2026-08-04", zielSlot: 1 });
   const { stunden } = berechneStunden(plan, klassenMitStunden(), "2026/27", [], "2026-08-01");
   assert.deepEqual(stunden.map((x) => x.datum), ["2026-08-04", "2026-08-05", "2026-08-10"]);
+});
+
+test("Vorgezogene Stunde behält ihr Thema und erscheint im Raster am zusätzlichen Ziel", () => {
+  const plan = basisPlan();
+  const klassen = klassenMitStunden(3);
+  plan.ausnahmen.push({ stundeId: "h3", typ: "verlegung", vonDatum: "2026-08-05",
+    zielDatum: "2026-08-04", zielSlot: 2, quelle: "stundenplan24", flexiblesZiel: true });
+  const result = berechneStunden(plan, klassen, "2026/27", [], "2026-08-01");
+  assert.deepEqual(result.stunden.map((x) => [x.stundeId, x.datum, x.slot.slot]), [
+    ["h1", "2026-08-03", 1], ["h2", "2026-08-04", 1], ["h3", "2026-08-04", 2]
+  ]);
+  const raster = unterrichtsRaster(plan, "2026/27", [], "k", "g", result);
+  assert.equal(raster.find((x) => x.datum === "2026-08-04" && x.slot?.slot === 2).stunde.stundeId, "h3");
+  assert.equal(raster.find((x) => x.datum === "2026-08-05").art, "verlegt");
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  plan.versionen[0].slots.push({ id: "besetzt", tag: 2, slot: 2, modus: "einzel", art: "frei", name: "Konferenz" });
+  const konflikt = berechneStunden(plan, klassen, "2026/27", [], "2026-08-01");
+  assert.equal(konflikt.stunden[2].datum, "2026-08-05");
+  assert.equal(konflikt.konflikte.length, 1);
 });
 
 test("Verlegung in eine spätere Woche verschiebt nachfolgende Sequenzstunden", () => {

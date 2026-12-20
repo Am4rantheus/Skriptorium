@@ -26,7 +26,7 @@ const BENUTZER_FILE = path.join(DATA, "benutzer.json");
 const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
 const { BUNDESLAENDER, ferienAbrufen } = require("./ferien");
-const { planValidieren, schuljahrBereich, slotGiltAmDatum, berechneStunden, stundenplan24SlotTreffer } = require("./public/jahresplanung");
+const { planValidieren, schuljahrBereich, slotGiltAmDatum, berechneStunden, stundenplan24SlotTreffer, stundenplan24GleicheGruppe, stundenplan24GruppenTreffer } = require("./public/jahresplanung");
 const { DOWNLOAD_SERVERS, kommendePlanwoche, planwocheAbStart, wochenplanAbrufen } = require("./stundenplan24");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
@@ -623,7 +623,44 @@ async function api(req, res, url) {
         let nichtZuordenbar = 0;
         tage.forEach((tag) => {
           if (!tag.verfuegbar) return;
-          tag.aenderungen.forEach((eintrag) => {
+          tag.aenderungen.forEach((eintrag, index) => {
+            if (tag.aenderungen.slice(0, index).some((anderer) => stundenplan24GleicheGruppe(anderer, eintrag))) return;
+            const quellen = (eintrag.verlegungen || []).filter((x) => ["statt", "verlegt von"].includes(x.art));
+            if (!eintrag.faelltAus && eintrag.fach && !/^-+$/.test(eintrag.fach) && quellen.length === 1 &&
+                Number.isInteger(eintrag.stunde) && eintrag.stunde >= 1 && eintrag.stunde <= 30) {
+              const quelle = quellen[0];
+              const quellSlots = stundenplan24GruppenTreffer(plan, klassen, eintrag, tag.datum, tag.stunden, quelle)
+                .filter((slot) => slot.slot === quelle.stunde && slot.modus === "einzel");
+              if (quellSlots.length === 1 && quelle.datum >= bereich.start && quelle.datum <= bereich.ende &&
+                  tag.datum >= bereich.start && tag.datum <= bereich.ende) {
+                const slot = quellSlots[0];
+                const klasse = klassen.find((x) => x.id === slot.klasseId);
+                const basisPlan = { ...plan, ausnahmen: (plan.ausnahmen || []).filter((x) => !x.flexiblesZiel) };
+                const basis = berechneStunden(basisPlan, klassen, schuljahr, [], new Date().toISOString().slice(0, 10));
+                const stunden = basis.stunden.filter((x) => x.datum === quelle.datum && x.slot?.id === slot.id &&
+                  x.klasseId === slot.klasseId && x.fachId === slot.fachId && !x.ausnahme);
+                if (stunden.length === 1 && klasse) {
+                  const stunde = stunden[0];
+                  const id = ["sp24-verlegung", quelle.datum, slot.id, quelle.stunde, tag.datum, eintrag.stunde].join("|");
+                  const alteAusnahme = (plan.ausnahmen || []).find((x) => x.stundeId === stunde.stundeId);
+                  const vorschlag = { id: "vorschlag", stundeId: stunde.stundeId, typ: "verlegung",
+                    vonDatum: quelle.datum, zielDatum: tag.datum, zielSlot: eintrag.stunde,
+                    quelle: "stundenplan24", quelleId: id, flexiblesZiel: true };
+                  const probe = berechneStunden({ ...plan, ausnahmen: (plan.ausnahmen || [])
+                    .filter((x) => x.quelleId !== id).concat(vorschlag) }, klassen, schuljahr, [], new Date().toISOString().slice(0, 10));
+                  const moeglich = !probe.konflikte.some((x) => x.stundeId === stunde.stundeId) &&
+                    (!alteAusnahme || alteAusnahme.quelleId === id);
+                  aenderungen.push({
+                    id, datum: quelle.datum, zielDatum: tag.datum, zielSlot: eintrag.stunde,
+                    klasse: klasse.name, fach: (klasse.faecher || []).find((x) => x.id === slot.fachId)?.name || "",
+                    stunde: quelle.stunde, vertretungsfach: eintrag.fach, lehrkraft: eintrag.lehrer,
+                    raum: eintrag.raum, info: eintrag.info, typ: "verlegung",
+                    stundeId: stunde.stundeId, automatischAnwendbar: moeglich
+                  });
+                  return;
+                }
+              }
+            }
             const wochentag = (new Date(tag.datum + "T00:00:00Z").getUTCDay() + 6) % 7 + 1;
             const version = (plan.versionen || []).filter((x) => x.abDatum <= tag.datum)
               .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
@@ -634,12 +671,13 @@ async function api(req, res, url) {
                 slot.klasseId === klasse.id && slotGiltAmDatum(plan, slot, tag.datum))
               .map((slot) => ({ klasse, slot })));
             const stundenplan24Nr = String(eintrag.nr || "").trim();
-            const treffer = stundenplan24SlotTreffer(plan, klassen, eintrag, tag.datum);
+            const treffer = stundenplan24GruppenTreffer(plan, klassen, eintrag, tag.datum, tag.stunden);
             const passendeSlots = treffer.map((slot) => ({ slot, klasse: klassen.find((x) => x.id === slot.klasseId) }));
-            const mehrfach = passendeSlots.length === 1 && (tag.stunden || []).filter((anderer) =>
-              anderer.stunde === eintrag.stunde &&
+            const mehrfach = passendeSlots.length === 1 && (tag.stunden || []).some((anderer) =>
+              anderer !== eintrag && anderer.stunde === eintrag.stunde &&
+              !stundenplan24GleicheGruppe(anderer, eintrag) &&
               stundenplan24SlotTreffer(plan, klassen, anderer, tag.datum).some((slot) => slot.id === passendeSlots[0].slot.id)
-            ).length > 1;
+            );
             if (passendeSlots.length !== 1 || mehrfach) {
               nichtZuordenbar++;
               const kandidat = positionSlots.length === 1 ? positionSlots[0] : null;
@@ -659,7 +697,7 @@ async function api(req, res, url) {
             if (!fach) { nichtZuordenbar++; return; }
             const geplant = berechnet.stunden.filter((x) => x.datum === tag.datum &&
               x.klasseId === klasse.id && x.fachId === slot.fachId && x.slot?.slot === slot.slot);
-            const fachGeaendert = !!eintrag.fachGeaendert;
+            const fachGeaendert = !!eintrag.fachGeaendert || !!eintrag.verlegungen?.length;
             const uebernommen = !!eintrag.faelltAus;
             const eindeutigeStunde = geplant.length === 1 ? geplant[0] : null;
             const id = [tag.datum, klasse.id, slot.slot].join("|");
@@ -972,6 +1010,7 @@ async function api(req, res, url) {
         const zuordnung = stundenMap.get(ausnahme.stundeId);
         if (!zuordnung) return sendeJson(res, 400, { fehler: "Eine Ausnahme verweist auf keine Sequenzstunde dieses Schuljahrs." });
         if (ausnahme.typ !== "verlegung") continue;
+        if (ausnahme.flexiblesZiel) continue;
         const tag = new Date(ausnahme.zielDatum + "T00:00:00Z").getUTCDay() || 7;
         const version = d.versionen.filter((v) => v.abDatum <= ausnahme.zielDatum).sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
         const slotVorhanden = version && version.slots.some((slot) =>

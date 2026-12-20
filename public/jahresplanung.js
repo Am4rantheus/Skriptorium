@@ -57,6 +57,16 @@
     return String(wert || "").trim().toLocaleLowerCase("de");
   }
 
+  function stundenplan24GleicheGruppe(a, b) {
+    if (!a || !b || !datumGueltig(a.datum) || !Number.isInteger(a.stunde) ||
+        a.stunde < 1 || !String(a.nr || "").trim() || !String(a.fach || "").trim() ||
+        !String(a.lehrer || "").trim() || !String(a.beginn || "").trim() || !String(a.ende || "").trim()) return false;
+    return ["datum", "nr", "stunde", "fach", "kurs", "lehrer", "originalLehrer", "raum", "beginn", "ende", "info"]
+      .every((key) => stundenplan24Schluessel(a[key]) === stundenplan24Schluessel(b[key])) &&
+      ["faelltAus", "fachGeaendert", "lehrerGeaendert", "raumGeaendert"]
+        .every((key) => !!a[key] === !!b[key]);
+  }
+
   function stundenplan24SlotTreffer(plan, klassen, eintrag, datum) {
     const version = (plan.versionen || []).filter((x) => x.abDatum <= datum)
       .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
@@ -76,6 +86,14 @@
         [klasse.name, klasse.kuerzel].some((name) => name && k(name) === k(eintrag.klasse));
       return durchZuordnung || durchNummer;
     });
+  }
+
+  function stundenplan24GruppenTreffer(plan, klassen, eintrag, datum, eintraege, ursprung) {
+    const gruppe = [eintrag, ...(eintraege || []).filter((x) =>
+      x !== eintrag && stundenplan24GleicheGruppe(x, eintrag))];
+    const treffer = gruppe.flatMap((x) => stundenplan24SlotTreffer(plan, klassen,
+      ursprung ? { ...x, stunde: ursprung.stunde } : x, ursprung?.datum || datum));
+    return [...new Map(treffer.map((slot) => [slot.id, slot])).values()];
   }
 
   function planValidieren(plan, schuljahr) {
@@ -198,11 +216,21 @@
         });
       }
     }
+    if (plan.stundenplan24Ignoriert !== undefined &&
+        (!Array.isArray(plan.stundenplan24Ignoriert) || plan.stundenplan24Ignoriert.length > 5000 ||
+         plan.stundenplan24Ignoriert.some((id) => typeof id !== "string" || !id || id.length > 500 ||
+           /[\u0000-\u001f\u007f]/.test(id)) ||
+         new Set(plan.stundenplan24Ignoriert).size !== plan.stundenplan24Ignoriert.length))
+      fehler.push("Die ignorierten Stundenplan24-Änderungen sind ungültig.");
     if (!Array.isArray(plan.ausnahmen) || plan.ausnahmen.length > 5000) fehler.push("Die Termin-Ausnahmen sind ungültig.");
     (Array.isArray(plan.ausnahmen) ? plan.ausnahmen : []).forEach((ausnahme) => {
       if (!ausnahme || !["ausfall", "verlegung"].includes(ausnahme.typ) || !datumGueltig(ausnahme.vonDatum) ||
           !ausnahme.stundeId || (ausnahme.typ === "verlegung" && (!datumGueltig(ausnahme.zielDatum) || !Number.isInteger(ausnahme.zielSlot))))
         fehler.push("Eine Termin-Ausnahme ist unvollständig.");
+      if (ausnahme?.flexiblesZiel !== undefined &&
+          (ausnahme.flexiblesZiel !== true || ausnahme.typ !== "verlegung" ||
+           ausnahme.quelle !== "stundenplan24" || ausnahme.zielSlot < 1 || ausnahme.zielSlot > 30))
+        fehler.push("Ein flexibles Verlegungsziel ist ungültig.");
       if (ausnahme && (ausnahme.vonDatum < bereich.start || ausnahme.vonDatum > bereich.ende ||
           (ausnahme.zielDatum && (ausnahme.zielDatum < bereich.start || ausnahme.zielDatum > bereich.ende))))
         fehler.push("Eine Termin-Ausnahme liegt außerhalb des Schuljahrs.");
@@ -303,6 +331,9 @@
         .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
       const slots = (version?.slots || []).filter((x) => x.tag === tag && x.art === "unterricht" && slotGiltAmDatum(plan, x, datum) &&
         x.klasseId === klasseId && x.fachId === fachId).sort((a, b) => a.slot - b.slot);
+      stunden.filter((x) => x.datum === datum && x.ausnahme?.flexiblesZiel && !x.konflikt &&
+        !slots.some((slot) => slot.slot === x.slot.slot)).forEach((x) => slots.push(x.slot));
+      slots.sort((a, b) => a.slot - b.slot);
       if (unterrichtsfrei(plan, ferien, datum, stufe)) {
         result.push({ datum, art: "unterrichtsfrei" });
         continue;
@@ -450,7 +481,7 @@
         }
         const stunde = eintrag.stunde;
         const basis = findeSlot(cursor, paar.klasse.id, paar.fachId, undefined, false, cursorSlot, paar.klasse.stufe || "sek1");
-        const ausnahme = (plan.ausnahmen || []).find((x) => x.stundeId === stunde.id);
+        const ausnahme = (plan.ausnahmen || []).find((x) => x.stundeId === stunde.id && !x.flexiblesZiel);
         let konflikt = "";
         let termin = basis;
         if (ausnahme && basis && ausnahme.vonDatum !== basis.datum) {
@@ -496,10 +527,35 @@
         }
       }
     }
+    for (const ausnahme of (plan.ausnahmen || []).filter((x) => x.flexiblesZiel && x.typ === "verlegung")) {
+      const stunde = stunden.find((x) => x.stundeId === ausnahme.stundeId);
+      if (!stunde) continue;
+      const belegteStunde = stunden.some((x) => x !== stunde && x.datum === ausnahme.zielDatum &&
+        x.slot && (x.slot.slot === ausnahme.zielSlot || (x.slot.modus === "doppel" && x.slot.slot + 1 === ausnahme.zielSlot)));
+      const zielVersion = versionFuer(ausnahme.zielDatum);
+      const zielTag = datumFuerTag(ausnahme.zielDatum);
+      const belegtImPlan = (zielVersion?.slots || []).some((slot) => slot.tag === zielTag &&
+        slotGiltAmDatum(plan, slot, ausnahme.zielDatum) &&
+        (slot.slot === ausnahme.zielSlot || (slot.modus === "doppel" && slot.slot + 1 === ausnahme.zielSlot)));
+      const klasse = (klassen || []).find((x) => x.id === stunde.klasseId);
+      if ((plan.ausnahmen || []).filter((x) => x.stundeId === stunde.stundeId).length !== 1 ||
+          stunde.datum !== ausnahme.vonDatum || stunde.ausnahme || stunde.slot?.modus === "doppel" ||
+          belegteStunde || belegtImPlan || zielTag > 5 || unterrichtsfrei(plan, ferien, ausnahme.zielDatum, klasse?.stufe || "sek1")) {
+        stunde.konflikt = "Die Verlegung konnte nicht eindeutig übernommen werden; Ausgangs- oder Zieltermin prüfen.";
+        konflikte.push({ stundeId: stunde.stundeId, meldung: stunde.konflikt });
+        continue;
+      }
+      stunde.basisDatum = stunde.datum;
+      stunde.basisSlot = stunde.slot;
+      stunde.datum = ausnahme.zielDatum;
+      stunde.slot = { ...stunde.slot, tag: zielTag, slot: ausnahme.zielSlot, modus: "einzel" };
+      stunde.ausnahme = ausnahme;
+      stunde.vergangen = stunde.datum < (heute || new Date().toISOString().slice(0, 10));
+    }
     return { stunden, ausfaelle, konflikte };
   }
 
-  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, ereignisGiltFuerStufe, aOderBWoche, ersterMontagNachSommerferien, slotGiltAmDatum, kalenderAktualisieren, zeitfensterEnde, slotZeitraum, stundenplan24Schluessel, stundenplan24SlotTreffer };
+  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, ereignisGiltFuerStufe, aOderBWoche, ersterMontagNachSommerferien, slotGiltAmDatum, kalenderAktualisieren, zeitfensterEnde, slotZeitraum, stundenplan24Schluessel, stundenplan24SlotTreffer, stundenplan24GleicheGruppe, stundenplan24GruppenTreffer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkriptJahresplanung = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

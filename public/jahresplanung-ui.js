@@ -194,21 +194,47 @@ function jpStundenplan24ErgebnisRendern(daten, automatischUebernommen) {
   ziel.replaceChildren();
   const meldung = document.createElement("p");
   meldung.textContent = automatischUebernommen
-    ? automatischUebernommen + " erkannte Ausfälle wurden passenden Sequenzstunden zugeordnet; deren Themen bleiben erhalten und die Folgetermine rücken nach."
+    ? automatischUebernommen + " erkannte Änderungen wurden passenden Sequenzstunden zugeordnet; deren Themen bleiben erhalten."
     : "Keine eindeutig zugeordneten Sequenzstunden mussten verschoben werden.";
   ziel.appendChild(meldung);
   daten.aenderungen.forEach((eintrag) => {
     const zeile = document.createElement("p");
+    const ignoriert = (jpPlan.stundenplan24Ignoriert || []).includes(eintrag.id);
     zeile.textContent = jpDatumDeutsch(eintrag.datum) + " · " + eintrag.klasse + " · " + eintrag.stunde +
       ". Std. · " + eintrag.fach + (eintrag.typ === "ausfall"
         ? " → " + (eintrag.vertretungsfach || "fällt aus")
-        : eintrag.typ === "pruefen" ? " → " + (eintrag.vertretungsfach || "Fachänderung") + " · bitte prüfen"
+        : eintrag.typ === "verlegung" ? " → " + jpDatumDeutsch(eintrag.zielDatum) + " · " + eintrag.zielSlot + ". Std."
+        : eintrag.typ === "pruefen" ? " → " + (eintrag.vertretungsfach || "Änderung") + " · bitte prüfen"
           : " · geänderte Raum-/Lehrkraftangabe") +
       [eintrag.lehrkraft && "Lehrkraft " + eintrag.lehrkraft, eintrag.raum && "Raum " + eintrag.raum, eintrag.info]
         .filter(Boolean).join(" · ") +
-      (eintrag.automatischAnwendbar ? " · Sequenztermin automatisch weitergeschoben" :
+      (ignoriert ? " · manuell zurückgenommen" :
+        eintrag.automatischAnwendbar && (eintrag.datum < jpHeute() || (eintrag.zielDatum && eintrag.zielDatum < jpHeute())) ? " · vergangener Termin; nicht automatisch übernommen" :
+        eintrag.automatischAnwendbar ? " · Sequenztermin automatisch übernommen" :
         eintrag.zuordnungFehlt ? " · keine eindeutige Zuordnung; bitte prüfen" :
-          eintrag.typ === "ausfall" ? " · keine eindeutige Sequenzstunde; bitte prüfen" : "");
+          ["ausfall", "verlegung"].includes(eintrag.typ) ? " · Termin nicht eindeutig verfügbar; bitte prüfen" : "");
+    if (ignoriert) {
+      const zulassen = document.createElement("button");
+      zulassen.type = "button";
+      zulassen.className = "btn";
+      zulassen.textContent = "Wieder für Übernahme freigeben";
+      zulassen.addEventListener("click", async () => {
+        const vorher = jpPlan.stundenplan24Ignoriert;
+        jpPlan.stundenplan24Ignoriert = vorher.filter((id) => id !== eintrag.id);
+        if (!(await jpPlanSpeichern())) { jpPlan.stundenplan24Ignoriert = vorher; return; }
+        zulassen.disabled = true;
+        hinweis("Die Änderung ist wieder freigegeben. Bitte den Wochenplan erneut abrufen.");
+      });
+      zeile.appendChild(zulassen);
+    } else if (["ausfall", "verlegung"].includes(eintrag.typ) && eintrag.automatischAnwendbar && eintrag.stundeId &&
+        (eintrag.datum < jpHeute() || (eintrag.zielDatum && eintrag.zielDatum < jpHeute()))) {
+      const bestaetigen = document.createElement("button");
+      bestaetigen.type = "button";
+      bestaetigen.className = "btn";
+      bestaetigen.textContent = "Vergangene Änderung prüfen";
+      bestaetigen.addEventListener("click", () => jpStundenplan24VergangenenAusfallUebernehmen(eintrag));
+      zeile.appendChild(bestaetigen);
+    }
     ziel.appendChild(zeile);
   });
   if (daten.nichtZuordenbar) {
@@ -217,7 +243,92 @@ function jpStundenplan24ErgebnisRendern(daten, automatischUebernommen) {
       " Änderung(en) konnten keiner bestätigten Sequenzstunde eindeutig zugeordnet werden. Die Vertretungsdaten bleiben im Wochenplan sichtbar.";
     ziel.appendChild(hinweistext);
   }
+  const tage = new Set(daten.tage.map((x) => x.datum));
+  (jpPlan.ausnahmen || []).filter((x) => x.quelle === "stundenplan24" &&
+    (tage.has(x.vonDatum) || (x.zielDatum && tage.has(x.zielDatum)))).forEach((ausnahme) => {
+    const zeile = document.createElement("p");
+    zeile.textContent = "Übernommene " + (ausnahme.typ === "verlegung" ? "Verlegung" : "Ausfall") +
+      " · " + jpDatumDeutsch(ausnahme.vonDatum) +
+      (ausnahme.zielDatum ? " → " + jpDatumDeutsch(ausnahme.zielDatum) + " · " + ausnahme.zielSlot + ". Std." : "") + " ";
+    const rueckgaengig = document.createElement("button");
+    rueckgaengig.type = "button";
+    rueckgaengig.className = "btn";
+    rueckgaengig.textContent = "Übernahme rückgängig";
+    rueckgaengig.addEventListener("click", async () => {
+      if (await jpStundenplan24AusnahmeEntfernen(ausnahme)) {
+        rueckgaengig.disabled = true;
+        rueckgaengig.textContent = "Rückgängig gemacht";
+      }
+    });
+    zeile.appendChild(rueckgaengig);
+    ziel.appendChild(zeile);
+  });
   ziel.hidden = false;
+}
+async function jpStundenplan24AusnahmeEntfernen(ausnahme) {
+  if (!ausnahme || ausnahme.quelle !== "stundenplan24" || !jpPlan.ausnahmen.includes(ausnahme)) return false;
+  const vorher = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
+  const neueAusnahmen = jpPlan.ausnahmen.filter((x) => x !== ausnahme);
+  const nachher = SkriptJahresplanung.berechneStunden({ ...jpPlan, ausnahmen: neueAusnahmen },
+    klassen, aktivesSchuljahr, jpFerien, jpHeute());
+  const neuNachId = new Map(nachher.stunden.map((x) => [x.stundeId, x]));
+  const historisch = vorher.stunden.filter((x) => {
+    const neu = neuNachId.get(x.stundeId);
+    return x.datum && x.datum < jpHeute() && (!neu || x.datum !== neu.datum || x.slot?.slot !== neu.slot?.slot);
+  }).length;
+  if (!confirm("Die übernommene Stundenplan24-Änderung rückgängig machen? Dabei ändern sich " +
+      historisch + " bereits vergangene Sequenztermine.")) return false;
+  const alteAusnahmen = jpPlan.ausnahmen;
+  const vorherIgnoriert = jpPlan.stundenplan24Ignoriert;
+  jpPlan.ausnahmen = neueAusnahmen;
+  if (ausnahme.quelleId)
+    jpPlan.stundenplan24Ignoriert = [...new Set([...(vorherIgnoriert || []), ausnahme.quelleId])];
+  if (!(await jpPlanSpeichern())) {
+    jpPlan.ausnahmen = alteAusnahmen;
+    if (vorherIgnoriert === undefined) delete jpPlan.stundenplan24Ignoriert;
+    else jpPlan.stundenplan24Ignoriert = vorherIgnoriert;
+    return false;
+  }
+  jpRendern();
+  return true;
+}
+async function jpStundenplan24VergangenenAusfallUebernehmen(eintrag) {
+  if (!eintrag || !["ausfall", "verlegung"].includes(eintrag.typ) || !eintrag.automatischAnwendbar ||
+      !eintrag.stundeId || (eintrag.datum >= jpHeute() && (!eintrag.zielDatum || eintrag.zielDatum >= jpHeute()))) return;
+  const vorher = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
+  const termin = vorher.stunden.find((x) => x.stundeId === eintrag.stundeId && x.datum === eintrag.datum &&
+    x.slot?.slot === eintrag.stunde && !x.ausnahme);
+  if (!termin) {
+    hinweis("Der Termin hat sich inzwischen geändert oder besitzt bereits eine Ausnahme. Bitte erneut abrufen und prüfen.");
+    return;
+  }
+  const ausnahme = { id: jpId(), stundeId: eintrag.stundeId, typ: eintrag.typ, vonDatum: eintrag.datum,
+    quelle: "stundenplan24", quelleId: eintrag.id };
+  if (eintrag.typ === "verlegung") Object.assign(ausnahme, {
+    zielDatum: eintrag.zielDatum, zielSlot: eintrag.zielSlot, flexiblesZiel: true
+  });
+  const probePlan = { ...jpPlan, ausnahmen: [...jpPlan.ausnahmen, ausnahme] };
+  const nachher = SkriptJahresplanung.berechneStunden(probePlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
+  const neuNachId = new Map(nachher.stunden.map((x) => [x.stundeId, x]));
+  const geaendert = vorher.stunden.filter((x) => {
+    const neu = neuNachId.get(x.stundeId);
+    return x.datum && x.datum < jpHeute() && (!neu || x.datum !== neu.datum || x.slot?.slot !== neu.slot?.slot);
+  });
+  if (nachher.konflikte.some((x) => x.stundeId === eintrag.stundeId)) {
+    hinweis("Die Änderung verursacht einen Terminkonflikt und wurde nicht übernommen.");
+    return;
+  }
+  if (!confirm("Die " + (eintrag.typ === "ausfall" ? "Ausfallmeldung" : "Verlegung") + " vom " + jpDatumDeutsch(eintrag.datum) + " übernehmen? Dadurch ändern sich " +
+      geaendert.length + " bereits vergangene Sequenztermine. Bitte die Jahresübersicht anschließend prüfen.")) return;
+  const alteAusnahmen = jpPlan.ausnahmen;
+  jpPlan.ausnahmen = probePlan.ausnahmen;
+  if (!(await jpPlanSpeichern())) {
+    jpPlan.ausnahmen = alteAusnahmen;
+    return;
+  }
+  jpRendern();
+  eintrag.automatischAnwendbar = false;
+  hinweis("Die vergangene Änderung wurde übernommen. Bitte die betroffenen Sequenztermine prüfen.");
 }
 function jpStundenplan24ZuordnungOeffnen(vorauswahl) {
   const ziel = document.getElementById("jp-sp24-zuordnung-zeilen");
@@ -228,16 +339,41 @@ function jpStundenplan24ZuordnungOeffnen(vorauswahl) {
   const externe = Object.values(jpStundenplan24Woche).flatMap((tag) => tag.stunden || [])
     .filter((x) => x.klasse && x.fach && !x.faelltAus);
   const eintraege = new Map([...gesichert, ...externe].map((x) => [key(x), x]));
+  const nummern = new Map();
+  externe.forEach((x) => {
+    if (!nummern.has(key(x))) nummern.set(key(x), new Set());
+    nummern.get(key(x)).add(norm(x.nr));
+  });
+  const gruppen = Array.from(eintraege.keys(), (schluessel) => new Set([schluessel]));
+  for (const tag of Object.values(jpStundenplan24Woche)) {
+    const stunden = (tag.stunden || []).filter((x) => x.klasse && x.fach && !x.faelltAus);
+    stunden.forEach((eintrag, index) => {
+      stunden.slice(index + 1).filter((x) => SkriptJahresplanung.stundenplan24GleicheGruppe(eintrag, x)).forEach((x) => {
+        if (nummern.get(key(eintrag))?.size !== 1 || nummern.get(key(x))?.size !== 1) return;
+        const erste = gruppen.find((gruppe) => gruppe.has(key(eintrag)));
+        const zweite = gruppen.find((gruppe) => gruppe.has(key(x)));
+        if (erste && zweite && erste !== zweite) {
+          zweite.forEach((wert) => erste.add(wert));
+          gruppen.splice(gruppen.indexOf(zweite), 1);
+        }
+      });
+    });
+  }
   const moeglichkeiten = klassen.filter((k) => k.schuljahr === aktivesSchuljahr)
     .flatMap((klasse) => (klasse.faecher || []).map((fach) => ({ klasse, fach })));
   const vorschlaege = { ge: "geschichte", de: "deutsch", ma: "mathematik", en: "englisch" };
   let fokus;
-  for (const [schluessel, eintrag] of eintraege) {
+  for (const gruppe of gruppen) {
+    const schluessel = [...gruppe];
+    const mitglieder = schluessel.map((wert) => eintraege.get(wert));
+    const eintrag = mitglieder[0];
+    const klassenNamen = [...new Set(mitglieder.map((x) => x.klasse))].join(", ");
+    const bezeichnung = [klassenNamen, eintrag.kurs, eintrag.fach].filter(Boolean).join(" · ");
     const row = ziel.insertRow();
-    row.jpZuordnung = { klasse: eintrag.klasse, kurs: eintrag.kurs || "", fach: eintrag.fach };
-    row.insertCell().textContent = [eintrag.klasse, eintrag.kurs, eintrag.fach].filter(Boolean).join(" · ");
+    row.jpZuordnungen = mitglieder.map((x) => ({ klasse: x.klasse, kurs: x.kurs || "", fach: x.fach }));
+    row.insertCell().textContent = bezeichnung;
     const select = document.createElement("select");
-    select.setAttribute("aria-label", "Zuordnung für " + [eintrag.klasse, eintrag.kurs, eintrag.fach].filter(Boolean).join(" · "));
+    select.setAttribute("aria-label", "Zuordnung für " + bezeichnung);
     const leer = document.createElement("option"); leer.value = ""; leer.textContent = "Nicht zugeordnet"; select.appendChild(leer);
     moeglichkeiten.forEach(({ klasse, fach }, index) => {
       const option = document.createElement("option");
@@ -245,22 +381,25 @@ function jpStundenplan24ZuordnungOeffnen(vorauswahl) {
       option.textContent = klasse.name + " · " + fach.name;
       select.appendChild(option);
     });
-    const vorhanden = gesichert.find((x) => key(x) === schluessel);
+    const vorhandene = gesichert.filter((x) => gruppe.has(key(x)));
+    const widerspruch = vorhandene.some((x) => x.klasseId !== vorhandene[0].klasseId || x.fachId !== vorhandene[0].fachId);
+    const vorhanden = vorhandene[0];
     let index = vorhanden ? moeglichkeiten.findIndex((x) => x.klasse.id === vorhanden.klasseId && x.fach.id === vorhanden.fachId) : -1;
-    if (!vorhanden && !eintrag.kurs) {
+    if (!vorhanden && !eintrag.kurs && mitglieder.length === 1) {
       const treffer = moeglichkeiten.map((x, i) => ({ ...x, i })).filter((x) =>
         [x.klasse.name, x.klasse.kuerzel].some((name) => name && norm(name) === norm(eintrag.klasse)) &&
         (norm(x.fach.name) === norm(eintrag.fach) || norm(x.fach.name) === vorschlaege[norm(eintrag.fach)]));
       if (treffer.length === 1) index = treffer[0].i;
     }
-    if (vorhanden && index < 0) {
+    if (widerspruch || (vorhanden && index < 0)) {
       const option = document.createElement("option"); option.value = "ungueltig";
-      option.textContent = "Gespeichertes Fach nicht mehr vorhanden – bitte neu zuordnen";
+      option.textContent = widerspruch ? "Widersprüchliche Zuordnungen – bitte neu zuordnen"
+        : "Gespeichertes Fach nicht mehr vorhanden – bitte neu zuordnen";
       select.appendChild(option); select.value = "ungueltig";
     } else select.value = index < 0 ? "" : String(index);
     row.insertCell().appendChild(select);
     row.jpSelect = select;
-    if (vorauswahl && key(vorauswahl) === schluessel) fokus = select;
+    if (vorauswahl && gruppe.has(key(vorauswahl))) fokus = select;
   }
   ziel.jpMoeglichkeiten = moeglichkeiten;
   document.getElementById("jp-sp24-zuordnung-status").textContent = eintraege.size
@@ -282,7 +421,7 @@ async function jpStundenplan24ZuordnungSpeichern() {
     if (!auswahl || row.jpSelect.value === "ungueltig") {
       status.textContent = "Bitte ungültige Zuordnungen korrigieren oder entfernen."; return;
     }
-    neu.push({ ...row.jpZuordnung, klasseId: auswahl.klasse.id, fachId: auswahl.fach.id });
+    row.jpZuordnungen.forEach((zuordnung) => neu.push({ ...zuordnung, klasseId: auswahl.klasse.id, fachId: auswahl.fach.id }));
   }
   const vorher = jpPlan.stundenplan24Zuordnungen;
   jpPlan.stundenplan24Zuordnungen = neu;
@@ -296,21 +435,27 @@ async function jpStundenplan24ZuordnungSpeichern() {
 }
 function jpStundenplan24AusnahmenSynchronisieren(plan, daten) {
   const verfuegbareTage = new Set(daten.tage.filter((x) => x.verfuegbar).map((x) => x.datum));
-  const relevante = daten.aenderungen.filter((x) => x.typ === "ausfall");
+  const relevante = daten.aenderungen.filter((x) => ["ausfall", "verlegung"].includes(x.typ));
   const aktuelleIds = new Set(relevante.map((x) => x.id));
   const unsichereTage = new Set(daten.aenderungen.filter((x) => x.zuordnungFehlt).map((x) => x.datum));
+  const heute = jpHeute();
   plan.ausnahmen = (plan.ausnahmen || []).filter((x) =>
-    x.quelle !== "stundenplan24" || !verfuegbareTage.has(x.vonDatum) ||
+    x.quelle !== "stundenplan24" || x.flexiblesZiel || x.vonDatum < heute || !verfuegbareTage.has(x.vonDatum) ||
     unsichereTage.has(x.vonDatum) || aktuelleIds.has(x.quelleId));
   let automatischUebernommen = 0;
   relevante.forEach((eintrag) => {
-    if (!eintrag.automatischAnwendbar || !eintrag.stundeId) return;
+    if (eintrag.datum < heute || (eintrag.zielDatum && eintrag.zielDatum < heute) ||
+        (plan.stundenplan24Ignoriert || []).includes(eintrag.id) || !eintrag.automatischAnwendbar || !eintrag.stundeId) return;
     const bestehend = plan.ausnahmen.find((x) => x.quelle === "stundenplan24" && x.quelleId === eintrag.id);
     if (bestehend) return;
-    plan.ausnahmen.push({
-      id: jpId(), stundeId: eintrag.stundeId, typ: "ausfall", vonDatum: eintrag.datum,
+    const ausnahme = {
+      id: jpId(), stundeId: eintrag.stundeId, typ: eintrag.typ, vonDatum: eintrag.datum,
       quelle: "stundenplan24", quelleId: eintrag.id
+    };
+    if (eintrag.typ === "verlegung") Object.assign(ausnahme, {
+      zielDatum: eintrag.zielDatum, zielSlot: eintrag.zielSlot, flexiblesZiel: true
     });
+    plan.ausnahmen.push(ausnahme);
     automatischUebernommen++;
   });
   return automatischUebernommen;
@@ -350,7 +495,10 @@ async function jpStundenplan24Abrufen(automatisch = false) {
     const ausnahmenVorher = JSON.stringify(jpPlan.ausnahmen || []);
     const automatischUebernommen = jpStundenplan24AusnahmenSynchronisieren(jpPlan, daten);
     if (JSON.stringify(jpPlan.ausnahmen || []) !== ausnahmenVorher) {
-      if (!(await jpPlanSpeichern())) throw new Error("Die erkannten Änderungen konnten nicht dauerhaft gespeichert werden.");
+      if (!(await jpPlanSpeichern())) {
+        jpPlan.ausnahmen = JSON.parse(ausnahmenVorher);
+        throw new Error("Die erkannten Änderungen konnten nicht dauerhaft gespeichert werden.");
+      }
     }
     jpBerechneterPlan = SkriptJahresplanung.berechneStunden(jpPlan, klassen, aktivesSchuljahr, jpFerien, jpHeute());
     jpStundenplanRendern();
@@ -1331,6 +1479,8 @@ function jpStundenplanRendern() {
   }
   const maxSlots = Math.max(1,
     ...wochenVersionen.map((x) => (x?.zeiten || jpPlan.zeiten).length),
+    ...jpBerechneterPlan.stunden.filter((x) => x.datum >= jpWocheGrenzen().start && x.datum <= jpWocheGrenzen().ende)
+      .map((x) => x.slot?.slot).filter((x) => Number.isInteger(x) && x > 0 && x <= 30),
     ...tageDaten.flatMap((tag) => [...(tag?.stunden || []), ...(tag?.perioden || [])]
       .map((x) => x.stunde).filter((x) => Number.isInteger(x) && x > 0 && x <= 30)));
   const standardVersion = wochenVersionen.find(Boolean);
@@ -1424,16 +1574,22 @@ function jpStundenplanRendern() {
       const lesson = assignments.get(datum + "|" + nummer);
       const duty = supervision.get(datum + "|" + nummer);
       const frei = freieSlots.get(datum + "|" + nummer);
-      const stundenSlot = unterrichtsSlots.get(datum + "|" + nummer);
+      const stundenSlot = unterrichtsSlots.get(datum + "|" + nummer) ||
+        (lesson?.ausnahme?.flexiblesZiel && !lesson.konflikt ? lesson.slot : null);
       const aktuellerSlot = stundenSlot || frei;
       const externeStunden = (tageDaten[tag]?.stunden || []).filter((x) =>
         x.stunde === nummer || (aktuellerSlot?.modus === "doppel" && x.stunde === nummer + 1));
       const passendeExterne = externeStunden.filter((x) => {
-        const treffer = SkriptJahresplanung.stundenplan24SlotTreffer(jpPlan, klassen, x, datum);
+        const ursprung = lesson?.ausnahme?.flexiblesZiel && (x.verlegungen || []).find((v) =>
+          ["statt", "verlegt von"].includes(v.art) && v.datum === lesson.basisDatum &&
+          v.stunde === lesson.basisSlot?.slot);
+        const treffer = SkriptJahresplanung.stundenplan24GruppenTreffer(
+          jpPlan, klassen, x, datum, externeStunden, ursprung);
         return stundenSlot && treffer.length === 1 && treffer[0].id === stundenSlot.id &&
-          externeStunden.filter((anderer) => anderer.stunde === x.stunde &&
+          !externeStunden.some((anderer) => anderer !== x && anderer.stunde === x.stunde &&
+            !SkriptJahresplanung.stundenplan24GleicheGruppe(anderer, x) &&
             SkriptJahresplanung.stundenplan24SlotTreffer(jpPlan, klassen, anderer, datum)
-              .some((slot) => slot.id === stundenSlot.id)).length === 1;
+              .some((slot) => slot.id === stundenSlot.id));
       });
       if (aktuellerSlot?.modus === "doppel") cell.rowSpan = pausenNach[nummer - 1] ? 3 : 2;
       const stufe = stundenSlot ? (klassen.find((x) => x.id === stundenSlot.klasseId)?.stufe || "sek1") : null;
@@ -1478,7 +1634,11 @@ function jpStundenplanRendern() {
         detail.className = "jp-material";
         const ausgefallen = jpBerechneterPlan.ausfaelle.find((x) =>
           x.datum === datum && x.slot.slot === nummer && x.klasseId === stundenSlot.klasseId && x.fachId === stundenSlot.fachId);
+        const verlegt = jpBerechneterPlan.stunden.find((x) => x.ausnahme?.flexiblesZiel && !x.konflikt &&
+          x.basisDatum === datum && x.basisSlot?.slot === nummer &&
+          x.klasseId === stundenSlot.klasseId && x.fachId === stundenSlot.fachId);
         detail.textContent = (ausgefallen ? "Ausfall · Sequenzstunde wird weitergeschoben" :
+          verlegt ? "Verlegt auf " + jpDatumDeutsch(verlegt.datum) + " · " + verlegt.slot.slot + ". Std." :
           jpBerechneterPlan.stunden.some((x) => x.klasseId === stundenSlot.klasseId && x.fachId === stundenSlot.fachId && !x.datum)
             ? "Sequenzstunde noch nicht terminiert" : "Keine Sequenzstunde zugeordnet") +
           (stundenSlot.ort && !passendeExterne.some((x) => x.raum) ? " · Raum " + stundenSlot.ort : "");
@@ -1498,11 +1658,16 @@ function jpStundenplanRendern() {
           }
         }
         if (passendeExterne.length) {
-          passendeExterne.forEach((eintrag) => {
+          passendeExterne.filter((eintrag, index) => !passendeExterne.slice(0, index)
+            .some((anderer) => SkriptJahresplanung.stundenplan24GleicheGruppe(anderer, eintrag))).forEach((eintrag) => {
             const info = document.createElement("span");
             info.className = "jp-material jp-sp24-zeit";
+            const gruppe = passendeExterne.filter((x) =>
+              x === eintrag || SkriptJahresplanung.stundenplan24GleicheGruppe(x, eintrag));
+            const gruppenKlassen = [...new Set(gruppe.map((x) => x.klasse).filter(Boolean))];
             info.textContent = [
               eintrag.faelltAus ? "Ausfall · prüfen" : "Mit Stundenplan24 abgeglichen",
+              gruppenKlassen.length > 1 && "Klassen " + gruppenKlassen.join(", "),
               eintrag.beginn && eintrag.ende && eintrag.beginn + "–" + eintrag.ende,
               eintrag.fach && "Fach " + eintrag.fach,
               eintrag.lehrer && "Lehrkraft " + eintrag.lehrer,
@@ -1523,12 +1688,17 @@ function jpStundenplanRendern() {
         }
         cell.appendChild(karte);
       }
-      externeStunden.filter((x) => !passendeExterne.includes(x)).forEach((externeStunde) => {
+      const nichtZuordnete = externeStunden.filter((x) => !passendeExterne.includes(x));
+      nichtZuordnete.filter((eintrag, index) => !nichtZuordnete.slice(0, index)
+        .some((anderer) => SkriptJahresplanung.stundenplan24GleicheGruppe(anderer, eintrag))).forEach((externeStunde) => {
+        const gruppe = nichtZuordnete.filter((x) =>
+          x === externeStunde || SkriptJahresplanung.stundenplan24GleicheGruppe(x, externeStunde));
+        const gruppenKlassen = [...new Set(gruppe.map((x) => x.klasse).filter(Boolean))];
         const externeKarte = document.createElement("div");
         externeKarte.className = "jp-stundenkarte jp-sp24-stundenkarte" + (externeStunde.geaendert ? " geaendert" : "");
         const titel = document.createElement("strong");
         titel.textContent = (externeStunde.faelltAus ? "Ausfall" : externeStunde.fach || "Stunde") +
-          " · " + externeStunde.klasse + (externeStunde.kurs ? " · Kurs " + externeStunde.kurs : "");
+          " · " + gruppenKlassen.join(", ") + (externeStunde.kurs ? " · Kurs " + externeStunde.kurs : "");
         const details = document.createElement("span");
         details.className = "jp-material";
         details.textContent = [

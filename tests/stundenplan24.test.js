@@ -5,7 +5,7 @@ const { EventEmitter } = require("node:events");
 const https = require("node:https");
 const {
   kommendePlanwoche, planwocheAbStart, stundenplan24LehrerIndexParsen,
-  stundenplanAenderungenParsen, stundenplanTagParsen, wochenplanAbrufen
+  stundenplanAenderungenParsen, stundenplanTagParsen, wochenplanAbrufen, verlegungshinweiseParsen
 } = require("../stundenplan24");
 
 test("Stundenplan24 berechnet die kommende Woche anhand der deutschen Ortszeit", () => {
@@ -65,6 +65,28 @@ test("Stundenplan24-Parser erkennt Fächer-, Raum- und Ausfalländerungen pro Kl
   });
   assert.equal(aenderungen[1].faelltAus, true);
   assert.equal(aenderungen[2].faelltAus, false);
+});
+
+test("Verlegungshinweise und Ausfall eines anderen Fachs markieren den aktuellen Unterricht nicht als Ausfall", () => {
+  const xml = `<VpMobil><Kl><Kurz>5a</Kurz><Pl>
+    <Std><St>3</St><Fa FaAe="FaGeaendert">GE</Fa><Le>AB</Le><If>statt Mo (14.12.) St.6; SPO fällt aus</If></Std>
+    <Std><St>6</St><Fa FaAe="FaGeaendert">---</Fa><Le>AB</Le><If>GE verlegt nach Do (17.12.) St.3</If></Std>
+    <Std><St>7</St><Fa FaAe="FaGeaendert">---</Fa><Le>AB</Le><If>Unterricht fällt aus</If></Std>
+  </Pl></Kl></VpMobil>`;
+  const stunden = stundenplanTagParsen(xml, "2026-12-14", "AB").stunden;
+  assert.deepEqual(stunden.map((x) => x.faelltAus), [false, false, true]);
+  assert.deepEqual(stunden[0].verlegungen, [{ art: "statt", datum: "2026-12-14", stunde: 6 }]);
+  assert.deepEqual(stunden[1].verlegungen, [{ art: "verlegt nach", datum: "2026-12-17", stunde: 3 }]);
+});
+
+test("Verlegungshinweise prüfen Wochentag und Jahreswechsel und unterscheiden mehrere Angaben", () => {
+  assert.deepEqual(verlegungshinweiseParsen("statt Fr (18.12.) St.6; GE verlegt nach St.5", "2026-12-17"), [
+    { art: "statt", datum: "2026-12-18", stunde: 6 },
+    { art: "verlegt nach", datum: "2026-12-17", stunde: 5 }
+  ]);
+  assert.deepEqual(verlegungshinweiseParsen("gehalten am Mo (04.01.) St.2", "2026-12-31"),
+    [{ art: "gehalten am", datum: "2027-01-04", stunde: 2 }]);
+  assert.deepEqual(verlegungshinweiseParsen("statt Di (18.12.) St.6", "2026-12-17"), []);
 });
 
 test("Stundenplan24-Parser dekodiert XML-Text und weist ungültige Antworten zurück", () => {

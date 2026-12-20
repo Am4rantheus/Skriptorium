@@ -139,7 +139,7 @@ test("Stundenplan24 aktualisiert nur eindeutig gematchte Ausfälle und entfernt 
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("function jpStundenplan24AusnahmenSynchronisieren(");
   const end = code.indexOf("\nasync function jpStundenplan24Abrufen()", start);
-  const context = vm.createContext({ jpId: (() => { let n = 0; return () => "s24-" + ++n; })() });
+  const context = vm.createContext({ jpHeute: () => "2026-12-28", jpId: (() => { let n = 0; return () => "s24-" + ++n; })() });
   vm.runInContext(code.slice(start, end), context);
   const plan = { ausnahmen: [
     { id: "old", stundeId: "h-old", typ: "ausfall", vonDatum: "2026-12-28", quelle: "stundenplan24", quelleId: "old-key" },
@@ -154,11 +154,101 @@ test("Stundenplan24 aktualisiert nur eindeutig gematchte Ausfälle und entfernt 
   assert.deepEqual(plan.ausnahmen.map((x) => x.quelleId || x.id), ["manual", "later-key", "8a|28|2"]);
   assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 0);
   assert.equal(plan.ausnahmen.filter((x) => x.quelleId === "8a|28|2").length, 1);
+  plan.ausnahmen = plan.ausnahmen.filter((x) => x.quelleId !== "8a|28|2");
+  plan.stundenplan24Ignoriert = ["8a|28|2"];
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 0);
+  assert.equal(plan.ausnahmen.some((x) => x.quelleId === "8a|28|2"), false);
+  plan.stundenplan24Ignoriert = [];
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 1);
   context.jpStundenplan24AusnahmenSynchronisieren(plan, {
     tage: [{ datum: "2026-12-28", verfuegbar: true }],
     aenderungen: [{ datum: "2026-12-28", zuordnungFehlt: true, typ: "ausfall", id: "unklar" }]
   });
   assert.equal(plan.ausnahmen.some((x) => x.quelleId === "8a|28|2"), true);
+});
+
+test("Stundenplan24 verändert vergangene Ausfälle nicht automatisch", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpStundenplan24AusnahmenSynchronisieren(");
+  const end = code.indexOf("\nasync function jpStundenplan24AutomatischAbrufen(", start);
+  const context = vm.createContext({ jpHeute: () => "2026-12-29", jpId: () => "neu" });
+  vm.runInContext(code.slice(start, end), context);
+  const alteAusnahme = { id: "alt", stundeId: "h-alt", typ: "ausfall", vonDatum: "2026-12-28",
+    quelle: "stundenplan24", quelleId: "alt-key" };
+  const plan = { ausnahmen: [alteAusnahme] };
+  const daten = {
+    tage: [{ datum: "2026-12-28", verfuegbar: true }],
+    aenderungen: [{ id: "neu-key", datum: "2026-12-28", typ: "ausfall", stundeId: "h-neu", automatischAnwendbar: true }]
+  };
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 0);
+  assert.deepEqual(plan.ausnahmen, [alteAusnahme]);
+});
+
+test("Eindeutige künftige Verlegung wird einmal gespeichert und ein vergangenes Ziel nicht automatisch übernommen", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpStundenplan24AusnahmenSynchronisieren(");
+  const end = code.indexOf("\nasync function jpStundenplan24AutomatischAbrufen(", start);
+  const context = vm.createContext({ jpHeute: () => "2026-12-10", jpId: () => "neu" });
+  vm.runInContext(code.slice(start, end), context);
+  const plan = { ausnahmen: [] };
+  const daten = { tage: [{ datum: "2026-12-17", verfuegbar: true }], aenderungen: [{
+    id: "move", datum: "2026-12-18", stundeId: "h", typ: "verlegung",
+    zielDatum: "2026-12-17", zielSlot: 4, automatischAnwendbar: true
+  }] };
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 1);
+  assert.equal(plan.ausnahmen[0].flexiblesZiel, true);
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 0);
+  plan.ausnahmen = [];
+  context.jpHeute = () => "2026-12-18";
+  assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 0);
+});
+
+test("Fehlgeschlagene Speicherung verwirft automatisch erkannte Änderungen im Speicher", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpStundenplan24AusnahmenSynchronisieren(");
+  const end = code.indexOf("\nfunction jpPlanSpeichern(", start);
+  const status = { textContent: "" };
+  const context = vm.createContext({
+    jpHeute: () => "2026-12-10", jpId: () => "neu", aktivesSchuljahr: "2026/27",
+    document: { getElementById: (id) => id === "jp-stundenplan24-status" ? status : {} },
+    fetch: async () => ({ ok: true, json: async () => ({
+      tage: [{ datum: "2026-12-14", verfuegbar: true }],
+      aenderungen: [{ id: "x", datum: "2026-12-14", typ: "ausfall", stundeId: "h", automatischAnwendbar: true }]
+    }) })
+  });
+  vm.runInContext(code.slice(start, end), context);
+  context.jpPlan = { ausnahmen: [{ id: "manuell", stundeId: "alt" }] };
+  context.jpWocheGrenzen = () => ({ start: "2026-12-14" });
+  context.jpPlanSpeichern = async () => false;
+  assert.equal(await context.jpStundenplan24Abrufen(), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.jpPlan.ausnahmen)), [{ id: "manuell", stundeId: "alt" }]);
+  assert.match(status.textContent, /nicht dauerhaft gespeichert/);
+});
+
+test("Vergangener Ausfall wird nur nach Bestätigung dauerhaft übernommen", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("async function jpStundenplan24VergangenenAusfallUebernehmen(");
+  const end = code.indexOf("\nfunction jpStundenplan24ZuordnungOeffnen(", start);
+  const context = vm.createContext({
+    jpHeute: () => "2026-12-29", jpId: () => "neu", jpDatumDeutsch: (datum) => datum,
+    klassen: [], aktivesSchuljahr: "2026/27", jpFerien: [], hinweis() {}, jpRendern() {},
+    SkriptJahresplanung: { berechneStunden(plan) {
+      return { konflikte: [], stunden: [{ stundeId: "h", datum: plan.ausnahmen.length ? "2026-12-30" : "2026-12-28", slot: { slot: 1 } }] };
+    } }
+  });
+  vm.runInContext(code.slice(start, end), context);
+  context.jpPlan = { ausnahmen: [] };
+  let gespeichert = false;
+  context.jpPlanSpeichern = async () => { gespeichert = true; return true; };
+  const eintrag = { id: "key", typ: "ausfall", datum: "2026-12-28", stunde: 1, stundeId: "h", automatischAnwendbar: true };
+  context.confirm = () => false;
+  await context.jpStundenplan24VergangenenAusfallUebernehmen(eintrag);
+  assert.equal(gespeichert, false);
+  assert.equal(context.jpPlan.ausnahmen.length, 0);
+  context.confirm = (text) => { assert.match(text, /1 bereits vergangene/); return true; };
+  await context.jpStundenplan24VergangenenAusfallUebernehmen(eintrag);
+  assert.equal(gespeichert, true);
+  assert.equal(context.jpPlan.ausnahmen[0].stundeId, "h");
 });
 
 test("Zuordnungsdialog schlägt Fachkürzel vor und speichert oder entfernt bestätigte Zuordnungen", async () => {
@@ -195,6 +285,45 @@ test("Zuordnungsdialog schlägt Fachkürzel vor und speichert oder entfernt best
   elements["jp-sp24-zuordnung-zeilen"].children[0].jpSelect.value = "";
   await context.jpStundenplan24ZuordnungSpeichern();
   assert.deepEqual(gespeicherteDaten.stundenplan24Zuordnungen, []);
+});
+
+test("Klassenübergreifender Kurs benötigt nur eine bestätigte Zuordnung", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  function element() {
+    return {
+      children: [], value: "", classList: { add() {}, remove() {} },
+      setAttribute() {}, focus() {}, replaceChildren() { this.children = []; },
+      appendChild(child) { this.children.push(child); return child; },
+      insertRow() { return this.appendChild(element()); },
+      insertCell() { return this.appendChild(element()); }
+    };
+  }
+  const elements = Object.fromEntries(["jp-sp24-zuordnung-zeilen", "jp-sp24-zuordnung-status",
+    "jp-sp24-zuordnung-overlay"].map((id) => [id, element()]));
+  const context = vm.createContext({
+    document: { getElementById: (id) => elements[id], createElement: element },
+    SkriptJahresplanung: require("../public/jahresplanung.js"), aktivesSchuljahr: "2026/27",
+    klassen: [{ id: "kurs", name: "Wahlkurs", schuljahr: "2026/27", faecher: [{ id: "g", name: "Geschichte" }] }]
+  });
+  vm.runInContext(code, context);
+  context.jpPlan = {};
+  const zeilen = Array.from({ length: 5 }, (_, i) => ({
+    datum: "2026-12-16", klasse: "6" + (i + 1), kurs: "GEWI", fach: "GEWI",
+    nr: "123", stunde: 6, lehrer: "AB", raum: "101", beginn: "13:10", ende: "13:55"
+  }));
+  context.jpStundenplan24Woche = { "2026-12-16": { stunden: zeilen } };
+  context.jpPlanSpeichern = async () => true;
+  context.jpStundenplanRendern = () => {};
+  context.jpStundenplan24ZuordnungOeffnen(zeilen[0]);
+  const rows = elements["jp-sp24-zuordnung-zeilen"].children;
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].children[0].textContent, /61, 62, 63, 64, 65/);
+  rows[0].jpSelect.value = "0";
+  await context.jpStundenplan24ZuordnungSpeichern();
+  assert.deepEqual(Array.from(context.jpPlan.stundenplan24Zuordnungen, (x) => x.klasse), ["61", "62", "63", "64", "65"]);
+  context.jpPlan.stundenplan24Zuordnungen[1].klasseId = "anderer-kurs";
+  context.jpStundenplan24ZuordnungOeffnen();
+  assert.equal(elements["jp-sp24-zuordnung-zeilen"].children[0].jpSelect.value, "ungueltig");
 });
 
 test("Sequenz löschen entfernt künftige Stunden und schützt bereits gehaltene Sequenzen", () => {
@@ -337,6 +466,18 @@ test("Stundenplan zeigt nicht sequenzierte Stundenplan24-Stunden, Pausen und Tag
   assert.match(rows[1].children[1].textContent, /08:45–09:00/);
   assert.match(elements["jp-stundenplan-ereignisse"].children[1].children[0].textContent, /Schulfest ab 12 Uhr/);
 
+  const gruppenStunde = { datum: "2026-08-03", stunde: 1, kurs: "GEWI", fach: "GEWI", nr: "123",
+    lehrer: "AB", raum: "101", beginn: "08:00", ende: "08:45" };
+  ctx.jpStundenplan24Woche["2026-08-03"].stunden = [
+    ...Array.from({ length: 5 }, (_, i) => ({ ...gruppenStunde, klasse: "6" + (i + 1) })),
+    { ...gruppenStunde, klasse: "61", nr: "124", fach: "GEO", kurs: "GEO" }
+  ];
+  ctx.jpStundenplanRendern();
+  const externeKarten = elements["jp-stundenplan-zeilen"].children[0].children[1].children
+    .filter((x) => /jp-sp24-stundenkarte/.test(x.className || ""));
+  assert.equal(externeKarten.length, 2);
+  assert.match(externeKarten[0].children[0].textContent, /GEWI · 61, 62, 63, 64, 65/);
+
   ctx.klassen = [{ id: "k", name: "8a", schuljahr: "2026/27",
     faecher: [{ id: "g", name: "Geschichte" }],
     sequenzplaene: [{ id: "s", fachId: "g", stunden: [{ id: "h", thema: "Ägypten", material: "Karte" }] }] }];
@@ -344,13 +485,17 @@ test("Stundenplan zeigt nicht sequenzierte Stundenplan24-Stunden, Pausen und Tag
   ctx.jpPlan = {
     zeiten: [{ von: "08:00" }, { von: "09:00" }],
     versionen: [{ abDatum: "2026-08-01", slots: [slot] }], ausnahmen: [], ereignisse: [],
-    stundenplan24Zuordnungen: [{ klasse: "8a", kurs: "", fach: "GE", klasseId: "k", fachId: "g" }]
+    stundenplan24Zuordnungen: [
+      { klasse: "8a", kurs: "", fach: "GE", klasseId: "k", fachId: "g" },
+      { klasse: "8b", kurs: "", fach: "GE", klasseId: "k", fachId: "g" }
+    ]
   };
   ctx.jpPlanVersion = () => ctx.jpPlan.versionen[0];
   ctx.jpStundenplan24Woche = { "2026-08-03": {
     verfuegbar: true, perioden: [], pausen: [], schultermine: [],
     stunden: [
-      { stunde: 1, klasse: "8a", fach: "GE", lehrer: "AB", raum: "204", beginn: "08:00", ende: "08:45" },
+      { datum: "2026-08-03", stunde: 1, klasse: "8a", nr: "123", fach: "GE", lehrer: "AB", raum: "204", beginn: "08:00", ende: "08:45" },
+      { datum: "2026-08-03", stunde: 1, klasse: "8b", nr: "123", fach: "GE", lehrer: "AB", raum: "204", beginn: "08:00", ende: "08:45" },
       { stunde: 2, klasse: "8a", fach: "GE", lehrer: "AB", raum: "205", beginn: "09:00", ende: "09:45" },
       { stunde: 2, klasse: "9b", fach: "DE", lehrer: "AB", raum: "300" }
     ]
@@ -361,8 +506,51 @@ test("Stundenplan zeigt nicht sequenzierte Stundenplan24-Stunden, Pausen und Tag
   assert.match(karte.children[0].textContent, /Geschichte · 8a/);
   assert.match(karte.children[1].textContent, /Ägypten · Karte/);
   assert.equal(karte.children.filter((x) => /Mit Stundenplan24 abgeglichen/.test(x.textContent)).length, 2);
+  assert.match(karte.children.find((x) => /Klassen 8a, 8b/.test(x.textContent)).textContent, /Klassen 8a, 8b/);
   assert.match(karte.children.find((x) => /Raum 205/.test(x.textContent)).textContent, /Raum 205/);
   assert.equal(zelle.children.filter((x) => /jp-sp24-stundenkarte/.test(x.className || "")).length, 1);
+});
+
+test("Wochenplan kennzeichnet den Ursprung und zeigt das Thema am Verlegungsziel", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  function element() {
+    const node = {
+      children: [], dataset: {}, style: {}, textContent: "", hidden: false,
+      classList: { add() {} }, appendChild(child) { this.children.push(child); return child; },
+      append(...children) { this.children.push(...children); },
+      insertRow() { return this.appendChild(element()); }, insertCell() { return this.appendChild(element()); },
+      addEventListener() {}, setAttribute() {}
+    };
+    Object.defineProperty(node, "innerHTML", { set() { node.children = []; } });
+    Object.defineProperty(node, "childNodes", { get() { return node.children; } });
+    return node;
+  }
+  const elements = Object.fromEntries(["jp-stundenplan-zeilen", "jp-stundenplan-ereignisse", "jp-aufsichten",
+    "jp-versionen", "jp-stundenplan-hinweis"].map((id) => [id, element()]));
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements[id], createElement: element, createTextNode: (text) => ({ textContent: text }) },
+    SkriptJahresplanung: require("../public/jahresplanung.js"), aktivesSchuljahr: "2026/27",
+    klassen: [{ id: "k", name: "Kurs", schuljahr: "2026/27", faecher: [{ id: "f", name: "Geschichte" }],
+      sequenzplaene: [{ id: "s", fachId: "f", stunden: [{ id: "h", thema: "Ägypten", material: "Karte" }] }] }],
+    jpWochenAnzahl: 1, jpFerien: []
+  });
+  vm.runInContext(code, ctx);
+  const slot = { id: "mo", tag: 1, slot: 1, modus: "einzel", art: "unterricht", klasseId: "k", fachId: "f" };
+  ctx.jpPlan = {
+    zeiten: [{ von: "08:00" }, { von: "09:00" }],
+    versionen: [{ abDatum: "2026-08-01", slots: [slot] }], ereignisse: [],
+    ausnahmen: [{ id: "move", stundeId: "h", typ: "verlegung", vonDatum: "2026-08-03",
+      zielDatum: "2026-08-04", zielSlot: 2, flexiblesZiel: true, quelle: "stundenplan24" }]
+  };
+  ctx.jpWocheGrenzen = () => ({ start: "2026-08-03", ende: "2026-08-09" });
+  ctx.jpHeute = () => "2026-08-01";
+  ctx.jpPlanVersion = () => ctx.jpPlan.versionen[0];
+  ctx.jpEreignisseRendern = () => {};
+  ctx.jpSequenzRendern = () => {};
+  ctx.jpStundenplanRendern();
+  const rows = elements["jp-stundenplan-zeilen"].children;
+  assert.match(rows[0].children[1].children[0].children[1].textContent, /Verlegt auf 04.08.2026 · 2. Std./);
+  assert.match(rows[2].children[2].children[0].children[1].textContent, /Ägypten · Karte/);
 });
 
 test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {

@@ -81,6 +81,31 @@ function lehrerIst(wert, kuerzel) {
   return String(wert || "").split(/[,;/|]+/).some((teil) => lehrerSchluessel(teil) === ziel);
 }
 
+function verlegungshinweiseParsen(info, datum) {
+  const anker = new Date(datum + "T00:00:00Z");
+  if (Number.isNaN(anker.getTime())) return [];
+  const regex = /\b(verlegt\s+nach|verlegt\s+von|gehalten\s+am|statt)\s+(?:(Mo|Di|Mi|Do|Fr)\s*\((\d{1,2})\.(\d{1,2})\.\)\s*)?St\.\s*(\d{1,2})\b/gi;
+  const tage = { mo: 1, di: 2, mi: 3, do: 4, fr: 5 };
+  const ergebnis = [];
+  for (const treffer of String(info || "").matchAll(regex)) {
+    const [, art, tag, tagNummer, monat, stundeText] = treffer;
+    const stunde = Number(stundeText);
+    if (stunde < 1 || stunde > 30) continue;
+    let ziel = datum;
+    if (tag) {
+      const kandidaten = [anker.getUTCFullYear() - 1, anker.getUTCFullYear(), anker.getUTCFullYear() + 1]
+        .map((jahr) => new Date(Date.UTC(jahr, Number(monat) - 1, Number(tagNummer))))
+        .filter((d) => d.getUTCMonth() === Number(monat) - 1 && d.getUTCDate() === Number(tagNummer) &&
+          d.getUTCDay() === tage[tag.toLowerCase()])
+        .sort((a, b) => Math.abs(a - anker) - Math.abs(b - anker));
+      if (!kandidaten.length || Math.abs(kandidaten[0] - anker) > 183 * 86400000) continue;
+      ziel = kandidaten[0].toISOString().slice(0, 10);
+    }
+    ergebnis.push({ art: art.toLowerCase().replace(/\s+/g, " "), datum: ziel, stunde });
+  }
+  return ergebnis;
+}
+
 function stundenplan24LehrerIndexParsen(xml) {
   if (!/<(?:[\w.-]+:)?Kl\b/i.test(xml))
     throw new Error("Der Stundenplan24-Klassenkatalog enthält keine Klassen.");
@@ -111,6 +136,7 @@ function stundenplanTagParsen(xml, datum, lehrerkuerzel = "", lehrerIndex = new 
       const lehrerBlock = xmlStartTag(stunde, "Le");
       const raumBlock = xmlStartTag(stunde, "Ra");
       const info = xmlWert(stunde, "If");
+      const verlegungen = verlegungshinweiseParsen(info, datum);
       const fachAenderung = /(?:FaAe|Ae)\s*=\s*["']FaGeaendert["']/i.test(fachBlock);
       const lehrerAenderung = /(?:LeAe|Ae)\s*=\s*["']LeGeaendert["']/i.test(lehrerBlock);
       const raumAenderung = /(?:RaAe|Ae)\s*=\s*["']RaGeaendert["']/i.test(raumBlock);
@@ -133,8 +159,10 @@ function stundenplanTagParsen(xml, datum, lehrerkuerzel = "", lehrerIndex = new 
         perioden.get(stundenNummer).add(beginn + "|" + ende);
       }
       if (!istEigeneStunde) return;
-      const leer = /^(?:-|—|–|entfällt|faellt aus|ausfall|ersatzlos)$/i.test(fach);
-      const faelltAus = leer || /(?:fällt aus|faellt aus|entfällt|ersatzlos|kein unterricht)/i.test(info);
+      const leer = /^(?:-+|—|–|entfällt|faellt aus|ausfall|ersatzlos)$/i.test(fach);
+      const verlegungshinweis = /(?:verlegt\s+(?:nach|von)|gehalten\s+am|statt\s+(?:(?:Mo|Di|Mi|Do|Fr)\s*\([^)]*\)\s*)?St\.)/i.test(info);
+      const ausfallText = /^(?:fällt aus|faellt aus|entfällt|ersatzlos|kein unterricht)[.!]?$/.test(info.trim().toLocaleLowerCase("de"));
+      const faelltAus = leer ? !verlegungshinweis : ausfallText;
       stunden.push({
         datum,
         klasse,
@@ -147,6 +175,7 @@ function stundenplanTagParsen(xml, datum, lehrerkuerzel = "", lehrerIndex = new 
         originalLehrer,
         raum,
         info,
+        verlegungen,
         nr,
         faelltAus,
         geaendert: fachAenderung || lehrerAenderung || raumAenderung || !!info || faelltAus,
@@ -264,5 +293,5 @@ async function wochenplanAbrufen(konfiguration, datumswerte) {
 
 module.exports = {
   DOWNLOAD_SERVERS, kommendePlanwoche, planwocheAbStart, stundenplan24LehrerIndexParsen, stundenplanAenderungenParsen,
-  stundenplanTagParsen, wochenplanAbrufen
+  stundenplanTagParsen, wochenplanAbrufen, verlegungshinweiseParsen
 };

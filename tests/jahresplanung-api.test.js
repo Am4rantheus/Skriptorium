@@ -26,6 +26,7 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   const mockPfad = path.join(dir, "stundenplan24-mock.js");
   fs.writeFileSync(mockPfad, `
     const https = require("node:https");
+    const fs = require("node:fs");
     const { EventEmitter } = require("node:events");
     https.get = (url, options, callback) => {
       const request = new EventEmitter();
@@ -35,8 +36,16 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
       const tagesplan = "<VpMobil><Kl><Kurz>8a</Kurz><Pl><Std><St>1</St><Beginn>08:00</Beginn><Ende>08:45</Ende><Fa>GE</Fa><Le>CD</Le><Nr>300</Nr><If>fällt aus</If></Std></Pl></Kl></VpMobil>";
       const datei = adresse.pathname.match(/PlanKl(\\d{4})(\\d{2})(\\d{2})\\.xml$/);
       const montag = datei && new Date(Date.UTC(Number(datei[1]), Number(datei[2]) - 1, Number(datei[3]))).getUTCDay() === 1;
-      const body = adresse.pathname.endsWith("/Klassen.xml") ? katalog
+      let body = adresse.pathname.endsWith("/Klassen.xml") ? katalog
         : montag ? tagesplan : "<VpMobil><Kl><Kurz>8a</Kurz><Pl></Pl></Kl></VpMobil>";
+      if (datei && fs.existsSync("verlegung-test")) {
+        const tag = new Date(Date.UTC(Number(datei[1]), Number(datei[2]) - 1, Number(datei[3])));
+        if (tag.getUTCDay() === 4) {
+          tag.setUTCDate(tag.getUTCDate() - 3);
+          const datum = String(tag.getUTCDate()).padStart(2, "0") + "." + String(tag.getUTCMonth() + 1).padStart(2, "0") + ".";
+          body = '<VpMobil><Kl><Kurz>8a</Kurz><Pl><Std><St>2</St><Fa FaAe="FaGeaendert">GE</Fa><Le>AB</Le><Nr>300</Nr><If>statt Mo (' + datum + ') St.1</If></Std></Pl></Kl></VpMobil>';
+        } else body = "<VpMobil><Kl><Kurz>8a</Kurz><Pl></Pl></Kl></VpMobil>";
+      }
       process.nextTick(() => {
         const response = new EventEmitter();
         response.statusCode = 200;
@@ -266,4 +275,24 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   });
   assert.equal(doppelResponse.status, 200);
   assert.equal((await doppelResponse.json()).aenderungen[0].automatischAnwendbar, false);
+
+  mappingPlan.versionen[0].slots[0].modus = "einzel";
+  assert.equal((await put(mappingPlan)).status, 200);
+  fs.writeFileSync(path.join(dir, "verlegung-test"), "");
+  const loginVerlegung = await fetch(url + "/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ nutzer: "test", kennwort: "test-password" })
+  });
+  const cookieVerlegung = loginVerlegung.headers.get("set-cookie").split(";")[0];
+  const verlegungResponse = await fetch(url + "/api/stundenplan24/abrufen?schuljahr=" +
+    encodeURIComponent(schuljahr) + "&start=" + wochenstart, {
+    method: "POST", headers: { "content-type": "application/json", cookie: cookieVerlegung, origin: url }, body: "{}"
+  });
+  const verlegung = (await verlegungResponse.json()).aenderungen[0];
+  assert.equal(verlegungResponse.status, 200);
+  assert.equal(verlegung.typ, "verlegung");
+  assert.equal(verlegung.datum, wochenstart);
+  assert.equal(verlegung.zielSlot, 2);
+  assert.equal(verlegung.stundeId, "h1");
+  assert.equal(verlegung.automatischAnwendbar, true);
 });
