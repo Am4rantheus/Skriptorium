@@ -970,11 +970,12 @@
       </div>
       <p class="klein" id="einstellungen-kalenderstatus" role="status"></p>
       <h3>Stundenplan24-Vertretungsplan</h3>
-      <p class="klein">Schulnummer, VpMobile24-Benutzername und Lehrerkürzel filtern den richtigen Plan; wähle den Downloadserver laut Schulunterlagen. Beim Öffnen der Jahresplanung wird einmal täglich die kommende Woche abgerufen. Das Lehrerpasswort kommt ausschließlich aus der Server-Umgebungsvariable <code>STUNDENPLAN24_PASSWORT</code> und wird nicht in Skriptorium gespeichert.</p>
+      <p class="klein">Schulnummer, VpMobile24-Benutzername und Lehrerkürzel filtern den richtigen Plan; wähle den Downloadserver laut Schulunterlagen. Das Lehrerpasswort wird unverschlüsselt serverseitig in den lokalen App-Daten gespeichert, nicht an den Browser zurückgegeben und kann hier gelöscht werden. Beim Öffnen der Jahresplanung wird einmal täglich die kommende Woche abgerufen.</p>
       <div class="zeile">
         <label>Schulnummer (8 Ziffern) <input id="jp-sp24-schul-id" maxlength="8" inputmode="numeric" autocomplete="off"></label>
         <label>Benutzername <input id="jp-sp24-benutzername" maxlength="100" autocomplete="off"></label>
         <label>Lehrerkürzel <input id="jp-sp24-lehrer" maxlength="30" autocomplete="off"></label>
+        <label>Lehrerpasswort <input id="jp-sp24-passwort" type="password" maxlength="1024" autocomplete="new-password"></label>
         <label>Downloadserver
           <select id="jp-sp24-server">
             <option value="www">www (Standard)</option>
@@ -986,6 +987,7 @@
           </select>
         </label>
         <button type="button" class="btn" onclick="jpStundenplan24EinstellungenSpeichern()">Zugangsdaten speichern</button>
+        <button type="button" class="btn" onclick="jpStundenplan24PasswortLoeschen()">Gespeichertes Passwort löschen</button>
       </div>
       <p class="klein" id="jp-sp24-einstellungen-status" role="status"></p>
       <h3>Stundenplan</h3>

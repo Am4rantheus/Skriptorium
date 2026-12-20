@@ -133,8 +133,8 @@ async function jpStundenplan24EinstellungenLaden() {
     document.getElementById("jp-sp24-lehrer").value = daten.lehrerkuerzel || "";
     document.getElementById("jp-sp24-server").value = daten.server || "www";
     status.textContent = daten.passwortKonfiguriert
-      ? "Serverpasswort ist konfiguriert."
-      : "Es fehlt noch STUNDENPLAN24_PASSWORT in der Serverumgebung.";
+      ? "Lehrerpasswort ist serverseitig hinterlegt."
+      : "Lehrerpasswort fehlt. Bitte hier eintragen.";
   } catch (e) {
     status.textContent = "Stundenplan24-Einstellungen konnten nicht geladen werden: " + e.message;
   }
@@ -148,16 +148,41 @@ async function jpStundenplan24EinstellungenSpeichern() {
         schulId: document.getElementById("jp-sp24-schul-id").value,
         benutzername: document.getElementById("jp-sp24-benutzername").value,
         lehrerkuerzel: document.getElementById("jp-sp24-lehrer").value,
-        server: document.getElementById("jp-sp24-server").value
+        server: document.getElementById("jp-sp24-server").value,
+        passwort: document.getElementById("jp-sp24-passwort").value
       })
     });
     const daten = await antwort.json();
     if (!antwort.ok) throw new Error(daten.fehler || "Einstellungen konnten nicht gespeichert werden.");
+    document.getElementById("jp-sp24-passwort").value = "";
     status.textContent = daten.passwortKonfiguriert
-      ? "Stundenplan24-Zugangsdaten gespeichert; Serverpasswort ist konfiguriert."
-      : "Stundenplan24-Zugangsdaten gespeichert. Für den Abruf fehlt STUNDENPLAN24_PASSWORT am Server.";
+      ? "Stundenplan24-Zugangsdaten gespeichert; Lehrerpasswort ist serverseitig hinterlegt."
+      : "Stundenplan24-Zugangsdaten gespeichert. Bitte noch das Lehrerpasswort eintragen.";
   } catch (e) {
     status.textContent = "Stundenplan24-Einstellungen konnten nicht gespeichert werden: " + e.message;
+  }
+}
+async function jpStundenplan24PasswortLoeschen() {
+  const status = document.getElementById("jp-sp24-einstellungen-status");
+  try {
+    const antwort = await fetch("/api/stundenplan24/einstellung", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        schulId: document.getElementById("jp-sp24-schul-id").value,
+        benutzername: document.getElementById("jp-sp24-benutzername").value,
+        lehrerkuerzel: document.getElementById("jp-sp24-lehrer").value,
+        server: document.getElementById("jp-sp24-server").value,
+        passwortLoeschen: true
+      })
+    });
+    const daten = await antwort.json();
+    if (!antwort.ok) throw new Error(daten.fehler || "Gespeichertes Passwort konnte nicht gelöscht werden.");
+    document.getElementById("jp-sp24-passwort").value = "";
+    status.textContent = daten.passwortKonfiguriert
+      ? "Gespeichertes Passwort gelöscht; ein Passwort aus der Serverumgebung ist weiterhin aktiv."
+      : "Gespeichertes Lehrerpasswort gelöscht.";
+  } catch (e) {
+    status.textContent = "Gespeichertes Lehrerpasswort konnte nicht gelöscht werden: " + e.message;
   }
 }
 function jpStundenplan24ErgebnisRendern(daten, automatischUebernommen) {

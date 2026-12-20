@@ -73,6 +73,40 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
     method: "POST", headers: { "content-type": "application/json", cookie, origin: url }, body: "{}"
   });
   assert.equal(sp24Abruf.status, 503);
+  const testPasswort = "test-only-stundenplan24-passwort";
+  const sp24MitPasswort = await fetch(url + "/api/stundenplan24/einstellung", {
+    method: "PUT", headers: { "content-type": "application/json", cookie, origin: url },
+    body: JSON.stringify({
+      schulId: "12345678", benutzername: "eigener.login", lehrerkuerzel: "AB",
+      server: "zusatz2", passwort: testPasswort
+    })
+  });
+  const sp24MitPasswortAntwort = await sp24MitPasswort.json();
+  assert.equal(sp24MitPasswortAntwort.passwortKonfiguriert, true);
+  assert.equal(JSON.stringify(sp24MitPasswortAntwort).includes(testPasswort), false);
+  const benutzerdateiMitPasswort = path.join(dir, "data", "benutzer.json");
+  assert.equal(fs.readFileSync(benutzerdateiMitPasswort, "utf8").includes(testPasswort), true);
+  assert.equal(fs.statSync(benutzerdateiMitPasswort).mode & 0o777, 0o600);
+  const sp24GetMitPasswort = await fetch(url + "/api/stundenplan24/einstellung", { headers: { cookie } });
+  const sp24GetMitPasswortAntwort = await sp24GetMitPasswort.json();
+  assert.equal(sp24GetMitPasswortAntwort.passwortKonfiguriert, true);
+  assert.equal(JSON.stringify(sp24GetMitPasswortAntwort).includes(testPasswort), false);
+  const sp24PasswortBehalten = await fetch(url + "/api/stundenplan24/einstellung", {
+    method: "PUT", headers: { "content-type": "application/json", cookie, origin: url },
+    body: JSON.stringify({
+      schulId: "12345678", benutzername: "eigener.login", lehrerkuerzel: "AB", server: "zusatz2"
+    })
+  });
+  assert.equal((await sp24PasswortBehalten.json()).passwortKonfiguriert, true);
+  const sp24PasswortGeloescht = await fetch(url + "/api/stundenplan24/einstellung", {
+    method: "PUT", headers: { "content-type": "application/json", cookie, origin: url },
+    body: JSON.stringify({
+      schulId: "12345678", benutzername: "eigener.login", lehrerkuerzel: "AB",
+      server: "zusatz2", passwortLoeschen: true
+    })
+  });
+  assert.equal((await sp24PasswortGeloescht.json()).passwortKonfiguriert, false);
+  assert.equal(fs.readFileSync(benutzerdateiMitPasswort, "utf8").includes(testPasswort), false);
   const route = "/api/jahresplanung?schuljahr=" + encodeURIComponent(schuljahr);
   const get = () => fetch(url + route, { headers: { cookie } });
   const put = (plan) => fetch(url + route, {

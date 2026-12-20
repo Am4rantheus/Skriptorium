@@ -55,7 +55,11 @@ function leseJson(file, fallback) {
 }
 function schreibeJson(file, obj) {
   const tmp = file + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), "utf8");
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), {
+    encoding: "utf8",
+    ...(file === BENUTZER_FILE ? { mode: 0o600 } : {})
+  });
+  if (file === BENUTZER_FILE) fs.chmodSync(tmp, 0o600);
   fs.renameSync(tmp, file); // atomares Ersetzen
 }
 function istZA(r) { return !!(r && r.zusatzaufgabe === true); }
@@ -554,7 +558,7 @@ async function api(req, res, url) {
         benutzername: konfiguration.benutzername || "lehrer",
         lehrerkuerzel: konfiguration.lehrerkuerzel || "",
         server: konfiguration.server || "www",
-        passwortKonfiguriert: !!process.env.STUNDENPLAN24_PASSWORT
+        passwortKonfiguriert: !!(konfiguration.passwort || process.env.STUNDENPLAN24_PASSWORT)
       });
     if (url.pathname === "/api/stundenplan24/einstellung" && req.method === "PUT") {
       const eingabe = await leseJsonBody(req);
@@ -562,15 +566,26 @@ async function api(req, res, url) {
       const benutzername = String(eingabe?.benutzername || "").trim();
       const lehrerkuerzel = String(eingabe?.lehrerkuerzel || "").trim().toUpperCase();
       const server = String(eingabe?.server || "");
+      const passwort = eingabe?.passwort === undefined ? "" : eingabe.passwort;
+      const passwortLoeschen = eingabe?.passwortLoeschen === true;
       if (!/^\d{8}$/.test(schulId) || !benutzername || benutzername.length > 100 ||
           /[:\u0000-\u001f\u007f]/.test(benutzername) ||
           !lehrerkuerzel || lehrerkuerzel.length > 30 || /[\u0000-\u001f\u007f]/.test(lehrerkuerzel) ||
           !DOWNLOAD_SERVERS[server])
         return sendeJson(res, 400, { fehler: "Bitte Schulnummer (8 Ziffern), Benutzernamen, Lehrerkürzel und Downloadserver prüfen." });
+      if (typeof passwort !== "string" || passwort.length > 1024 ||
+          /[\u0000-\u001f\u007f]/.test(passwort) || (passwortLoeschen && passwort))
+        return sendeJson(res, 400, { fehler: "Das Lehrerpasswort ist ungültig oder zu lang." });
       if (!benutzer.einstellungen) benutzer.einstellungen = {};
-      benutzer.einstellungen.stundenplan24 = { schulId, benutzername, lehrerkuerzel, server };
+      const neueKonfiguration = { ...konfiguration, schulId, benutzername, lehrerkuerzel, server };
+      if (passwortLoeschen) delete neueKonfiguration.passwort;
+      else if (passwort) neueKonfiguration.passwort = passwort;
+      benutzer.einstellungen.stundenplan24 = neueKonfiguration;
       schreibeJson(BENUTZER_FILE, benutzer);
-      return sendeJson(res, 200, { schulId, benutzername, lehrerkuerzel, server, passwortKonfiguriert: !!process.env.STUNDENPLAN24_PASSWORT });
+      return sendeJson(res, 200, {
+        schulId, benutzername, lehrerkuerzel, server,
+        passwortKonfiguriert: !!(neueKonfiguration.passwort || process.env.STUNDENPLAN24_PASSWORT)
+      });
     }
     if (url.pathname === "/api/stundenplan24/abrufen" && req.method === "POST") {
       const sitzung = cookieToken(req);
@@ -579,8 +594,9 @@ async function api(req, res, url) {
       if (sitzung && jetzt - (stundenplan24Abrufe.get(sitzung) || 0) < 15000)
         return sendeJson(res, 429, { fehler: "Der Stundenplan24-Abruf ist kurzzeitig begrenzt. Bitte in einigen Sekunden erneut versuchen." });
       if (sitzung) stundenplan24Abrufe.set(sitzung, jetzt);
-      if (!process.env.STUNDENPLAN24_PASSWORT)
-        return sendeJson(res, 503, { fehler: "Der Server hat noch kein STUNDENPLAN24_PASSWORT konfiguriert." });
+      const passwort = konfiguration.passwort || process.env.STUNDENPLAN24_PASSWORT;
+      if (!passwort)
+        return sendeJson(res, 503, { fehler: "Bitte das Lehrerpasswort in den Einstellungen speichern oder STUNDENPLAN24_PASSWORT am Server konfigurieren." });
       if (!konfiguration.schulId || !konfiguration.benutzername || !konfiguration.lehrerkuerzel || !konfiguration.server)
         return sendeJson(res, 400, { fehler: "Bitte zuerst Schulnummer, Benutzernamen, Lehrerkürzel und Downloadserver in den Einstellungen speichern." });
       const schuljahr = String(url.searchParams.get("schuljahr") || "");
@@ -589,7 +605,7 @@ async function api(req, res, url) {
       const datumswerte = kommendePlanwoche();
       try {
         const tage = await wochenplanAbrufen({
-          ...konfiguration, passwort: process.env.STUNDENPLAN24_PASSWORT
+          ...konfiguration, passwort
         }, datumswerte);
         const allePlaene = leseJson(path.join(DATA, "jahresplanung.json"), { schuljahre: {} });
         const plan = allePlaene?.schuljahre?.[schuljahr];
