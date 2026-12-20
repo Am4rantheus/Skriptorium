@@ -155,6 +155,7 @@
   .jp-stundenplan .jp-sp24-stundenkarte { display: block; margin-top: 5px; background: #e8eef5; color: #172433; border-left: 3px solid #416b93; text-align: left; }
   .jp-stundenplan .jp-sp24-stundenkarte.geaendert { background: #fff0dd; color: #3b2514; border-left-color: #a45020; }
   .jp-sp24-zeit { display: block; }
+  #jp-sp24-zuordnung-overlay .modal { max-width: 860px; max-height: calc(100vh - 40px); overflow-y: auto; }
   html.theme-dunkel .jp-ganztagsereignis, html.theme-anthrazit .jp-ganztagsereignis { background: #304d69; color: #e8eef5; }
   html.theme-dunkel .jp-ganztagsereignis.wichtig, html.theme-anthrazit .jp-ganztagsereignis.wichtig { background: #693e4d; color: #f1e8eb; }
   html.theme-dunkel .jp-stundenplan .jp-sp24-stundenkarte, html.theme-anthrazit .jp-stundenplan .jp-sp24-stundenkarte { background: #304052; color: #edf2f7; border-left-color: #8ab4dc; }
@@ -1236,6 +1237,7 @@
                   <strong id="jp-stundenplan-woche">KW 51 · 14.–20. Dezember 2026</strong>
                   <button type="button" class="btn" onclick="jahresplanungWocheVerschieben(1)" aria-label="Nächste Woche">Folgewoche →</button>
                   <button type="button" class="btn" onclick="jpStundenplan24Abrufen()">Stundenplan24 für diese Woche abrufen</button>
+                  <button type="button" class="btn" onclick="jpStundenplan24ZuordnungOeffnen()">Stundenplan24-Zuordnung</button>
                   <button type="button" class="btn" style="margin-left:auto" onclick="jpZeitenOeffnen()">Stundenplan bearbeiten</button>
                 </div>
                 <p class="klein" id="jp-stundenplan24-status" role="status"></p>
@@ -1251,6 +1253,20 @@
                 <div id="jp-stundenplan-hinweis" class="jp-hinweis"></div>
               </div>
             </div>
+  <div class="modal-overlay" id="jp-sp24-zuordnung-overlay" onclick="if (event.target === this) jpStundenplan24ZuordnungSchliessen()">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-sp24-zuordnung-titel">
+      <button type="button" class="btn modal-close" onclick="jpStundenplan24ZuordnungSchliessen()" aria-label="Schließen">X</button>
+      <h2 id="jp-sp24-zuordnung-titel">Stundenplan24-Zuordnung</h2>
+      <p class="klein">Ordne die abgerufene Klasse bzw. den Kurs und das Fach einer Klasse und einem Fach in Skriptorium zu. Vorschläge werden erst beim Speichern bestätigt.</p>
+      <div class="jp-table-wrap"><table class="tabelle">
+        <thead><tr><th>Stundenplan24: Klasse / Kurs / Fach</th><th>Skriptorium: Klasse / Fach</th></tr></thead>
+        <tbody id="jp-sp24-zuordnung-zeilen"></tbody>
+      </table></div>
+      <p class="klein" id="jp-sp24-zuordnung-status" role="status"></p>
+      <button type="button" class="btn" onclick="jpStundenplan24ZuordnungSpeichern()">Zuordnungen speichern</button>
+      <button type="button" class="btn" onclick="jpStundenplan24ZuordnungSchliessen()">Schließen</button>
+    </div>
+  </div>
   <div class="modal-overlay" id="jp-version-overlay" onclick="if (event.target === this) jpVersionSchliessen()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-version-titel">
       <button type="button" class="btn modal-close" onclick="jpVersionSchliessen()" aria-label="Schließen">X</button>

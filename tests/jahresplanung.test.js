@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum, aOderBWoche, ersterMontagNachSommerferien } = require("../public/jahresplanung.js");
+const { berechneStunden, unterrichtsRaster, icsEintraege, planValidieren, schuljahrBereich, kalenderAktualisieren, unterrichtsfrei, zeitfensterEnde, slotZeitraum, aOderBWoche, ersterMontagNachSommerferien, stundenplan24SlotTreffer } = require("../public/jahresplanung.js");
 
 function basisPlan() {
   return {
@@ -31,6 +31,23 @@ function klassenMitStunden(anzahl = 3) {
     }]
   }];
 }
+
+test("Bestätigte Stundenplan24-Zuordnung berücksichtigt Klasse, Kurs, Fach, A/B-Woche und Doppelstunden", () => {
+  const plan = basisPlan();
+  plan.aWocheStart = "2026-08-03";
+  plan.versionen[0].slots = [{ ...plan.versionen[0].slots[0], woche: "A", modus: "doppel" }];
+  const klassen = [{ id: "k", name: "5a", faecher: [{ id: "g", name: "Geschichte" }] }];
+  const extern = { klasse: "05A", kurs: "Gruppe 1", fach: "GE", stunde: 2 };
+  assert.equal(stundenplan24SlotTreffer(plan, klassen, extern, "2026-08-03").length, 0);
+  plan.stundenplan24Zuordnungen = [{ klasse: "05A", kurs: "Gruppe 1", fach: "GE", klasseId: "k", fachId: "g" }];
+  assert.deepEqual(stundenplan24SlotTreffer(plan, klassen, extern, "2026-08-03").map((x) => x.id), ["mo-1"]);
+  assert.equal(stundenplan24SlotTreffer(plan, klassen, { ...extern, kurs: "Gruppe 2" }, "2026-08-03").length, 0);
+  assert.equal(stundenplan24SlotTreffer(plan, klassen, extern, "2026-08-10").length, 0);
+  assert.equal(stundenplan24SlotTreffer(plan, klassen, { ...extern, fach: "DE" }, "2026-08-03").length, 0);
+  assert.deepEqual(planValidieren(plan, "2026/27"), []);
+  plan.stundenplan24Zuordnungen.push({ ...plan.stundenplan24Zuordnungen[0], fach: "ge" });
+  assert.ok(planValidieren(plan, "2026/27").some((x) => /mehrfach/.test(x)));
+});
 
 test("A- und B-Wochen wechseln über Ferien und den Jahreswechsel fortlaufend", () => {
   const plan = basisPlan();

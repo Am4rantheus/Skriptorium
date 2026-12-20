@@ -32,7 +32,7 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
       request.destroy = (error) => request.emit("error", error);
       const adresse = new URL(url);
       const katalog = "<VpMobil><Kl><Kurz>8a</Kurz><UeNr UeLe=\\"AB\\">300</UeNr></Kl></VpMobil>";
-      const tagesplan = "<VpMobil><Kl><Kurz>8a</Kurz><Pl><Std><St>1</St><Beginn>08:00</Beginn><Ende>08:45</Ende><Fa></Fa><Le>CD</Le><Nr>300</Nr><If>fällt aus</If></Std></Pl></Kl></VpMobil>";
+      const tagesplan = "<VpMobil><Kl><Kurz>8a</Kurz><Pl><Std><St>1</St><Beginn>08:00</Beginn><Ende>08:45</Ende><Fa>GE</Fa><Le>CD</Le><Nr>300</Nr><If>fällt aus</If></Std></Pl></Kl></VpMobil>";
       const datei = adresse.pathname.match(/PlanKl(\\d{4})(\\d{2})(\\d{2})\\.xml$/);
       const montag = datei && new Date(Date.UTC(Number(datei[1]), Number(datei[2]) - 1, Number(datei[3]))).getUTCDay() === 1;
       const body = adresse.pathname.endsWith("/Klassen.xml") ? katalog
@@ -228,4 +228,42 @@ test("Jahresplanung wird je Schuljahr validiert und dauerhaft gespeichert", asyn
   assert.equal(sp24AbrufMitNr.status, 200);
   assert.equal(mitNr.aenderungen[0].zuordnungsart, "stundenplan24Nr");
   assert.equal(mitNr.aenderungen[0].automatischAnwendbar, true);
+
+  delete mappingPlan.versionen[0].slots[0].stundenplan24Nr;
+  mappingPlan.stundenplan24Zuordnungen = [
+    { klasse: "8a", kurs: "", fach: "GE", klasseId: "k", fachId: "g" }
+  ];
+  assert.equal((await put(mappingPlan)).status, 200);
+  assert.deepEqual((await (await get()).json()).stundenplan24Zuordnungen, mappingPlan.stundenplan24Zuordnungen);
+  const invalidMapping = structuredClone(mappingPlan);
+  invalidMapping.stundenplan24Zuordnungen[0].fachId = "fehlt";
+  assert.equal((await put(invalidMapping)).status, 400);
+  const loginMitZuordnung = await fetch(url + "/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ nutzer: "test", kennwort: "test-password" })
+  });
+  const cookieMitZuordnung = loginMitZuordnung.headers.get("set-cookie").split(";")[0];
+  const response = await fetch(url + "/api/stundenplan24/abrufen?schuljahr=" +
+    encodeURIComponent(schuljahr) + "&start=" + wochenstart, {
+    method: "POST", headers: { "content-type": "application/json", cookie: cookieMitZuordnung, origin: url }, body: "{}"
+  });
+  const mitZuordnung = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(mitZuordnung.aenderungen[0].zuordnungsart, "bestaetigt");
+  assert.equal(mitZuordnung.aenderungen[0].automatischAnwendbar, true);
+
+  mappingPlan.zeiten.push({ von: "08:50", bis: "09:35" });
+  mappingPlan.versionen[0].slots[0].modus = "doppel";
+  assert.equal((await put(mappingPlan)).status, 200);
+  const loginDoppel = await fetch(url + "/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ nutzer: "test", kennwort: "test-password" })
+  });
+  const cookieDoppel = loginDoppel.headers.get("set-cookie").split(";")[0];
+  const doppelResponse = await fetch(url + "/api/stundenplan24/abrufen?schuljahr=" +
+    encodeURIComponent(schuljahr) + "&start=" + wochenstart, {
+    method: "POST", headers: { "content-type": "application/json", cookie: cookieDoppel, origin: url }, body: "{}"
+  });
+  assert.equal(doppelResponse.status, 200);
+  assert.equal((await doppelResponse.json()).aenderungen[0].automatischAnwendbar, false);
 });

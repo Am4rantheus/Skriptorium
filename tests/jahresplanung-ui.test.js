@@ -154,6 +154,47 @@ test("Stundenplan24 aktualisiert nur eindeutig gematchte Ausfälle und entfernt 
   assert.deepEqual(plan.ausnahmen.map((x) => x.quelleId || x.id), ["manual", "later-key", "8a|28|2"]);
   assert.equal(context.jpStundenplan24AusnahmenSynchronisieren(plan, daten), 0);
   assert.equal(plan.ausnahmen.filter((x) => x.quelleId === "8a|28|2").length, 1);
+  context.jpStundenplan24AusnahmenSynchronisieren(plan, {
+    tage: [{ datum: "2026-12-28", verfuegbar: true }],
+    aenderungen: [{ datum: "2026-12-28", zuordnungFehlt: true, typ: "ausfall", id: "unklar" }]
+  });
+  assert.equal(plan.ausnahmen.some((x) => x.quelleId === "8a|28|2"), true);
+});
+
+test("Zuordnungsdialog schlägt Fachkürzel vor und speichert oder entfernt bestätigte Zuordnungen", async () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  function element() {
+    return {
+      children: [], value: "", classList: { add() {}, remove() {} },
+      setAttribute() {}, focus() {}, replaceChildren() { this.children = []; },
+      appendChild(child) { this.children.push(child); return child; },
+      insertRow() { return this.appendChild(element()); },
+      insertCell() { return this.appendChild(element()); }
+    };
+  }
+  const elements = Object.fromEntries(["jp-sp24-zuordnung-zeilen", "jp-sp24-zuordnung-status",
+    "jp-sp24-zuordnung-overlay"].map((id) => [id, element()]));
+  const context = vm.createContext({
+    document: { getElementById: (id) => elements[id], createElement: element },
+    SkriptJahresplanung: require("../public/jahresplanung.js"), aktivesSchuljahr: "2026/27",
+    klassen: [{ id: "k", name: "5a", schuljahr: "2026/27", faecher: [{ id: "g", name: "Geschichte" }] }]
+  });
+  vm.runInContext(code, context);
+  context.jpPlan = {};
+  context.jpStundenplan24Woche = { "2026-08-03": { stunden: [{ klasse: "5a", kurs: "", fach: "GE" }] } };
+  let gespeicherteDaten;
+  context.jpPlanSpeichern = async () => { gespeicherteDaten = JSON.parse(JSON.stringify(context.jpPlan)); return true; };
+  context.jpStundenplanRendern = () => {};
+  context.jpStundenplan24ZuordnungOeffnen();
+  assert.equal(elements["jp-sp24-zuordnung-zeilen"].children[0].jpSelect.value, "0");
+  assert.equal(context.jpPlan.stundenplan24Zuordnungen, undefined);
+  await context.jpStundenplan24ZuordnungSpeichern();
+  assert.deepEqual(gespeicherteDaten.stundenplan24Zuordnungen,
+    [{ klasse: "5a", kurs: "", fach: "GE", klasseId: "k", fachId: "g" }]);
+  context.jpStundenplan24ZuordnungOeffnen();
+  elements["jp-sp24-zuordnung-zeilen"].children[0].jpSelect.value = "";
+  await context.jpStundenplan24ZuordnungSpeichern();
+  assert.deepEqual(gespeicherteDaten.stundenplan24Zuordnungen, []);
 });
 
 test("Sequenz löschen entfernt künftige Stunden und schützt bereits gehaltene Sequenzen", () => {
@@ -295,6 +336,33 @@ test("Stundenplan zeigt nicht sequenzierte Stundenplan24-Stunden, Pausen und Tag
   assert.match(stundenkarte.children[1].textContent, /Lehrkraft AB.*Raum 101.*Nr 300.*Vertretung/);
   assert.match(rows[1].children[1].textContent, /08:45–09:00/);
   assert.match(elements["jp-stundenplan-ereignisse"].children[1].children[0].textContent, /Schulfest ab 12 Uhr/);
+
+  ctx.klassen = [{ id: "k", name: "8a", schuljahr: "2026/27",
+    faecher: [{ id: "g", name: "Geschichte" }],
+    sequenzplaene: [{ id: "s", fachId: "g", stunden: [{ id: "h", thema: "Ägypten", material: "Karte" }] }] }];
+  const slot = { id: "mo", tag: 1, slot: 1, modus: "doppel", art: "unterricht", klasseId: "k", fachId: "g" };
+  ctx.jpPlan = {
+    zeiten: [{ von: "08:00" }, { von: "09:00" }],
+    versionen: [{ abDatum: "2026-08-01", slots: [slot] }], ausnahmen: [], ereignisse: [],
+    stundenplan24Zuordnungen: [{ klasse: "8a", kurs: "", fach: "GE", klasseId: "k", fachId: "g" }]
+  };
+  ctx.jpPlanVersion = () => ctx.jpPlan.versionen[0];
+  ctx.jpStundenplan24Woche = { "2026-08-03": {
+    verfuegbar: true, perioden: [], pausen: [], schultermine: [],
+    stunden: [
+      { stunde: 1, klasse: "8a", fach: "GE", lehrer: "AB", raum: "204", beginn: "08:00", ende: "08:45" },
+      { stunde: 2, klasse: "8a", fach: "GE", lehrer: "AB", raum: "205", beginn: "09:00", ende: "09:45" },
+      { stunde: 2, klasse: "9b", fach: "DE", lehrer: "AB", raum: "300" }
+    ]
+  } };
+  ctx.jpStundenplanRendern();
+  const zelle = elements["jp-stundenplan-zeilen"].children[0].children[1];
+  const karte = zelle.children.find((x) => x.className === "jp-stundenkarte");
+  assert.match(karte.children[0].textContent, /Geschichte · 8a/);
+  assert.match(karte.children[1].textContent, /Ägypten · Karte/);
+  assert.equal(karte.children.filter((x) => /Mit Stundenplan24 abgeglichen/.test(x.textContent)).length, 2);
+  assert.match(karte.children.find((x) => /Raum 205/.test(x.textContent)).textContent, /Raum 205/);
+  assert.equal(zelle.children.filter((x) => /jp-sp24-stundenkarte/.test(x.className || "")).length, 1);
 });
 
 test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {

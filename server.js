@@ -26,7 +26,7 @@ const BENUTZER_FILE = path.join(DATA, "benutzer.json");
 const ERSTZUGANG_FILE = path.join(DATA, "erstzugang.json");
 const pdfMini = require("./pdf-mini");
 const { BUNDESLAENDER, ferienAbrufen } = require("./ferien");
-const { planValidieren, schuljahrBereich, slotGiltAmDatum, berechneStunden } = require("./public/jahresplanung");
+const { planValidieren, schuljahrBereich, slotGiltAmDatum, berechneStunden, stundenplan24SlotTreffer } = require("./public/jahresplanung");
 const { DOWNLOAD_SERVERS, kommendePlanwoche, planwocheAbStart, wochenplanAbrufen } = require("./stundenplan24");
 
 for (const dir of [DATA, EB_DIR, KORR_DIR, EPOCHAL_DIR, PROZESS_DIR]) fs.mkdirSync(dir, { recursive: true });
@@ -634,9 +634,13 @@ async function api(req, res, url) {
                 slot.klasseId === klasse.id && slotGiltAmDatum(plan, slot, tag.datum))
               .map((slot) => ({ klasse, slot })));
             const stundenplan24Nr = String(eintrag.nr || "").trim();
-            const passendeSlots = positionSlots.filter(({ slot }) =>
-              !!stundenplan24Nr && slot.stundenplan24Nr === stundenplan24Nr);
-            if (passendeSlots.length !== 1) {
+            const treffer = stundenplan24SlotTreffer(plan, klassen, eintrag, tag.datum);
+            const passendeSlots = treffer.map((slot) => ({ slot, klasse: klassen.find((x) => x.id === slot.klasseId) }));
+            const mehrfach = passendeSlots.length === 1 && (tag.stunden || []).filter((anderer) =>
+              anderer.stunde === eintrag.stunde &&
+              stundenplan24SlotTreffer(plan, klassen, anderer, tag.datum).some((slot) => slot.id === passendeSlots[0].slot.id)
+            ).length > 1;
+            if (passendeSlots.length !== 1 || mehrfach) {
               nichtZuordenbar++;
               const kandidat = positionSlots.length === 1 ? positionSlots[0] : null;
               const fach = kandidat?.klasse.faecher?.find((x) => x.id === kandidat.slot.fachId);
@@ -655,7 +659,7 @@ async function api(req, res, url) {
             if (!fach) { nichtZuordenbar++; return; }
             const geplant = berechnet.stunden.filter((x) => x.datum === tag.datum &&
               x.klasseId === klasse.id && x.fachId === slot.fachId && x.slot?.slot === slot.slot);
-            const fachGeaendert = !!(eintrag.fach && norm(eintrag.fach) !== norm(fach.name));
+            const fachGeaendert = !!eintrag.fachGeaendert;
             const uebernommen = !!eintrag.faelltAus;
             const eindeutigeStunde = geplant.length === 1 ? geplant[0] : null;
             const id = [tag.datum, klasse.id, slot.slot].join("|");
@@ -665,8 +669,8 @@ async function api(req, res, url) {
               raum: eintrag.raum, info: eintrag.info,
               typ: uebernommen ? "ausfall" : fachGeaendert ? "pruefen" : "hinweis",
               stundeId: eindeutigeStunde?.stundeId || "",
-              zuordnungsart: "stundenplan24Nr",
-              automatischAnwendbar: uebernommen && !!eindeutigeStunde &&
+              zuordnungsart: slot.stundenplan24Nr === stundenplan24Nr && stundenplan24Nr ? "stundenplan24Nr" : "bestaetigt",
+              automatischAnwendbar: uebernommen && slot.modus !== "doppel" && !!eindeutigeStunde &&
                 (!eindeutigeStunde.ausnahme || eindeutigeStunde.ausnahme.quelleId === id)
             });
           });
@@ -936,6 +940,13 @@ async function api(req, res, url) {
       if (!allePlaene.schuljahre || typeof allePlaene.schuljahre !== "object" || Array.isArray(allePlaene.schuljahre)) allePlaene.schuljahre = {};
       const klassendaten = leseJson(path.join(DATA, "klassen.json"), { klassen: [] });
       const klassenMap = new Map((klassendaten.klassen || []).map((k) => [k.id, k]));
+      for (const zuordnung of d.stundenplan24Zuordnungen || []) {
+        const klasse = klassenMap.get(zuordnung.klasseId);
+        const bisher = (allePlaene.schuljahre[schuljahr]?.stundenplan24Zuordnungen || [])
+          .some((x) => ["klasse", "kurs", "fach", "klasseId", "fachId"].every((key) => x[key] === zuordnung[key]));
+        if (!bisher && (!klasse || klasse.schuljahr !== schuljahr || !(klasse.faecher || []).some((fach) => fach.id === zuordnung.fachId)))
+          return sendeJson(res, 400, { fehler: "Eine Stundenplan24-Zuordnung verweist auf eine nicht vorhandene Klasse oder ein nicht vorhandenes Fach dieses Schuljahrs." });
+      }
       const stundenMap = new Map();
       const heute = new Date().toISOString().slice(0, 10);
       const ersteVersion = !(allePlaene.schuljahre[schuljahr]?.versionen || []).length;

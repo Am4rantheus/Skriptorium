@@ -149,7 +149,7 @@ function stundenplanTagParsen(xml, datum, lehrerkuerzel = "", lehrerIndex = new 
         info,
         nr,
         faelltAus,
-        geaendert: fachAenderung || lehrerAenderung || raumAenderung || !!info,
+        geaendert: fachAenderung || lehrerAenderung || raumAenderung || !!info || faelltAus,
         fachGeaendert: fachAenderung,
         lehrerGeaendert: lehrerAenderung,
         raumGeaendert: raumAenderung

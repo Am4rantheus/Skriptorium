@@ -53,6 +53,31 @@
     return { start: start + "-08-01", ende: (start + 1) + "-07-31" };
   }
 
+  function stundenplan24Schluessel(wert) {
+    return String(wert || "").trim().toLocaleLowerCase("de");
+  }
+
+  function stundenplan24SlotTreffer(plan, klassen, eintrag, datum) {
+    const version = (plan.versionen || []).filter((x) => x.abDatum <= datum)
+      .sort((a, b) => b.abDatum.localeCompare(a.abDatum))[0];
+    const tag = new Date(datum + "T00:00:00Z").getUTCDay();
+    const k = stundenplan24Schluessel;
+    const zuordnungen = (plan.stundenplan24Zuordnungen || []).filter((x) =>
+      k(x.klasse) === k(eintrag.klasse) && k(x.kurs) === k(eintrag.kurs) && k(x.fach) === k(eintrag.fach));
+    const nr = String(eintrag.nr || "").trim();
+    return (version?.slots || []).filter((slot) => {
+      if (slot.art !== "unterricht" || slot.tag !== tag || !slotGiltAmDatum(plan, slot, datum) ||
+          (slot.slot !== eintrag.stunde && !(slot.modus === "doppel" && slot.slot + 1 === eintrag.stunde)))
+        return false;
+      const klasse = (klassen || []).find((x) => x.id === slot.klasseId);
+      if (!klasse || !(klasse.faecher || []).some((x) => x.id === slot.fachId)) return false;
+      const durchZuordnung = zuordnungen.some((x) => x.klasseId === slot.klasseId && x.fachId === slot.fachId);
+      const durchNummer = !!nr && nr === slot.stundenplan24Nr &&
+        [klasse.name, klasse.kuerzel].some((name) => name && k(name) === k(eintrag.klasse));
+      return durchZuordnung || durchNummer;
+    });
+  }
+
   function planValidieren(plan, schuljahr) {
     const fehler = [];
     const bereich = schuljahrBereich(schuljahr);
@@ -155,6 +180,24 @@
           fehler.push("Die Stundenplan24-Kennung ist ungültig.");
       });
     });
+    if (plan.stundenplan24Zuordnungen !== undefined) {
+      if (!Array.isArray(plan.stundenplan24Zuordnungen) || plan.stundenplan24Zuordnungen.length > 2000)
+        fehler.push("Die Stundenplan24-Zuordnungen sind ungültig.");
+      else {
+        const schluessel = new Set();
+        plan.stundenplan24Zuordnungen.forEach((eintrag) => {
+          if (!eintrag || ["klasse", "kurs", "fach", "klasseId", "fachId"].some((key) =>
+            typeof eintrag[key] !== "string" || eintrag[key].length > 120 || /[\u0000-\u001f\u007f]/.test(eintrag[key])) ||
+              !eintrag.klasse.trim() || !eintrag.fach.trim() || !eintrag.klasseId.trim() || !eintrag.fachId.trim()) {
+            fehler.push("Eine Stundenplan24-Zuordnung ist ungültig.");
+            return;
+          }
+          const key = [eintrag.klasse, eintrag.kurs, eintrag.fach].map(stundenplan24Schluessel).join("\u0000");
+          if (schluessel.has(key)) fehler.push("Eine Stundenplan24-Zuordnung ist mehrfach vorhanden.");
+          schluessel.add(key);
+        });
+      }
+    }
     if (!Array.isArray(plan.ausnahmen) || plan.ausnahmen.length > 5000) fehler.push("Die Termin-Ausnahmen sind ungültig.");
     (Array.isArray(plan.ausnahmen) ? plan.ausnahmen : []).forEach((ausnahme) => {
       if (!ausnahme || !["ausfall", "verlegung"].includes(ausnahme.typ) || !datumGueltig(ausnahme.vonDatum) ||
@@ -456,7 +499,7 @@
     return { stunden, ausfaelle, konflikte };
   }
 
-  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, ereignisGiltFuerStufe, aOderBWoche, ersterMontagNachSommerferien, slotGiltAmDatum, kalenderAktualisieren, zeitfensterEnde, slotZeitraum };
+  const api = { schuljahrBereich, planValidieren, berechneStunden, unterrichtsRaster, datumPlus, isoWoche, icsEintraege, unterrichtsfrei, ereignisGiltFuerStufe, aOderBWoche, ersterMontagNachSommerferien, slotGiltAmDatum, kalenderAktualisieren, zeitfensterEnde, slotZeitraum, stundenplan24Schluessel, stundenplan24SlotTreffer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SkriptJahresplanung = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
