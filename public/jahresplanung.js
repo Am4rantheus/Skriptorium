@@ -512,6 +512,7 @@
           sequenzOffen: eintrag.offen,
           stundeId: stunde.id, thema: stunde.thema || "", lernziel: stunde.lernziel || "",
           material: stunde.material || "", tags: Array.isArray(stunde.tags) ? stunde.tags : [],
+          leistungsbewertung: stunde.leistungsbewertung || null,
           basisDatum: basis && basis.datum, basisSlot: basis && basis.slot, datum: termin && termin.datum,
           slot: termin && termin.slot, stundenmodus: termin && termin.slot.modus,
           ausnahme: ausnahme || null, konflikt,

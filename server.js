@@ -624,6 +624,7 @@ async function api(req, res, url) {
         tage.forEach((tag) => {
           if (!tag.verfuegbar) return;
           tag.aenderungen.forEach((eintrag, index) => {
+            if (eintrag.aufsicht) return;
             if (tag.aenderungen.slice(0, index).some((anderer) => stundenplan24GleicheGruppe(anderer, eintrag))) return;
             const quellen = (eintrag.verlegungen || []).filter((x) => ["statt", "verlegt von"].includes(x.art));
             if (!eintrag.faelltAus && eintrag.fach && !/^-+$/.test(eintrag.fach) && quellen.length === 1 &&

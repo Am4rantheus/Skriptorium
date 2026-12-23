@@ -804,7 +804,9 @@ function blockAnalyse(block, w) {
   const sum = sumBlock(block, w);
   const max = block.rows.reduce((s, r) => s + (istZA(r) ? 0 : (r.err || 0)), 0);
   const pct = max ? (sum / max) * 100 : 0;
-  const rows = block.rows.filter((r) => r.id).map((r) => ({ text: r.text, err: r.err, got: parseFloat(w[r.id]) || 0 }));
+  const rows = block.rows.filter((r) => r.id).map((r) => ({
+    text: markupSegmente(r.text).map((teil) => teil.t).join(""), err: r.err, got: parseFloat(w[r.id]) || 0
+  }));
   // Erfüllungsgrad je Kriterium nach dem Gradmesser-Prinzip: Die Stufe sagt,
   // wie viel an der Teilbewertung noch gearbeitet werden muss
   const stufeVon = (r) => {
@@ -848,7 +850,8 @@ function renderWorturteil() {
     h += a.staerken.length ? "<ul>" + a.staerken.map((s) => "<li>" + esc(s.stufe) + ": " + esc(kurz(s.text, 80)) + "</li>").join("") + "</ul>" : "<div class='wu-none'>–</div>";
     h += "<div class='wu-sub'>Schwächen:</div>";
     h += a.schwaechen.length ? "<ul>" + a.schwaechen.map((s) => "<li>" + esc(s.stufe) + ": " + esc(kurz(s.text, 80)) + "</li>").join("") + "</ul>" : "<div class='wu-none'>–</div>";
-    const komms = block.rows.filter((r) => r.id && kommentare[r.id] && String(kommentare[r.id]).trim()).map((r) => ({ t: r.text, k: kommentare[r.id] }));
+    const komms = block.rows.filter((r) => r.id && kommentare[r.id] && String(kommentare[r.id]).trim())
+      .map((r) => ({ t: markupSegmente(r.text).map((teil) => teil.t).join(""), k: kommentare[r.id] }));
     if (komms.length) {
       h += "<div class='wu-sub'>Eigene Anmerkungen (nur Anzeige, nicht im Druck):</div><ul class='wu-komm'>" +
         komms.map((c) => "<li>" + esc(kurz(c.t, 60)) + ": " + esc(c.k) + "</li>").join("") + "</ul>";
@@ -2319,7 +2322,7 @@ function renderAuswertung() {
         summe += got / r.err;
         if (got >= r.err) voll++;
       });
-      kriterien.push({ text: r.text, avg: summe / n * 100, voll: voll / n * 100 });
+      kriterien.push({ text: markupSegmente(r.text).map((teil) => teil.t).join(""), avg: summe / n * 100, voll: voll / n * 100 });
     });
   });
   const darstellung = (document.getElementById("auswertung-darstellung") || {}).value || "tabelle";
@@ -2435,7 +2438,7 @@ function exportAuswertungCsv() {
         summe += got / r.err;
         if (got >= r.err) voll++;
       });
-      zeilen.push([r.text, (summe / n * 100).toFixed(0), (voll / n * 100).toFixed(0), (voll / n * 100) < 50 ? "nachbereiten" : ""]);
+      zeilen.push([markupSegmente(r.text).map((teil) => teil.t).join(""), (summe / n * 100).toFixed(0), (voll / n * 100).toFixed(0), (voll / n * 100) < 50 ? "nachbereiten" : ""]);
     });
   });
   const csv = "\ufeff" + zeilen.map((z) => z.map(csvFeld).join(";")).join("\r\n");

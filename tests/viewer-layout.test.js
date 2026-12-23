@@ -11,6 +11,38 @@ function section(start, end) {
   return html.slice(a, b);
 }
 
+test("Kriterienanalyse zeigt im Viewer und in der Notentabelle Klartext statt Formatierungsmarker", () => {
+  const index = fs.readFileSync(path.join(__dirname, "../public/index.html"), "utf8");
+  const kriterium = "**Fett** und *kursiv* sowie __unterstrichen__";
+  const eb = { meta: {}, gesamtMax: 2, blocks: [{ rows: [{ id: "r", err: 2, text: kriterium }] }] };
+  const eintrag = { werte: { r: 1 } };
+  for (const viewer of [false, true]) {
+    const elemente = {
+      "auswertung-inhalt": { innerHTML: "" }, "auswertung-filter": { innerHTML: "" },
+      "auswertung-titel": { textContent: "" }, "auswertung-darstellung": { value: "tabelle" }
+    };
+    const ctx = vm.createContext({
+      EB: eb, auswertungEB: eb, auswertungKlasse: "", auswertungSichtbarSchueler: new Set(["s"]),
+      document: { getElementById: (id) => elemente[id] }, esc: (x) => String(x),
+      bearbeiteteEintraege: () => [eintrag], auswertungSchuelerGruppen: () => [],
+      auswertungSchuelerSchluessel: () => "s", eintragProzent: () => 50, eintragErgebnisLabel: () => "Note",
+      auswertungBearbeitet: () => [eintrag], auswertungProzent: () => 50, auswertungLabel: () => "Note"
+    });
+    const source = viewer
+      ? section("function renderAuswertung()", "// CSV-Export der Auswertung") +
+        section("function markupSegmente(", "// Bildschirmdarstellung:")
+      : index.slice(index.indexOf("function auswertungRendern()"), index.indexOf("// CSV-Export der Overlay-Auswertung"));
+    vm.runInContext(source, ctx);
+    for (const modus of ["tabelle", "diagramm"]) {
+      elemente["auswertung-darstellung"].value = modus;
+      ctx[viewer ? "renderAuswertung" : "auswertungRendern"]();
+      assert.match(elemente["auswertung-inhalt"].innerHTML, /Fett und kursiv sowie/);
+      assert.match(elemente["auswertung-inhalt"].innerHTML, /unterstrichen/);
+      assert.doesNotMatch(elemente["auswertung-inhalt"].innerHTML, /\*\*|__|\*kursiv/);
+    }
+  }
+});
+
 test("Klasse wird nur bei eindeutiger Zuordnung automatisch gewählt", () => {
   const context = vm.createContext({ ALLE_KLASSEN: [{ name: "9a", jahrgang: "9" }, { name: "8a", jahrgang: "8" }] });
   vm.runInContext(section("function jahrgangVonKlasse(", "async function ladeEBListe("), context);

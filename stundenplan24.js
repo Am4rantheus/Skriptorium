@@ -152,17 +152,21 @@ function stundenplanTagParsen(xml, datum, lehrerkuerzel = "", lehrerIndex = new 
       const originalLehrer = lehrerIndex.get(lehrerSchluessel(klasse) + "|" + nr) || "";
       const istEigeneStunde = !lehrerNorm ||
         lehrerIst(lehrer, lehrerNorm) || lehrerIst(originalLehrer, lehrerNorm);
+      const leer = /^(?:-+|—|–|entfällt|faellt aus|ausfall|ersatzlos)$/i.test(fach);
+      const aufsicht = /^(?:au|aufsicht|pausenaufsicht)$/i.test(fach.trim()) ||
+        (leer && /^(?:pausenaufsicht|aufsicht)\b/i.test(info.trim()));
       const gueltigeZeit = (zeit) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(zeit);
-      if (Number.isInteger(stundenNummer) && stundenNummer >= 0 &&
+      if (!aufsicht && Number.isInteger(stundenNummer) && stundenNummer >= 0 &&
           gueltigeZeit(beginn) && gueltigeZeit(ende) && beginn < ende) {
         if (!perioden.has(stundenNummer)) perioden.set(stundenNummer, new Set());
         perioden.get(stundenNummer).add(beginn + "|" + ende);
       }
       if (!istEigeneStunde) return;
-      const leer = /^(?:-+|—|–|entfällt|faellt aus|ausfall|ersatzlos)$/i.test(fach);
       const verlegungshinweis = /(?:verlegt\s+(?:nach|von)|gehalten\s+am|statt\s+(?:(?:Mo|Di|Mi|Do|Fr)\s*\([^)]*\)\s*)?St\.)/i.test(info);
       const ausfallText = /^(?:fällt aus|faellt aus|entfällt|ersatzlos|kein unterricht)[.!]?$/.test(info.trim().toLocaleLowerCase("de"));
-      const faelltAus = leer ? !verlegungshinweis : ausfallText;
+      const faelltAus = aufsicht
+        ? /\b(?:fällt aus|faellt aus|entfällt|ersatzlos)\b/i.test(info)
+        : leer ? !verlegungshinweis : ausfallText;
       stunden.push({
         datum,
         klasse,
@@ -178,6 +182,7 @@ function stundenplanTagParsen(xml, datum, lehrerkuerzel = "", lehrerIndex = new 
         verlegungen,
         nr,
         faelltAus,
+        aufsicht,
         geaendert: fachAenderung || lehrerAenderung || raumAenderung || !!info || faelltAus,
         fachGeaendert: fachAenderung,
         lehrerGeaendert: lehrerAenderung,

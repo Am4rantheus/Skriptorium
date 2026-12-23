@@ -268,6 +268,16 @@ test("Schulinterne Ereignisse lassen sich ohne Stundenplan speichern", () => {
   }, "2026/27"), []);
 });
 
+test("Geplante Leistungsbewertung bleibt beim Ausfall an der Sequenzstunde", () => {
+  const plan = basisPlan();
+  const klassen = klassenMitStunden(2);
+  klassen[0].sequenzplaene[0].stunden[0].leistungsbewertung = { bezeichnung: "Test", ebId: "eb1" };
+  plan.ausnahmen.push({ stundeId: "h1", typ: "ausfall", vonDatum: "2026-08-03" });
+  const ergebnis = berechneStunden(plan, klassen, "2026/27", [], "2026-08-01");
+  assert.equal(ergebnis.stunden[0].datum, "2026-08-04");
+  assert.deepEqual(ergebnis.stunden[0].leistungsbewertung, { bezeichnung: "Test", ebId: "eb1" });
+});
+
 test("Ausfall verschiebt die betroffene Sequenzstunde und alle folgenden passenden Stunden", () => {
   const plan = basisPlan();
   plan.ausnahmen.push({ stundeId: "h1", typ: "ausfall", vonDatum: "2026-08-03" });

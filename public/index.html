@@ -123,7 +123,7 @@
   .jp-wochentag { height: 75px; padding: 3px !important; }
   .jp-wochentag-datum { display: block; font-size: 10px; font-weight: bold; }
   .jp-wochentag-eventlabel, .jp-wochentag-stunde { display: block; font-size: 10px; overflow-wrap: anywhere; }
-  .jp-wochentag-stunde { border-top: 1px solid rgba(0,0,0,.2); padding-top: 2px; margin-top: 2px; }
+  .jp-wochentag-stunde { border: 1px solid rgba(0,0,0,.25); border-radius: 2px; padding: 5px; margin-top: 4px; }
   .jp-wochentag-stunde.jp-next-lesson { background: #fff1a8; color: #211d0e; outline: 1px solid #806b00; font-weight: bold; }
   .jp-wochentag-stunde .jp-tag { margin: 1px; }
   .jp-status-aktionen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; text-align: center; }
@@ -135,7 +135,8 @@
   #jp-status-overlay .modal { max-height: calc(100vh - 40px); overflow-y: auto; }
   .jp-sequenzfarbpunkt { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid currentColor; }
   .jp-sequenz td:nth-child(2) { min-width: 180px; }
-  #jp-sequenz-details > summary { text-align: center; }
+  #jp-sequenz-details { border: 1px solid #888; padding: 10px 12px; margin: 12px 0; }
+  #jp-sequenz-details > summary { text-align: left; cursor: pointer; }
   .jp-raster td:nth-child(5) { text-align: center; }
   .jp-sequenz td:last-child { min-width: 190px; }
   .jp-stundenplan, .jp-editor-layout .tabelle { table-layout: fixed; min-width: 800px; }
@@ -165,6 +166,8 @@
   .jp-stundenplan td .jp-stundenkarte { display: inline-block; max-width: 100%; padding: 5px 7px; border: 1px solid rgba(0,0,0,.25); border-radius: 2px; }
   .jp-stundenkarte .jp-material { color: inherit; opacity: .82; }
   .jp-stundenkarte .jp-tag { color: inherit; }
+  .jp-stundenplan .jp-vergangen { filter: grayscale(1); opacity: .58; }
+  .jp-leistungsbewertung { outline: 2px solid #ac2440; outline-offset: -2px; }
   .jp-editor-layout .tabelle tbody tr:nth-child(even) td { background: #efefef; }
   .jp-stundenplan td.jp-geschichte { background: #dbe5f4; color: #111; }
   .jp-stundenplan td.jp-deutsch { background: #d9ead7; color: #111; }
@@ -1181,9 +1184,6 @@
                 <div class="zeile">
                   <label>Klasse/Kurs <select id="jp-klasse-auswahl" onchange="jpAuswahlGeaendert()"></select></label>
                   <label>Fach <select id="jp-fach-auswahl" onchange="jpFaecherNeuRendern()"></select></label>
-                  <label>Sequenz bearbeiten <select id="jp-sequenz-auswahl" onchange="jpSequenzWahlGeaendert()"></select></label>
-                  <button type="button" class="btn" onclick="jpNeueSequenz()">Sequenz aus Auswahl anlegen</button>
-                  <button type="button" class="btn" onclick="jpRasterAuswahlLeeren()">Auswahl aufheben</button>
                   <button type="button" class="btn" onclick="jahresplanungAnsicht('stundenplan'); jpZeitenOeffnen()">Stundenplan bearbeiten</button>
                 </div>
                 <p class="klein">Stunden können vor der Sequenzzuordnung bearbeitet werden. Ersten und letzten noch nicht zugeordneten Termin markieren, um eine Sequenz anzulegen.</p>
@@ -1206,9 +1206,15 @@
                     <tbody id="jp-wochentabelle"></tbody>
                   </table>
                 </div>
+                <div class="zeile">
+                  <button type="button" class="btn" onclick="jpNeueSequenz()">Sequenz aus Auswahl anlegen</button>
+                  <button type="button" class="btn" onclick="jpRasterAuswahlLeeren()">Auswahl aufheben</button>
+                  <button type="button" class="btn" onclick="jpSequenzDruckAuswahl()">Sequenz/Jahresübersicht drucken (PDF)</button>
+                </div>
                 <details id="jp-sequenz-details" open>
                   <summary><strong id="jp-sequenz-summary">Sequenz bearbeiten</strong></summary>
                   <div class="zeile">
+                    <label>Sequenz <select id="jp-sequenz-auswahl" onchange="jpSequenzWahlGeaendert()"></select></label>
                     <label>Sequenzname <input id="jp-sequenz-titel" maxlength="120" onchange="jpSequenzMetadatenAendern()"></label>
                     <label>Lernbereich <input id="jp-lernbereich" maxlength="160" onchange="jpSequenzMetadatenAendern()"></label>
                     <label>Sequenzfarbe <input id="jp-sequenz-farbe" type="color" onchange="jpSequenzMetadatenAendern()"></label>
@@ -1217,7 +1223,6 @@
                   <div class="zeile">
                     <button type="button" class="btn" onclick="jpSequenzVorlageExportieren()">Sequenz exportieren (.json)</button>
                     <label class="btn">Vorlage in Sequenz importieren (.json)<input type="file" accept=".json,application/json" onchange="jpSequenzVorlageImportieren(event)" hidden></label>
-                    <button type="button" class="btn" onclick="jpSequenzDruckAuswahl()">Sequenz/Jahresübersicht drucken (PDF)</button>
                   </div>
                   <p class="klein">Jede Klasse und jeder Kurs behält einen eigenen Verlauf. Dadurch können gleich gestartete Lerngruppen unterschiedliche Stände haben.</p>
                   <p class="klein">Termine folgen dem Stundenplan. Ausfälle und Verlegungen verschieben offene Stunden; Änderungen am Stundenplan gelten ab ihrem Wirksamkeitsdatum.</p>
@@ -1228,7 +1233,7 @@
                       <tbody id="jp-sequenzzeilen"></tbody>
                     </table>
                   </div>
-                  <div class="jp-hinweis">Vergangene Termine sind geschützt. Künftige Stunden werden aus der gültigen Stundenplan-Version und gespeicherten Ausnahmen neu berechnet.</div>
+                  <div class="jp-hinweis">Vergangene Unterrichtsinhalte können ausdrücklich zur Korrektur freigegeben werden; vergangene Termine bleiben geschützt.</div>
                 </details>
               </div>
               <div class="jp-inhalt" id="jp-inhalt-stundenplan" role="tabpanel">
@@ -1301,6 +1306,15 @@
         <button type="button" class="btn modal-close" onclick="jpStatusSchliessen()" aria-label="Schließen">X</button>
         <h2 id="jp-status-titel">Unterrichtstermin bearbeiten</h2>
         <p id="jp-status-info"></p>
+        <fieldset>
+          <legend>Leistungsbewertung planen</legend>
+          <label>Bezeichnung <input id="jp-status-leistung" maxlength="160" placeholder="z. B. Test"></label>
+          <label>Erwartungsbild (optional) <select id="jp-status-eb" onchange="jpStatusEbLinkAktualisieren()"></select></label>
+          <a id="jp-status-eb-link" class="btn" target="_blank" rel="noopener" hidden>Erwartungsbild öffnen</a>
+          <button type="button" class="btn" onclick="jpStatusLeistungSpeichern()">Leistungsbewertung speichern</button>
+          <button type="button" class="btn" onclick="jpStatusLeistungEntfernen()">Leistungsbewertung entfernen</button>
+          <p class="klein">Die Planung legt keine Note in der Notentabelle an.</p>
+        </fieldset>
         <div id="jp-status-neu" class="jp-status-aktionen">
           <button type="button" class="btn" onclick="jpStatusAusfall()">Unterricht fällt aus</button>
           <div class="jp-status-verlegung">
@@ -4768,7 +4782,7 @@ function auswertungRendern() {
         summe += got / r.err;
         if (got >= r.err) voll++;
       });
-      kriterien.push({ text: r.text, avg: summe / n * 100, voll: voll / n * 100 });
+      kriterien.push({ text: String(r.text || "").replace(/\*\*|__|\*/g, ""), avg: summe / n * 100, voll: voll / n * 100 });
     });
   });
   if (darstellung === "diagramm") {

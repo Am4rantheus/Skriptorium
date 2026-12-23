@@ -67,6 +67,21 @@ test("Stundenplan24-Parser erkennt Fächer-, Raum- und Ausfalländerungen pro Kl
   assert.equal(aenderungen[2].faelltAus, false);
 });
 
+test("Stundenplan24 erkennt Aufsichten anhand von Fach oder Hinweis", () => {
+  const xml = `<VpMobil><Kl><Kurz>8a</Kurz><Pl>
+    <Std><St>2</St><Beginn>09:35</Beginn><Ende>09:50</Ende><Fa>AU</Fa><Le>AB</Le><Ra>Hof</Ra></Std>
+    <Std><St>2</St><Beginn>08:50</Beginn><Ende>09:35</Ende><Fa>DE</Fa><Le>CD</Le></Std>
+    <Std><St>3</St><Beginn>11:30</Beginn><Ende>11:40</Ende><Fa>---</Fa><Le>AB</Le><If>Pausenaufsicht</If></Std>
+    <Std><St>3</St><Fa>AU</Fa><Le>AB</Le><If>Aufsicht fällt aus</If></Std>
+    <Std><St>4</St><Fa>DE</Fa><Le>AB</Le></Std>
+  </Pl></Kl></VpMobil>`;
+  const tag = stundenplanTagParsen(xml, "2026-12-16", "AB");
+  const eintraege = tag.stunden;
+  assert.deepEqual(eintraege.map((x) => x.aufsicht), [true, true, true, false]);
+  assert.deepEqual(eintraege.map((x) => x.faelltAus), [false, false, true, false]);
+  assert.deepEqual(tag.perioden, [{ stunde: 2, beginn: "08:50", ende: "09:35", uneinheitlich: false }]);
+});
+
 test("Verlegungshinweise und Ausfall eines anderen Fachs markieren den aktuellen Unterricht nicht als Ausfall", () => {
   const xml = `<VpMobil><Kl><Kurz>5a</Kurz><Pl>
     <Std><St>3</St><Fa FaAe="FaGeaendert">GE</Fa><Le>AB</Le><If>statt Mo (14.12.) St.6; SPO fällt aus</If></Std>

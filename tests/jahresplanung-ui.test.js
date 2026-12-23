@@ -504,10 +504,9 @@ test("Stundenplan zeigt nicht sequenzierte Stundenplan24-Stunden, Pausen und Tag
   const zelle = elements["jp-stundenplan-zeilen"].children[0].children[1];
   const karte = zelle.children.find((x) => x.className === "jp-stundenkarte");
   assert.match(karte.children[0].textContent, /Geschichte · 8a/);
-  assert.match(karte.children[1].textContent, /Ägypten · Karte/);
-  assert.equal(karte.children.filter((x) => /Mit Stundenplan24 abgeglichen/.test(x.textContent)).length, 2);
-  assert.match(karte.children.find((x) => /Klassen 8a, 8b/.test(x.textContent)).textContent, /Klassen 8a, 8b/);
-  assert.match(karte.children.find((x) => /Raum 205/.test(x.textContent)).textContent, /Raum 205/);
+  assert.match(karte.children[1].textContent, /08:00–08:45 · Raum 204.*09:00–09:45 · Raum 205/);
+  assert.match(karte.children[2].textContent, /Ägypten · Karte/);
+  assert.equal(karte.children.filter((x) => /Mit Stundenplan24 abgeglichen/.test(x.textContent)).length, 0);
   assert.equal(zelle.children.filter((x) => /jp-sp24-stundenkarte/.test(x.className || "")).length, 1);
 });
 
@@ -551,6 +550,141 @@ test("Wochenplan kennzeichnet den Ursprung und zeigt das Thema am Verlegungsziel
   const rows = elements["jp-stundenplan-zeilen"].children;
   assert.match(rows[0].children[1].children[0].children[1].textContent, /Verlegt auf 04.08.2026 · 2. Std./);
   assert.match(rows[2].children[2].children[0].children[1].textContent, /Ägypten · Karte/);
+});
+
+test("Pausenaufsichten aus Stundenplan und Stundenplan24 erscheinen im Pausenslot", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  function element() {
+    const node = {
+      children: [], dataset: {}, style: {}, textContent: "", hidden: false,
+      classList: { add() {} }, appendChild(child) { this.children.push(child); return child; },
+      append(...children) { this.children.push(...children); },
+      insertRow() { return this.appendChild(element()); }, insertCell() { return this.appendChild(element()); },
+      addEventListener() {}, setAttribute() {}
+    };
+    Object.defineProperty(node, "innerHTML", { set() { node.children = []; } });
+    Object.defineProperty(node, "childNodes", { get() { return node.children; } });
+    return node;
+  }
+  const elements = Object.fromEntries(["jp-stundenplan-zeilen", "jp-stundenplan-ereignisse", "jp-aufsichten",
+    "jp-versionen", "jp-stundenplan-hinweis"].map((id) => [id, element()]));
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements[id], createElement: element, createTextNode: (text) => ({ textContent: text }) },
+    SkriptJahresplanung: require("../public/jahresplanung.js"), aktivesSchuljahr: "2026/27",
+    klassen: [], jpWochenAnzahl: 1, jpFerien: []
+  });
+  vm.runInContext(code, ctx);
+  ctx.jpPlan = {
+    zeiten: [{ von: "08:00", bis: "08:45" }, { von: "09:00", bis: "09:45" }],
+    versionen: [{ abDatum: "2026-08-01", slots: [
+      { id: "p", tag: 1, slot: 0, modus: "einzel", art: "aufsicht", von: "08:45", bis: "08:50", ort: "Hof" }
+    ] }], ereignisse: [], ausnahmen: []
+  };
+  ctx.jpStundenplan24Woche = { "2026-08-03": { datum: "2026-08-03", perioden: [
+    { stunde: 1, beginn: "08:00", ende: "08:45" }, { stunde: 2, beginn: "09:00", ende: "09:45" }
+  ], pausen: [{ nachStunde: 1, beginn: "08:45", ende: "09:00" }], stunden: [{
+    stunde: 1, aufsicht: true, beginn: "08:50", ende: "09:00", raum: "Flur", fach: "AU", klasse: "8a"
+  }] } };
+  ctx.jpWocheGrenzen = () => ({ start: "2026-08-03", ende: "2026-08-09" });
+  ctx.jpHeute = () => "2026-08-04";
+  ctx.jpPlanVersion = () => ctx.jpPlan.versionen[0];
+  ctx.jpEreignisseRendern = () => {};
+  ctx.jpSequenzRendern = () => {};
+  ctx.jpStundenplanRendern();
+  const pause = elements["jp-stundenplan-zeilen"].children[1].children[1];
+  assert.equal(pause.children.length, 2);
+  assert.match(pause.children[0].children[1].textContent, /08:45–08:50 · Hof/);
+  assert.match(pause.children[1].children[1].textContent, /08:50–09:00 · Flur/);
+  assert.match(pause.children[0].className, /jp-vergangen/);
+  assert.equal(elements["jp-aufsichten"].children.length, 0);
+});
+
+test("Leistungsbewertung wird mit optionalem Erwartungsbild an der Stunde gespeichert und entfernt", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpStatusLeistungsstunde(");
+  const end = code.indexOf("\nfunction jpStatusAusfall(", start);
+  const stunde = { id: "h", thema: "Teststunde" };
+  const elements = { "jp-status-leistung": { value: "  Test  " }, "jp-status-eb": { value: "eb1" } };
+  let gespeichert = 0;
+  const ctx = vm.createContext({
+    klassen: [{ id: "k", sequenzplaene: [{ stunden: [stunde] }] }],
+    jpStatusStunde: { klasseId: "k", stundeId: "h" }, document: { getElementById: (id) => elements[id] },
+    jpStatusStundeAnlegen: () => true, speichern: () => gespeichert++,
+    jpStatusSchliessen() {}, jpRendern() {}, hinweis: (text) => { throw new Error(text); }
+  });
+  vm.runInContext(code.slice(start, end), ctx);
+  ctx.jpStatusLeistungSpeichern();
+  assert.deepEqual(JSON.parse(JSON.stringify(stunde.leistungsbewertung)), { bezeichnung: "Test", ebId: "eb1" });
+  ctx.jpStatusLeistungEntfernen();
+  assert.equal(stunde.leistungsbewertung, undefined);
+  assert.equal(gespeichert, 2);
+});
+
+test("Vergangene Sequenzstunde ist erst nach ausdrücklicher Freigabe bearbeitbar", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  function element() {
+    const node = {
+      children: [], dataset: {}, textContent: "", value: "", classList: { add() {} },
+      appendChild(child) { this.children.push(child); return child; },
+      append(...children) { this.children.push(...children); },
+      insertRow() { return this.appendChild(element()); }, insertCell() { return this.appendChild(element()); },
+      addEventListener(event, callback) { this[event] = callback; }, setAttribute() {}
+    };
+    Object.defineProperty(node, "innerHTML", { set() { node.children = []; } });
+    return node;
+  }
+  const elements = Object.fromEntries(["jp-sequenzzeilen", "jp-notentermine", "jp-sequenzmeldung"].map((id) => [id, element()]));
+  const stunde = { id: "h", thema: "Alt", tags: [] };
+  const sequenz = { id: "s", stunden: [stunde] };
+  let gespeichert = false;
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements[id], createElement: element, createTextNode: (text) => ({ textContent: text }), querySelectorAll: () => [] },
+    SkriptJahresplanung: { unterrichtsRaster: () => [], ereignisGiltFuerStufe: () => true },
+    aktivesSchuljahr: "2026/27", jpFerien: [], speichern: () => { gespeichert = true; }, setTimeout() {}
+  });
+  vm.runInContext(code, ctx);
+  ctx.jpPlan = { ereignisse: [] };
+  ctx.jpBerechneterPlan = { stunden: [{ stundeId: "h", datum: "2026-08-03", slot: { slot: 1 }, vergangen: true }], konflikte: [] };
+  ctx.jpAuswahlKlasse = () => ({ id: "k" });
+  ctx.jpAuswahlFach = () => ({ id: "f" });
+  ctx.jpAuswahlSequenz = () => sequenz;
+  ctx.jpUnterrichtsRasterRendern = () => {};
+  ctx.jpWochenTabelleRendern = () => {};
+  ctx.jpSequenzRendern();
+  let row = elements["jp-sequenzzeilen"].children[0];
+  assert.equal(row.children[2].children[0].disabled, true);
+  row.children[6].children[0].click();
+  row = elements["jp-sequenzzeilen"].children[0];
+  const eingabe = row.children[2].children[0];
+  assert.equal(eingabe.disabled, false);
+  eingabe.value = "Korrigiert";
+  eingabe.change();
+  assert.equal(stunde.thema, "Korrigiert");
+  assert.equal(gespeichert, true);
+  row.children[6].children[0].click();
+  assert.equal(elements["jp-sequenzzeilen"].children[0].children[2].children[0].disabled, true);
+});
+
+test("Lernbereich und Sequenzfarbe werden bei Metadatenänderung mitgespeichert", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpSequenzMetadatenAendern()");
+  const end = code.indexOf("\nfunction jpFarbeAendern()", start);
+  const sequenz = { titel: "Alt", lernbereich: "", farbe: "#ffffff" };
+  const elements = {
+    "jp-sequenz-titel": { value: "Medea" }, "jp-lernbereich": { value: "Stoffe und Motive" },
+    "jp-sequenz-farbe": { value: "#aabbcc" }, "jp-sequenz-auswahl": { selectedOptions: [{}] },
+    "jp-sequenz-summary": {}, "jp-sequenzmeldung": { textContent: "" }
+  };
+  let gespeichert;
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements[id] },
+    jpAuswahlKlasse: () => ({}), jpAuswahlSequenz: () => sequenz,
+    speichern: () => { gespeichert = { ...sequenz }; }, jpRendern() {}
+  });
+  vm.runInContext(code.slice(start, end), ctx);
+  ctx.jpSequenzMetadatenAendern();
+  assert.deepEqual(gespeichert, { titel: "Medea", lernbereich: "Stoffe und Motive", farbe: "#aabbcc" });
+  assert.match(elements["jp-sequenzmeldung"].textContent, /vorgemerkt/);
 });
 
 test("ICS-Import speichert Ereignisse im Format der Jahresplanung", () => {
