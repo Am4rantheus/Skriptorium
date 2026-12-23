@@ -93,6 +93,67 @@ test("Wochenübersicht übernimmt Tags aus allen Unterrichtsstunden in die Suche
   assert.match(row.dataset.tags, /🌲 wald/);
 });
 
+test("Wochenstunde öffnet den Dialog, speichert Inhalte und schützt vergangene Stunden", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const elements = Object.fromEntries(["info", "thema", "lernziel", "material", "tags", "felder", "speichern", "freigeben", "termin", "overlay"]
+    .map((name) => ["jp-wochenstunde-" + name, { value: "", classList: { add() {}, remove() {} } }]));
+  const updates = [];
+  const ctx = vm.createContext({ document: { getElementById: (id) => elements[id] } });
+  vm.runInContext(code, ctx);
+  ctx.jpHeute = () => "2026-10-10";
+  ctx.jpRasterFeldAendern = (klasse, fach, eintrag, feld, wert) => {
+    updates.push({ feld, wert, id: eintrag.stunde?.stundeId });
+    return "neue-id";
+  };
+  const klasse = { id: "k" }, fach = { id: "f" };
+  ctx.jpWochenstundeOeffnen(klasse, fach, { datum: "2026-10-12", slot: { slot: 1 }, stunde: null });
+  elements["jp-wochenstunde-thema"].value = "Europa";
+  elements["jp-wochenstunde-material"].value = "Karte";
+  ctx.jpWochenstundeSpeichern({ preventDefault() {} });
+  assert.deepEqual(updates.map((x) => [x.feld, x.wert, x.id]), [
+    ["thema", "Europa", undefined], ["material", "Karte", "neue-id"]
+  ]);
+  ctx.jpWochenstundeOeffnen(klasse, fach, { datum: "2026-10-01", stunde: { stundeId: "h", thema: "Alt" } });
+  assert.equal(elements["jp-wochenstunde-felder"].disabled, true);
+  assert.equal(elements["jp-wochenstunde-termin"].hidden, true);
+  ctx.jpWochenstundeSpeichern({ preventDefault() {} });
+  assert.equal(updates.length, 2);
+  ctx.jpWochenstundeFreigeben();
+  elements["jp-wochenstunde-thema"].value = "Korrigiert";
+  ctx.jpWochenstundeSpeichern({ preventDefault() {} });
+  assert.equal(updates.at(-1).wert, "Korrigiert");
+});
+
+test("Die Wochenübersicht öffnet Unterrichtsinhalte und bestehende Terminausnahmen", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpWochenTabelleStundeAnhaengen(");
+  const end = code.indexOf("\nfunction jpVerlegungsSlotsLaden(", start);
+  const buttons = [];
+  const ctx = vm.createContext({
+    document: { createElement: () => {
+      const el = { appendChild() {}, setAttribute() {}, addEventListener(type, cb) { this[type] = cb; } };
+      buttons.push(el);
+      return el;
+    } },
+    jpHeute: () => "2026-10-01",
+    jpBerechneterPlan: { stunden: [{ klasseId: "k", fachId: "f", basisSlot: { slot: 1 }, ausnahme: { vonDatum: "2026-10-12" } }] }
+  });
+  vm.runInContext(code.slice(start, end), ctx);
+  let geoeffnet;
+  ctx.jpWochenstundeOeffnen = (k, f, eintrag) => { geoeffnet = eintrag; };
+  ctx.jpStatusOeffnen = (termin) => { geoeffnet = termin; };
+  const zelle = { closest: () => null, appendChild() {} };
+  const k = { id: "k" }, f = { id: "f" };
+  const termin = { datum: "2026-10-12", slot: { slot: 1 }, art: "unterricht" };
+  ctx.jpWochenTabelleStundeAnhaengen(zelle, termin, false, k, f);
+  buttons[0].click();
+  assert.equal(geoeffnet, termin);
+  buttons.length = 0;
+  ctx.jpWochenTabelleStundeAnhaengen(zelle, { ...termin, art: "ausfall" }, false, k, f);
+  buttons[0].click();
+  assert.equal(geoeffnet, ctx.jpBerechneterPlan.stunden[0]);
+});
+
 test("Unterrichtsraster fasst Ferien je Zeitraum zusammen und markiert die nächste Stunde", () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("function jpNaechsteUnterrichtsstunde(");

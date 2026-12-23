@@ -109,7 +109,8 @@
   .jp-raster .jp-next-lesson td:first-child { border-left: 2px solid #806b00; }
   .jp-raster .jp-next-lesson td:last-child { border-right: 2px solid #806b00; }
   .jp-raster .jp-thema-cell input, .jp-sequenz .jp-thema-cell input { font-weight: bold; }
-  .jp-sequenz th:first-child, .jp-sequenz td:first-child, .jp-sequenz td:nth-child(2) { text-align: center; }
+  .jp-sequenz th, .jp-sequenz td, .jp-raster th, .jp-raster td { text-align: center; vertical-align: middle; }
+  .jp-sequenz input, .jp-sequenz textarea, .jp-raster input:not([type="checkbox"]), .jp-raster textarea { text-align: center; }
   .jp-wochentabelle { table-layout: fixed; min-width: 1050px; }
   .jp-wochentabelle col:nth-child(1) { width: 5%; }
   .jp-wochentabelle col:nth-child(2) { width: 5%; }
@@ -123,16 +124,26 @@
   .jp-wochentag { height: 75px; padding: 3px !important; }
   .jp-wochentag-datum { display: block; font-size: 10px; font-weight: bold; }
   .jp-wochentag-eventlabel, .jp-wochentag-stunde { display: block; font-size: 10px; overflow-wrap: anywhere; }
-  .jp-wochentag-stunde { border: 1px solid rgba(0,0,0,.25); border-radius: 2px; padding: 5px; margin-top: 4px; }
+  .jp-wochentag-stunde { width: 100%; color: inherit; background: transparent; font-family: inherit; text-align: center; border: 1px solid rgba(0,0,0,.25); border-radius: 2px; padding: 5px; margin-top: 4px; }
+  button.jp-wochentag-stunde { cursor: pointer; }
+  button.jp-wochentag-stunde:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+  .jp-leistung-text { display: block; overflow-wrap: anywhere; white-space: normal; }
   .jp-wochentag-stunde.jp-next-lesson { background: #fff1a8; color: #211d0e; outline: 1px solid #806b00; font-weight: bold; }
   .jp-wochentag-stunde .jp-tag { margin: 1px; }
-  .jp-status-aktionen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; text-align: center; }
-  .jp-status-aktionen > .btn { justify-self: center; white-space: normal; }
+  .jp-status-aktionen { display: grid; gap: 14px; }
+  .jp-status-aktionen > .btn { justify-self: start; white-space: normal; }
   .jp-status-verlegung { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
-  .jp-status-verlegung label { min-width: 0; }
-  .jp-status-verlegung input, .jp-status-verlegung select { min-width: 0; max-width: 100%; }
+  .jp-status-verlegung label, .jp-dialog-felder label { display: grid; gap: 5px; min-width: 0; }
+  .jp-status-verlegung input, .jp-status-verlegung select, .jp-dialog-felder input, .jp-dialog-felder select, .jp-dialog-felder textarea { width: 100%; min-width: 0; }
+  .jp-dialog-felder { display: grid; gap: 12px; }
+  .jp-dialog-abschnitt { border: 1px solid #888; padding: 14px; margin: 16px 0; min-width: 0; }
+  .jp-dialog-abschnitt legend { font-weight: bold; padding: 0 5px; }
+  .jp-dialog-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .jp-schuljahr-details > summary { cursor: pointer; font-size: 17px; font-weight: bold; }
+  .jp-schuljahr-details[open] > summary { border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 12px; }
   #jp-status-zurueck { margin-top: 12px; white-space: normal; }
   #jp-status-overlay .modal { max-height: calc(100vh - 40px); overflow-y: auto; }
+  #jp-status-overlay [hidden], #jp-wochenstunde-overlay [hidden] { display: none; }
   .jp-sequenzfarbpunkt { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid currentColor; }
   .jp-sequenz td:nth-child(2) { min-width: 180px; }
   #jp-sequenz-details { border: 1px solid #888; padding: 10px 12px; margin: 12px 0; }
@@ -1017,12 +1028,13 @@
     <div class="inhalt">
       <div class="jp-views" aria-label="Jahresplanung">
         <button type="button" class="jp-viewbtn aktiv" onclick="tabWechseln('klassen')">Klassenverwaltung</button>
-        <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('jahr')">Jahresübersicht</button>
-        <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('sequenz')">Jahresverlaufsplanungen</button>
-        <button type="button" class="jp-viewbtn" onclick="tabWechseln('jahresplanung'); jahresplanungAnsicht('stundenplan')">Stundenplan</button>
+        <button type="button" class="jp-viewbtn" onclick="jpNavigationWechseln('jahr')">Jahresübersicht</button>
+        <button type="button" class="jp-viewbtn" onclick="jpNavigationWechseln('sequenz')">Jahresverlaufsplanungen</button>
+        <button type="button" class="jp-viewbtn" onclick="jpNavigationWechseln('stundenplan')">Stundenplan</button>
       </div>
       <div class="panel">
-        <h2>Schuljahr</h2>
+        <details id="sj-details" class="jp-schuljahr-details" open>
+        <summary onclick="jpSchuljahrDetailsMerken(this.parentElement, 'klassen')">Schuljahr / Jahresplanung</summary>
         <div class="zeile">
           Schuljahr: <select id="sj-wahl" onchange="schuljahrWechseln()" title="Gewähltes Schuljahr: Anlegen und Übersicht der Klassen beziehen sich auf dieses Schuljahr"></select>
           <button class="btn" onclick="schuljahrNeuToggle()" title="Ein weiteres Schuljahr anlegen und dafür Klassen und Kurse erfassen">Neues Schuljahr anlegen</button>
@@ -1035,6 +1047,7 @@
           <button class="btn" onclick="schuljahrNeuAnlegen()">Anlegen</button>
         </div>
         <p class="klein" id="sj-info"></p>
+        </details>
       </div>
       <div class="panel">
         <h2>Neue Klasse oder neuen Kurs anlegen</h2>
@@ -1150,7 +1163,8 @@
               <button type="button" class="jp-viewbtn" id="jp-nav-stundenplan" onclick="jahresplanungAnsicht('stundenplan')" role="tab" aria-selected="false">Stundenplan</button>
             </div>
             <div class="panel">
-              <h2 id="jp-schuljahr-titel">Schuljahr</h2>
+              <details id="jp-schuljahr-details" class="jp-schuljahr-details" open>
+              <summary id="jp-schuljahr-titel" onclick="jpSchuljahrDetailsMerken(this.parentElement, jpAktuelleAnsicht)">Schuljahr / Jahresplanung</summary>
                 <div class="zeile">
                   Schuljahr: <select id="jp-schuljahr" aria-label="Schuljahr" onchange="jpSchuljahrWechseln()"></select>
                   <button type="button" class="btn" onclick="jpJahresplanJsonExportieren()">Schuljahr-Backup exportieren (.json)</button>
@@ -1158,6 +1172,7 @@
                   <label class="btn" id="jp-ics-import">.ics-Datei importieren<input type="file" id="jp-ics-datei" accept=".ics,text/calendar" onchange="jpIcsImportieren(event)" hidden></label>
                 </div>
               <p id="jp-kalenderstatus" class="klein" role="status"></p>
+              </details>
             </div>
             <div class="panel">
               <div class="jp-inhalt aktiv" id="jp-inhalt-jahr" role="tabpanel">
@@ -1302,27 +1317,54 @@
     </div>
   </div>
     <div class="modal-overlay" id="jp-status-overlay" onclick="if (event.target === this) jpStatusSchliessen()">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-status-titel" style="max-width:560px">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-status-titel" style="max-width:720px">
         <button type="button" class="btn modal-close" onclick="jpStatusSchliessen()" aria-label="Schließen">X</button>
         <h2 id="jp-status-titel">Unterrichtstermin bearbeiten</h2>
         <p id="jp-status-info"></p>
-        <fieldset>
+        <fieldset class="jp-dialog-abschnitt">
           <legend>Leistungsbewertung planen</legend>
-          <label>Bezeichnung <input id="jp-status-leistung" maxlength="160" placeholder="z. B. Test"></label>
-          <label>Erwartungsbild (optional) <select id="jp-status-eb" onchange="jpStatusEbLinkAktualisieren()"></select></label>
-          <a id="jp-status-eb-link" class="btn" target="_blank" rel="noopener" hidden>Erwartungsbild öffnen</a>
-          <button type="button" class="btn" onclick="jpStatusLeistungSpeichern()">Leistungsbewertung speichern</button>
-          <button type="button" class="btn" onclick="jpStatusLeistungEntfernen()">Leistungsbewertung entfernen</button>
+          <div class="jp-dialog-felder">
+            <label>Bezeichnung <input id="jp-status-leistung" maxlength="160" placeholder="z. B. Test"></label>
+            <label>Erwartungsbild (optional) <select id="jp-status-eb" onchange="jpStatusEbLinkAktualisieren()"></select></label>
+          </div>
+          <div class="jp-dialog-aktionen">
+            <a id="jp-status-eb-link" class="btn" target="_blank" rel="noopener" hidden>Erwartungsbild öffnen</a>
+            <button type="button" class="btn" onclick="jpStatusLeistungSpeichern()">Leistungsbewertung speichern</button>
+            <button type="button" class="btn" onclick="jpStatusLeistungEntfernen()">Leistungsbewertung entfernen</button>
+          </div>
           <p class="klein">Die Planung legt keine Note in der Notentabelle an.</p>
         </fieldset>
-        <div id="jp-status-neu" class="jp-status-aktionen">
+        <fieldset id="jp-status-neu" class="jp-dialog-abschnitt jp-status-aktionen">
+          <legend>Termin ändern</legend>
           <button type="button" class="btn" onclick="jpStatusAusfall()">Unterricht fällt aus</button>
           <div class="jp-status-verlegung">
             <label>Neuer Termin<input id="jp-status-datum" type="date" onchange="jpStatusSlotsLaden()"></label>
             <label>Stunde<select id="jp-status-slot"></select></label>
             <button type="button" class="btn" onclick="jpStatusVerlegen()">Verlegen</button>
-          </div>
+          </fieldset>
         </div>
+  <div class="modal-overlay" id="jp-wochenstunde-overlay" onclick="if (event.target === this) jpWochenstundeSchliessen()">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-wochenstunde-titel" style="max-width:720px;max-height:calc(100vh - 40px);overflow-y:auto">
+          <button type="button" class="btn modal-close" onclick="jpWochenstundeSchliessen()" aria-label="Schließen">X</button>
+          <h2 id="jp-wochenstunde-titel">Unterrichtsstunde bearbeiten</h2>
+          <p id="jp-wochenstunde-info"></p>
+          <button type="button" class="btn" id="jp-wochenstunde-freigeben" onclick="jpWochenstundeFreigeben()">Vergangene Stunde bearbeiten</button>
+          <form onsubmit="jpWochenstundeSpeichern(event)">
+            <fieldset id="jp-wochenstunde-felder" class="jp-dialog-abschnitt jp-dialog-felder">
+              <legend>Unterrichtsinhalte</legend>
+              <label>Thema<input id="jp-wochenstunde-thema"></label>
+              <label>Lernziel<input id="jp-wochenstunde-lernziel"></label>
+              <label>Materialien<textarea id="jp-wochenstunde-material" rows="3"></textarea></label>
+              <label>Tags (durch Komma getrennt)<input id="jp-wochenstunde-tags"></label>
+            </fieldset>
+            <div class="jp-dialog-aktionen">
+              <button type="submit" class="btn" id="jp-wochenstunde-speichern">Inhalte speichern</button>
+              <button type="button" class="btn" id="jp-wochenstunde-termin" onclick="jpWochenstundeTermin()">Termin bearbeiten</button>
+              <button type="button" class="btn" onclick="jpWochenstundeSchliessen()">Schließen</button>
+            </div>
+          </form>
+        </div>
+  </div>
         <button type="button" class="btn" id="jp-status-zurueck" onclick="jpStatusZurueck()">Ausnahme zurücknehmen</button>
       </div>
     </div>
@@ -2063,6 +2105,7 @@ let speicherTimer = null;
 let aufgeklappt = null;   // momentan geöffnete Klasse in der Übersicht
 let ebEditor = null;      // momentan bearbeitetes Erwartungsbild (Kopie)
 let aktiverTab = "klassen";             // geöffneter Reiter (bleibt beim Neuladen erhalten)
+let jpAktuelleAnsicht = "jahr";
 let faecherOffen = new Set();            // Klassen mit ausgeklappter Fachübersicht
 // Pastellfarben zur frei wählbaren Kennzeichnung einzelner Leistungsspalten
 const LEISTUNG_FARBEN = { blau: "#dbe5f4", gruen: "#d9ead7", gelb: "#fdf1c9", rosa: "#f7dbe4", lila: "#e6ddf0", orange: "#fae4d2" };
@@ -2343,6 +2386,7 @@ function tabWechseln(t) {
       .then(() => { if (document.getElementById("jp-bundesland").value) jahresplanungKalenderLaden(); })
       .catch((e) => { document.getElementById("jp-stundenplan-hinweis").textContent = "Jahresplanung konnte nicht geladen werden: " + e.message; });
   }
+  if (typeof navigationMerken === "function") navigationMerken();
 }
 const SEITEN_HILFE = {
   klassen: ["Klassenverwaltung", "Klassen und Kurse werden schuljahresbezogen angelegt. In der Übersicht verwaltest du Schülerinnen und Schüler, Schüler-IDs, Fächer und Wichtungen. Über Export und Import sicherst oder überträgst du die Daten eines Schuljahres; „Schuljahr beenden“ erstellt zuerst eine Sicherung und entfernt danach die Daten dieses Schuljahres."],
@@ -7317,6 +7361,7 @@ function jpKalenderwoche(datum) {
   return Math.ceil(((donnerstag.getTime() - jahresanfang) / 86400000 + 1) / 7);
 }
 function jahresplanungAnsicht(ansicht) {
+  jpAktuelleAnsicht = ansicht;
   const icsImport = document.getElementById("jp-ics-import");
   if (icsImport) icsImport.hidden = ansicht !== "jahr";
   ["jahr", "sequenz", "stundenplan"].forEach((name) => {
@@ -7328,6 +7373,8 @@ function jahresplanungAnsicht(ansicht) {
     }
     if (inhalt) inhalt.classList.toggle("aktiv", name === ansicht);
   });
+  if (typeof jpSchuljahrDetailsWiederherstellen === "function") jpSchuljahrDetailsWiederherstellen();
+  if (typeof navigationMerken === "function") navigationMerken();
 }
 async function jahresplanungBundeslandGeaendert() {
   const auswahl = document.getElementById("jp-bundesland");
@@ -7411,5 +7458,6 @@ async function jahresplanungKalenderLaden() {
 </script>
 <script src="/jahresplanung.js"></script>
 <script src="/jahresplanung-ui.js"></script>
+<script src="/navigation.js"></script>
 </body>
 </html>
