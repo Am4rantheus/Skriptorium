@@ -154,6 +154,42 @@ test("Die Wochenübersicht öffnet Unterrichtsinhalte und bestehende Terminausna
   assert.equal(geoeffnet, ctx.jpBerechneterPlan.stunden[0]);
 });
 
+test("Wochenübersicht zeigt den vollständigen Namen von Ferienzeiten", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
+  const start = code.indexOf("function jpWochenTabelleRendern(");
+  const end = code.indexOf("\nfunction jpWochenTabelleStundeAnhaengen(", start);
+  assert.ok(start >= 0 && end > start);
+  const rows = [];
+  const tbody = {
+    set innerHTML(value) { if (!value) rows.length = 0; },
+    insertRow() {
+      const row = { dataset: {}, cells: [], insertCell() {
+        const cell = { children: [], classList: { add() {} }, appendChild(child) { this.children.push(child); } };
+        this.cells.push(cell);
+        return cell;
+      } };
+      rows.push(row);
+      return row;
+    }
+  };
+  const context = vm.createContext({
+    document: { getElementById: () => tbody, createElement: () => ({}) },
+    jpPlan: { ereignisse: [] }, jpFerien: [], aktivesSchuljahr: "2026/27",
+    jpWochenAnzahl: 1, jpWochenStart: Date.UTC(2026, 7, 3), jpBerechneterPlan: { stunden: [] },
+    jpDatumsbereich: () => ({ start: new Date(Date.UTC(2026, 7, 3)), text: "03.08.–09.08." }),
+    jpKalenderwoche: () => 32, jpKalenderInWoche: () => [{ art: "ferien", name: "Weihnachtsferien" }],
+    jpNaechsteUnterrichtsstunde: () => null, jpHeute: () => "2026-08-03", jpTagesfreiText: () => "Ferien",
+    SkriptJahresplanung: {
+      schuljahrBereich: () => ({ start: "2026-08-01", ende: "2027-07-31" }),
+      aOderBWoche: () => null, unterrichtsfrei: () => false, ereignisGiltFuerStufe: () => true,
+      unterrichtsRaster: () => []
+    }
+  });
+  vm.runInContext(code.slice(start, end), context);
+  context.jpWochenTabelleRendern({ id: "k", stufe: "sek1" }, { id: "f" });
+  assert.equal(rows[0].cells[3].textContent, "Weihnachtsferien");
+});
+
 test("Unterrichtsraster fasst Ferien je Zeitraum zusammen und markiert die nächste Stunde", () => {
   const code = fs.readFileSync(path.join(__dirname, "../public/jahresplanung-ui.js"), "utf8");
   const start = code.indexOf("function jpNaechsteUnterrichtsstunde(");

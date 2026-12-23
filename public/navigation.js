@@ -5,14 +5,17 @@ let navigationAktuell = null;
 const navigationTabs = ["klassen", "ebs", "noten", "epochalnoten", "prozessnoten", "jahresplanung"];
 const navigationJahresansichten = ["jahr", "sequenz", "stundenplan"];
 
-function jpSchuljahrDetailsMerken(details, ansicht) {
-  try { localStorage.setItem("jp-schuljahr-offen-" + ansicht, String(!details.open)); } catch (e) {}
+function jpSchuljahrDetailsMerken(details) {
+  const offen = !details.open;
+  document.querySelectorAll("#sj-details, #jp-schuljahr-details").forEach((element) => {
+    if (element !== details) element.open = offen;
+  });
+  try { localStorage.setItem("jp-schuljahr-offen", String(offen)); } catch (e) {}
 }
 function jpSchuljahrDetailsWiederherstellen() {
-  const ansicht = aktiverTab === "klassen" ? "klassen" : jpAktuelleAnsicht;
-  const details = document.getElementById(ansicht === "klassen" ? "sj-details" : "jp-schuljahr-details");
-  if (!details) return;
-  try { details.open = localStorage.getItem("jp-schuljahr-offen-" + ansicht) !== "false"; } catch (e) {}
+  let offen = true;
+  try { offen = localStorage.getItem("jp-schuljahr-offen") !== "false"; } catch (e) {}
+  document.querySelectorAll("#sj-details, #jp-schuljahr-details").forEach((element) => { element.open = offen; });
 }
 function navigationZustand() {
   return {

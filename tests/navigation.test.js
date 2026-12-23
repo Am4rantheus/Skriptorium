@@ -18,7 +18,11 @@ test("Browser-Verlauf und eingeklappte Schuljahre bleiben je Ansicht erhalten", 
   let listener;
   const ctx = vm.createContext({
     aktiverTab: "klassen", jpAktuelleAnsicht: "jahr", jpAusgewaehlteWoche: 1, jpWochenAnzahl: 0,
-    document: { getElementById: (id) => elements[id], addEventListener() {} },
+    document: {
+      getElementById: (id) => elements[id],
+      querySelectorAll: () => [elements["sj-details"], elements["jp-schuljahr-details"]],
+      addEventListener() {}
+    },
     localStorage: { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) },
     history: {
       state: null,
@@ -31,16 +35,19 @@ test("Browser-Verlauf und eingeklappte Schuljahre bleiben je Ansicht erhalten", 
   ctx.jahresplanungAnsicht = (ansicht) => { ctx.jpAktuelleAnsicht = ansicht; ctx.navigationMerken(); };
   ctx.jpTabellenAnsicht = (ansicht) => { elements["jp-wochenansicht"].hidden = ansicht !== "wochen"; ctx.navigationMerken(); };
   vm.runInContext(code, ctx);
-  ctx.jpSchuljahrDetailsMerken(elements["sj-details"], "klassen");
+  ctx.jpSchuljahrDetailsMerken(elements["sj-details"]);
+  assert.equal(elements["jp-schuljahr-details"].open, false);
   elements["sj-details"].open = false;
   ctx.jpNavigationWechseln("sequenz");
   assert.equal(states.length, 2);
-  assert.equal(elements["jp-schuljahr-details"].open, true);
-  ctx.jpSchuljahrDetailsMerken(elements["jp-schuljahr-details"], "sequenz");
+  assert.equal(elements["jp-schuljahr-details"].open, false);
+  ctx.jpSchuljahrDetailsMerken(elements["jp-schuljahr-details"]);
+  elements["jp-schuljahr-details"].open = true;
+  ctx.jpSchuljahrDetailsMerken(elements["jp-schuljahr-details"]);
   elements["jp-schuljahr-details"].open = false;
   ctx.jpTabellenAnsicht("wochen");
   ctx.jahresplanungAnsicht("stundenplan");
-  assert.equal(elements["jp-schuljahr-details"].open, true);
+  assert.equal(elements["jp-schuljahr-details"].open, false);
   listener({ state: states[2] });
   assert.equal(ctx.jpAktuelleAnsicht, "sequenz");
   assert.equal(elements["jp-wochenansicht"].hidden, false);

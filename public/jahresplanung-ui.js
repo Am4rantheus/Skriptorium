@@ -1100,7 +1100,7 @@ function jpWochenTabelleRendern(klasse, fach) {
     const kalender = jpKalenderInWoche(tage[0], tage[4]);
     const ferienzelle = row.insertCell();
     const ferienNamen = kalender.filter((x) => x.art === "ferien").map((x) => x.name);
-    ferienzelle.textContent = ferienNamen.map((x) => x.replace(/ferien/i, "").trim() || "Ferien").join(", ");
+    ferienzelle.textContent = ferienNamen.join(", ");
     ferienzelle.title = ferienNamen.join(", ");
     if (ferienNamen.length) ferienzelle.classList.add("jp-wochenferien");
     row.insertCell().textContent = woche.text;

@@ -128,6 +128,7 @@
   button.jp-wochentag-stunde { cursor: pointer; }
   button.jp-wochentag-stunde:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
   .jp-leistung-text { display: block; overflow-wrap: anywhere; white-space: normal; }
+  .jp-wochentag-stunde.jp-leistungsbewertung { border: 2px solid #ac2440; }
   .jp-wochentag-stunde.jp-next-lesson { background: #fff1a8; color: #211d0e; outline: 1px solid #806b00; font-weight: bold; }
   .jp-wochentag-stunde .jp-tag { margin: 1px; }
   .jp-status-aktionen { display: grid; gap: 14px; }
@@ -1041,7 +1042,7 @@
       </div>
       <div class="panel">
         <details id="sj-details" class="jp-schuljahr-details" open>
-        <summary onclick="jpSchuljahrDetailsMerken(this.parentElement, 'klassen')">Schuljahr</summary>
+        <summary onclick="jpSchuljahrDetailsMerken(this.parentElement)">Schuljahr</summary>
         <div class="zeile">
           Schuljahr: <select id="sj-wahl" onchange="schuljahrWechseln()" title="Gewähltes Schuljahr: Anlegen und Übersicht der Klassen beziehen sich auf dieses Schuljahr"></select>
           <button class="btn" onclick="schuljahrNeuToggle()" title="Ein weiteres Schuljahr anlegen und dafür Klassen und Kurse erfassen">Neues Schuljahr anlegen</button>
@@ -1171,7 +1172,7 @@
             </div>
             <div class="panel">
               <details id="jp-schuljahr-details" class="jp-schuljahr-details" open>
-              <summary id="jp-schuljahr-titel" onclick="jpSchuljahrDetailsMerken(this.parentElement, jpAktuelleAnsicht)">Schuljahr</summary>
+              <summary id="jp-schuljahr-titel" onclick="jpSchuljahrDetailsMerken(this.parentElement)">Schuljahr</summary>
                 <div class="zeile">
                   Schuljahr: <select id="jp-schuljahr" aria-label="Schuljahr" onchange="jpSchuljahrWechseln()"></select>
                   <button type="button" class="btn" onclick="jpJahresplanJsonExportieren()">Schuljahr-Backup exportieren (.json)</button>
