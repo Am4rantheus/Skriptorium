@@ -70,7 +70,7 @@ function jpSchuljahrAktualisieren() {
   if (!auswahl) return;
   schuljahrSichern();
   auswahl.innerHTML = schuljahrWerte().map((jahr) => '<option value="' + jpEscText(jahr) + '"' + (jahr === aktivesSchuljahr ? " selected" : "") + ">" + jpEscText(jahr) + "</option>").join("");
-  document.getElementById("jp-schuljahr-titel").textContent = "Schuljahr / Jahresplanung";
+  document.getElementById("jp-schuljahr-titel").textContent = "Schuljahr";
   const jahr = jpAnfangsjahr();
   jpKalenderGeneration++;
   if (jpGeladenesSchuljahr !== aktivesSchuljahr) {
@@ -1071,6 +1071,8 @@ function jpRasterStatusOeffnen(klasse, fach, eintrag) {
 function jpTabellenAnsicht(ansicht) {
   document.getElementById("jp-stundenansicht").hidden = ansicht !== "stunden";
   document.getElementById("jp-wochenansicht").hidden = ansicht !== "wochen";
+  document.getElementById("jp-sequenz-aktionen").hidden = ansicht === "wochen";
+  document.getElementById("jp-sequenz-details").hidden = ansicht === "wochen";
   if (typeof navigationMerken === "function") navigationMerken();
 }
 function jpWochenTabelleRendern(klasse, fach) {
@@ -1583,6 +1585,7 @@ function jpVersionSchliessen() {
   document.getElementById("jp-version-overlay").classList.remove("open");
 }
 function jpUnterrichtOeffnen(slot, lesson) {
+  jpTabellenAnsicht("stunden");
   jahresplanungAnsicht("sequenz");
   document.getElementById("jp-klasse-auswahl").value = slot.klasseId;
   jpAuswahlGeaendert();
@@ -1590,7 +1593,6 @@ function jpUnterrichtOeffnen(slot, lesson) {
   jpFaecherNeuRendern();
   if (lesson) {
     if (lesson.sequenzOffen) {
-      jpTabellenAnsicht("stunden");
       if (typeof navigationZwischenstand === "function") navigationZwischenstand();
       const row = Array.from(document.querySelectorAll("#jp-unterrichtsraster tr")).find((x) => x.dataset.stundeId === lesson.stundeId);
       row?.scrollIntoView({ behavior: "smooth", block: "center" });

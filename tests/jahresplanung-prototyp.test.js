@@ -51,6 +51,44 @@ test("Der ICS-Import ist nur in der Jahresübersicht sichtbar", () => {
   assert.equal(elemente.get("jp-ics-import").hidden, false);
 });
 
+test("Wochenstundendialog und Termindialog sind getrennte Overlays", () => {
+  assert.match(html, /<button[^>]*id="jp-status-zurueck"[^>]*>[^<]*<\/button>\s*<\/div>\s*<\/div>\s*<div class="modal-overlay" id="jp-wochenstunde-overlay"/);
+  assert.match(html, /<div class="jp-status-verlegung">[\s\S]*?<\/div>\s*<\/fieldset>\s*<button[^>]*id="jp-status-zurueck"/);
+});
+
+test("Sequenzbearbeitung ist nur in der Unterrichtsstundenansicht sichtbar", () => {
+  const elemente = Object.fromEntries(["jp-stundenansicht", "jp-wochenansicht", "jp-sequenz-aktionen", "jp-sequenz-details"]
+    .map((id) => [id, { hidden: false }]));
+  const sandbox = vm.createContext({ document: { getElementById: (id) => elemente[id] } });
+  vm.runInContext(ui, sandbox);
+  sandbox.jpTabellenAnsicht("wochen");
+  assert.equal(elemente["jp-stundenansicht"].hidden, true);
+  assert.equal(elemente["jp-wochenansicht"].hidden, false);
+  assert.equal(elemente["jp-sequenz-details"].hidden, true);
+  assert.equal(elemente["jp-sequenz-aktionen"].hidden, true);
+  sandbox.jpTabellenAnsicht("stunden");
+  assert.equal(elemente["jp-sequenz-details"].hidden, false);
+  assert.equal(elemente["jp-sequenz-aktionen"].hidden, false);
+});
+
+test("Unterrichtskarte öffnet die Sequenz auch nach der Wochenansicht", () => {
+  const elemente = Object.fromEntries(["jp-klasse-auswahl", "jp-fach-auswahl", "jp-sequenz-auswahl"]
+    .map((id) => [id, { value: "" }]));
+  const aufrufe = [];
+  const sandbox = vm.createContext({
+    document: { getElementById: (id) => elemente[id], querySelectorAll: () => [] },
+    jahresplanungAnsicht: (ansicht) => aufrufe.push(ansicht)
+  });
+  vm.runInContext(ui, sandbox);
+  sandbox.jpTabellenAnsicht = (ansicht) => aufrufe.push(ansicht);
+  sandbox.jpAuswahlGeaendert = () => {};
+  sandbox.jpFaecherNeuRendern = () => {};
+  sandbox.jpSequenzWahlGeaendert = () => {};
+  sandbox.jpUnterrichtOeffnen({ klasseId: "k", fachId: "f" }, { sequenzId: "s", stundeId: "h" });
+  assert.deepEqual(aufrufe, ["stunden", "sequenz"]);
+  assert.equal(elemente["jp-sequenz-auswahl"].value, "s");
+});
+
 test("Vorlagenimport erhält Terminanker und Stunden-IDs und lehnt andere Stundenzahlen ab", () => {
   const sequenz = { id: "s", fachId: "f", startPosition: 7, startDatum: "2027-01-21", stunden: [{ id: "h1" }, { id: "h2" }] };
   const meldungen = [];

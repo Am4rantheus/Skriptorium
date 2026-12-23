@@ -139,6 +139,10 @@
   .jp-dialog-abschnitt { border: 1px solid #888; padding: 14px; margin: 16px 0; min-width: 0; }
   .jp-dialog-abschnitt legend { font-weight: bold; padding: 0 5px; }
   .jp-dialog-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .jp-sp24-felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .jp-sp24-felder label { display: grid; gap: 5px; min-width: 0; }
+  .jp-sp24-felder input, .jp-sp24-felder select { width: 100%; min-width: 0; }
+  .jp-sp24-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .jp-schuljahr-details > summary { cursor: pointer; font-size: 17px; font-weight: bold; }
   .jp-schuljahr-details[open] > summary { border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 12px; }
   #jp-status-zurueck { margin-top: 12px; white-space: normal; }
@@ -236,7 +240,7 @@
   html.theme-sepia .jp-raster .jp-ferieneintrag td, html.theme-sepia .tabelle td.jp-wochenferien { background: #dfc678 !important; color: #302813; }
   html.theme-sepia .tabelle td.jp-wochentag-ferien { background: #dfc678 !important; color: #302813; }
   html.theme-sepia .jp-wochentag-stunde.jp-next-lesson { background: #f1df9c; color: #302813; outline-color: #6c5522; }
-  @media (max-width: 600px) { .jp-status-verlegung { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .jp-status-verlegung, .jp-sp24-felder { grid-template-columns: 1fr; } }
   .jp-hinweis { border-left: 5px solid #111; padding: 8px 10px; background: #f5f5f5; font-size: 12px; margin-top: 12px; }
   html.theme-sepia .jp-setup, html.theme-sepia .jp-hinweis { background: #eee3ca; }
   html.theme-sepia .jp-viewbtn { border-color: #4a3b28; background: #f7f0dd; color: #3a3020; }
@@ -990,10 +994,10 @@
       </div>
       <p class="klein" id="einstellungen-kalenderstatus" role="status"></p>
       <h3>Stundenplan24-Vertretungsplan</h3>
-      <p class="klein">Schulnummer, VpMobile24-Benutzername und Lehrerkürzel filtern den richtigen Plan; wähle den Downloadserver laut Schulunterlagen. Das Lehrerpasswort wird unverschlüsselt serverseitig in den lokalen App-Daten gespeichert, nicht an den Browser zurückgegeben und kann hier gelöscht werden. Beim Öffnen der Jahresplanung wird einmal täglich die kommende Woche abgerufen.</p>
-      <div class="zeile">
+      <p class="klein">Zugangsdaten und Downloadserver laut Schulunterlagen. Beim Öffnen der Jahresplanung wird einmal täglich die kommende Woche abgerufen.</p>
+      <div class="jp-sp24-felder">
         <label>Schulnummer (8 Ziffern) <input id="jp-sp24-schul-id" maxlength="8" inputmode="numeric" autocomplete="off"></label>
-        <label>Benutzername <input id="jp-sp24-benutzername" maxlength="100" autocomplete="off"></label>
+        <label>VpMobile24-Benutzername <input id="jp-sp24-benutzername" maxlength="100" autocomplete="off"></label>
         <label>Lehrerkürzel <input id="jp-sp24-lehrer" maxlength="30" autocomplete="off"></label>
         <label>Lehrerpasswort <input id="jp-sp24-passwort" type="password" maxlength="1024" autocomplete="new-password"></label>
         <label>Downloadserver
@@ -1006,6 +1010,9 @@
             <option value="zusatz9">Zusatzserver 9</option><option value="zusatz10">Zusatzserver 10</option>
           </select>
         </label>
+      </div>
+      <p class="klein">Das Lehrerpasswort wird unverschlüsselt in den lokalen Serverdaten gespeichert und nicht an den Browser zurückgegeben. Leer lassen, um ein gespeichertes Passwort beizubehalten.</p>
+      <div class="jp-sp24-aktionen">
         <button type="button" class="btn" onclick="jpStundenplan24EinstellungenSpeichern()">Zugangsdaten speichern</button>
         <button type="button" class="btn" onclick="jpStundenplan24PasswortLoeschen()">Gespeichertes Passwort löschen</button>
       </div>
@@ -1034,7 +1041,7 @@
       </div>
       <div class="panel">
         <details id="sj-details" class="jp-schuljahr-details" open>
-        <summary onclick="jpSchuljahrDetailsMerken(this.parentElement, 'klassen')">Schuljahr / Jahresplanung</summary>
+        <summary onclick="jpSchuljahrDetailsMerken(this.parentElement, 'klassen')">Schuljahr</summary>
         <div class="zeile">
           Schuljahr: <select id="sj-wahl" onchange="schuljahrWechseln()" title="Gewähltes Schuljahr: Anlegen und Übersicht der Klassen beziehen sich auf dieses Schuljahr"></select>
           <button class="btn" onclick="schuljahrNeuToggle()" title="Ein weiteres Schuljahr anlegen und dafür Klassen und Kurse erfassen">Neues Schuljahr anlegen</button>
@@ -1164,7 +1171,7 @@
             </div>
             <div class="panel">
               <details id="jp-schuljahr-details" class="jp-schuljahr-details" open>
-              <summary id="jp-schuljahr-titel" onclick="jpSchuljahrDetailsMerken(this.parentElement, jpAktuelleAnsicht)">Schuljahr / Jahresplanung</summary>
+              <summary id="jp-schuljahr-titel" onclick="jpSchuljahrDetailsMerken(this.parentElement, jpAktuelleAnsicht)">Schuljahr</summary>
                 <div class="zeile">
                   Schuljahr: <select id="jp-schuljahr" aria-label="Schuljahr" onchange="jpSchuljahrWechseln()"></select>
                   <button type="button" class="btn" onclick="jpJahresplanJsonExportieren()">Schuljahr-Backup exportieren (.json)</button>
@@ -1222,8 +1229,10 @@
                   </table>
                 </div>
                 <div class="zeile">
-                  <button type="button" class="btn" onclick="jpNeueSequenz()">Sequenz aus Auswahl anlegen</button>
-                  <button type="button" class="btn" onclick="jpRasterAuswahlLeeren()">Auswahl aufheben</button>
+                  <span id="jp-sequenz-aktionen">
+                    <button type="button" class="btn" onclick="jpNeueSequenz()">Sequenz aus Auswahl anlegen</button>
+                    <button type="button" class="btn" onclick="jpRasterAuswahlLeeren()">Auswahl aufheben</button>
+                  </span>
                   <button type="button" class="btn" onclick="jpSequenzDruckAuswahl()">Sequenz/Jahresübersicht drucken (PDF)</button>
                 </div>
                 <details id="jp-sequenz-details" open>
@@ -1341,8 +1350,11 @@
             <label>Neuer Termin<input id="jp-status-datum" type="date" onchange="jpStatusSlotsLaden()"></label>
             <label>Stunde<select id="jp-status-slot"></select></label>
             <button type="button" class="btn" onclick="jpStatusVerlegen()">Verlegen</button>
-          </fieldset>
-        </div>
+          </div>
+        </fieldset>
+        <button type="button" class="btn" id="jp-status-zurueck" onclick="jpStatusZurueck()">Ausnahme zurücknehmen</button>
+      </div>
+    </div>
   <div class="modal-overlay" id="jp-wochenstunde-overlay" onclick="if (event.target === this) jpWochenstundeSchliessen()">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-wochenstunde-titel" style="max-width:720px;max-height:calc(100vh - 40px);overflow-y:auto">
           <button type="button" class="btn modal-close" onclick="jpWochenstundeSchliessen()" aria-label="Schließen">X</button>
@@ -1365,9 +1377,6 @@
           </form>
         </div>
   </div>
-        <button type="button" class="btn" id="jp-status-zurueck" onclick="jpStatusZurueck()">Ausnahme zurücknehmen</button>
-      </div>
-    </div>
   <div class="modal-overlay" id="jp-zeiten-overlay" onclick="if (event.target === this) jpZeitenSchliessen()">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jp-zeiten-titel" style="max-width:1400px">
       <button type="button" class="btn modal-close" onclick="jpZeitenSchliessen()" aria-label="Schließen">X</button>
