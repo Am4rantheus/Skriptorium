@@ -66,8 +66,8 @@
   .start-panel h2 { margin: 0 0 8px; font-size: 17px; }
   .start-panel p { font-size: 13px; color: #404040; margin: 0 0 14px; line-height: 1.5; }
   .start-panel .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  /* Browser-Anzeige insgesamt vergrößert (Design unverändert) */
-  .screen-main { display: flex; justify-content: center; gap: 16px; padding: 20px 12px 60px; zoom: 1.25; }
+  .screen-main { display: flex; justify-content: safe center; gap: 16px; padding: 20px 12px 60px; }
+  .screen-main > #main { flex: 0 1 210mm; min-width: 0; }
   .worturteil-box { width: 250px; min-width: 220px; min-height: 120px; resize: both; overflow: auto; flex: none; align-self: flex-start; position: sticky; top: 130px; background: #fff; border: 1px solid #111; padding: 10px 12px; font-size: 13px; box-shadow: none; }
   .worturteil-box h3 { margin: 0 0 6px; font-size: 13px; }
   .wu-head-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
@@ -79,18 +79,18 @@
   .gradmesser-box h3 { margin: 0 0 4px; font-size: 13px; }
   /* Worturteil-Feld am Dokumentende (ersetzt das frühere Gesamtergebnis) */
   .eb-worturteil-input { display: block; width: 100%; min-height: 96px; border: 1px solid #111; background: #fff; padding: 8px 10px; font-family: inherit; font-size: 14px; line-height: 1.5; box-sizing: border-box; resize: vertical; }
-  .eb-worturteil-text { min-height: 96px; border: 1px solid #111; padding: 8px 10px; font-size: 14px; line-height: 1.5; white-space: pre-line; }
+  .eb-worturteil-text { min-height: 96px; border: 1px solid #111; padding: 8px 10px; font-size: 14px; line-height: 1.5; white-space: pre-line; text-align: justify; }
   .eb-worturteil-leer { min-height: 96px; border: 1px solid #111; }
   /* Arbeit (PDF der Aufgabenstellung): wird über die Taste „Arbeit“ in der
-     Werkzeugleiste auf- und zugeklappt, schwingt von links ein und bleibt in
+     Werkzeugleiste auf- und zugeklappt und bleibt in
      der Größe veränderbar; die PDF erscheint in fester Standardgröße ohne
      Leiste und ohne Seitenverwaltung des eingebetteten Betrachters */
-  .arbeit-box { display: none; width: 340px; min-width: 240px; flex: none; align-self: flex-start; position: sticky; top: 130px; background: #fff; border: 1px solid #111; padding: 10px 12px; font-size: 13px; box-shadow: none; resize: both; overflow: hidden; max-width: 90vw; }
+  .arbeit-box { display: none; width: 340px; min-width: 240px; flex: none; align-self: flex-start; position: sticky; top: 130px; background: #fff; border: 1px solid #111; padding: 10px 12px; font-size: 13px; box-shadow: none; resize: both; overflow: auto; max-width: 90vw; max-height: calc(100vh - 150px); }
   .arbeit-box.offen { display: block; animation: arbeitAuf 0.22s ease-out; }
-  @keyframes arbeitAuf { from { transform: translateX(-26px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes arbeitAuf { from { opacity: 0; } to { opacity: 1; } }
   .arbeit-box h3 { margin: 0; font-size: 13px; }
   .arbeit-inhalt { margin-top: 8px; }
-  .arbeit-rahmen { overflow: hidden; height: 58vh; min-height: 240px; border: 1px solid #111; background: #fff; }
+  .arbeit-rahmen { overflow: hidden; height: min(58vh, max(160px, 100vh - 240px)); border: 1px solid #111; background: #fff; }
   #arbeit-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
   /* Firefox blendet die Leiste seines Betrachters nicht aus: sie wird oben
      abgeschnitten, sodass nur die PDF-Seite in Standardgröße sichtbar bleibt */
@@ -425,10 +425,11 @@
   /* Werkzeugleiste, Seitenleisten und Meldungen passen sich an schmale       */
   /* Bildschirme an (Hochkant: Knöpfe gleichmäßig über die Breite verteilt)   */
   @media (max-width: 1100px) {
-    .screen-main { zoom: 1; flex-direction: column; align-items: center; padding: 12px 8px 48px; }
-    #main { width: 100%; max-width: 210mm; }
+    .screen-main { flex-direction: column; align-items: center; padding: 12px 8px 48px; }
+    .screen-main > #main { flex: none; width: 100%; max-width: 210mm; }
     .eb-paper { width: 100%; max-width: 210mm; }
     .worturteil-box, .gradmesser-box, .arbeit-box { position: static; width: 100%; max-width: 210mm; min-width: 0; }
+    .arbeit-box { max-height: none; }
   }
   @media (max-width: 760px) {
     .screen-header { padding: 8px 10px; gap: 8px; }
@@ -438,6 +439,7 @@
     .toolbar .btn { font-size: 13px; line-height: 15px; padding: 8px 10px; }
     .menubtn { margin-left: 0; }
     .toolbar-rechts { margin-left: 0; width: 100%; }
+    .modewahl { flex-wrap: wrap; max-width: 100%; }
     .toolbar-rechts .btn { flex: 1 1 100%; }
     #zurueck-btn { width: 33px; height: 33px; }
     .dropdown { min-width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
@@ -1734,6 +1736,50 @@ function pdfUmbruch(text, maxZe) {
   if (aktuell) out.push(aktuell);
   return out.length ? out : [""];
 }
+// Zeichenbreiten der PDF-Standardschrift Helvetica in Tausendstel em.
+function pdfHelveticaBreite(text, groesse) {
+  const ascii = [278,278,355,556,556,889,667,222,333,333,389,584,278,333,278,278,
+    556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,
+    1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,
+    667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
+    222,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,
+    556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  const latin = [278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,
+    400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,
+    667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,
+    722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,
+    556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,
+    556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
+  const sonder = { 8364:556, 8218:222, 402:556, 8222:333, 8230:1000, 8224:556, 8225:556, 710:333, 8240:1000, 352:667, 8249:333, 338:1000, 381:611, 8216:222, 8217:222, 8220:333, 8221:333, 8226:350, 8211:556, 8212:1000, 732:333, 8482:1000, 353:500, 8250:333, 339:944, 382:500, 376:667 };
+  return String(text).split("").reduce((sum, c) => {
+    const code = c.charCodeAt(0);
+    const breite = code >= 32 && code <= 126 ? ascii[code - 32]
+      : code >= 160 && code <= 255 ? latin[code - 160] : sonder[code];
+    return sum + (breite === undefined ? 556 : breite);
+  }, 0) * groesse / 1000;
+}
+function pdfWorturteilZeilen(text, breite, groesse) {
+  return String(text || "").trim().split(/\r\n|\r|\n/).flatMap((absatz) => {
+    const zeilen = [];
+    let zeile = "";
+    absatz.trim().split(/\s+/).filter(Boolean).forEach((wort) => {
+      if (zeile && pdfHelveticaBreite(zeile + " " + wort, groesse) <= breite) {
+        zeile += " " + wort;
+        return;
+      }
+      if (zeile) { zeilen.push(zeile); zeile = ""; }
+      while (wort && pdfHelveticaBreite(wort, groesse) > breite) {
+        let ende = 1;
+        while (ende < wort.length && pdfHelveticaBreite(wort.slice(0, ende + 1), groesse) <= breite) ende++;
+        zeilen.push(wort.slice(0, ende));
+        wort = wort.slice(ende);
+      }
+      zeile = wort;
+    });
+    if (zeile || !zeilen.length) zeilen.push(zeile);
+    return zeilen.map((inhalt, i) => ({ inhalt, blocksatz: i < zeilen.length - 1 }));
+  });
+}
 // Zeichnet das ausgefüllte Erwartungsbild im Layout des Drucks als PDF:
 // Titelkasten und Metatabelle im Kopf, je Aufgabe eine Tabelle mit
 // Teilbewertungen, Punkte beziehungsweise BE und Markierungen, Zwischensummen
@@ -1767,7 +1813,7 @@ function korrekturPdfStrom() {
   function linie(x1, y1, x2, y2, farbe, staerke) {
     ops.push(farbe.join(" ") + " RG " + (staerke || 0.8) + " w " + x1.toFixed(1) + " " + y1.toFixed(1) + " m " + x2.toFixed(1) + " " + y2.toFixed(1) + " l S");
   }
-  function text(t, x, unten, gr, fett, boxB, kursiv) {
+  function text(t, x, unten, gr, fett, boxB, kursiv, wortabstand) {
     t = String(t === null || t === undefined ? "" : t);
     if (!t) return;
     let xx = x;
@@ -1783,7 +1829,8 @@ function korrekturPdfStrom() {
     // Schriften: F1 Helvetica, F2 Helvetica-Bold, F3 Helvetica-Oblique,
     // F4 Helvetica-BoldOblique (Kursiv aus der Markup-Darstellung)
     const font = fett && kursiv ? "F4" : fett ? "F2" : kursiv ? "F3" : "F1";
-    ops.push(SCHWARZ.join(" ") + " rg BT /" + font + " " + gr + " Tf " + xx.toFixed(1) + " " + unten.toFixed(1) + " Td (" + pdfEsc(t) + ") Tj ET");
+    ops.push(SCHWARZ.join(" ") + " rg BT /" + font + " " + gr + " Tf " + xx.toFixed(1) + " " + unten.toFixed(1) + " Td " +
+      (wortabstand ? wortabstand.toFixed(3) + " Tw " : "") + "(" + pdfEsc(t) + ") Tj" + (wortabstand ? " 0 Tw" : "") + " ET");
   }
   // Senkrechte Zentrierung: Grundlinie so berechnen, dass der Text mit
   // Ober- und Unterlängen (0,72 beziehungsweise 0,21 der Schriftgröße)
@@ -1803,17 +1850,13 @@ function korrekturPdfStrom() {
     zeilen.forEach((z) => { yy -= z.gr * 1.35; text(z.t, RAND, yy + z.gr * 0.42, z.gr, z.fett, INHALT); });
     y = oben - h;
   }
-  // Metatabelle im Kopf: zwei Zeilen, vier beziehungsweise zwei Zellen,
-  // schwarze Gitterlinien wie im Druck (Name/Datum, Ergebnis)
+  // Metatabelle im Kopf: Name und Datum jeweils als eine Zelle.
   function metatabelle() {
     const h = 20, halb = INHALT / 2, lw = 72;
     platz(h * 2);
     const oben = y;
-    // obere Zeile: Name | Wert | Datum | Wert
-    rechteck(RAND, oben, lw, h, SCHWARZ, null, 1);
-    rechteck(RAND + lw, oben, halb - lw, h, SCHWARZ, null, 1);
-    rechteck(RAND + halb, oben, lw, h, SCHWARZ, null, 1);
-    rechteck(RAND + halb + lw, oben, halb - lw, h, SCHWARZ, null, 1);
+    rechteck(RAND, oben, halb, h, SCHWARZ, null, 1);
+    rechteck(RAND + halb, oben, halb, h, SCHWARZ, null, 1);
     text("Name:", RAND + 5, grundlinie(oben, h, 9), 9, true);
     text(String(meta.name || "").trim() || "unbenannt", RAND + lw + 5, grundlinie(oben, h, 9.5), 9.5, false);
     text("Datum:", RAND + halb + 5, grundlinie(oben, h, 9), 9, true);
@@ -1905,12 +1948,19 @@ function korrekturPdfStrom() {
   rechteck(RAND, y, INHALT, 16, GRAU, [0.82, 0.82, 0.82], 0.8);
   text("Worturteil", RAND + 5, grundlinie(y, 16, 9.5), 9.5, true);
   y -= 16;
-  const wuZeilen = pdfUmbruch(String(worturteil || "").trim(), Math.floor((INHALT - 14) / (9.5 * 0.5)));
+  const wuBreite = INHALT - 14, wuGroesse = 9.5;
+  const wuZeilen = pdfWorturteilZeilen(worturteil, wuBreite, wuGroesse);
   const wuH = Math.max(52, wuZeilen.length * 12 + 12);
   platz(wuH);
   rechteck(RAND, y, INHALT, wuH, GRAU, null, 0.8);
   let wy = y - 6;
-  wuZeilen.forEach((l) => { wy -= 12; text(l, RAND + 7, wy + 3, 9.5, false); });
+  wuZeilen.forEach((zeile) => {
+    wy -= 12;
+    const leerzeichen = (zeile.inhalt.match(/ /g) || []).length;
+    const abstand = zeile.blocksatz && leerzeichen
+      ? Math.max(0, (wuBreite - pdfHelveticaBreite(zeile.inhalt, wuGroesse)) / leerzeichen) : 0;
+    text(zeile.inhalt, RAND + 7, wy + 3, wuGroesse, false, null, false, abstand);
+  });
   y -= wuH;
   // Fit-Skalierung auf genau eine A4-Seite: Inhaltshöhe vom Startpunkt unter
   // dem oberen Rand bis zur tiefsten gezeichneten Kante; der Inhalt wird um
@@ -2727,7 +2777,7 @@ async function ebGewaehlt() {
 // Hinterlegte Arbeit (PDF der Aufgabenstellung): Ist zum geladenen Erwartungsbild
 // eine PDF in der Verwaltung hochgeladen worden, erscheint in der Werkzeugleiste
 // die Taste „Arbeit“. Sie klappt die Box links neben dem Korrekturschema auf
-// (schwingt von links ein, in der Größe veränderbar) und wieder zu; die PDF wird
+// (in der Größe veränderbar) und wieder zu; die PDF wird
 // beim Zuklappen ausgeschaltet.
 async function pruefeAufgabe() {
   const btn = document.getElementById("arbeit-btn");

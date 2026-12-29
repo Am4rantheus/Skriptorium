@@ -134,3 +134,34 @@ test("PDF bricht lange Aufgabenüberschriften innerhalb der Tabellenbreite um", 
   context.SCHLUESSEL_SEK2 = [];
   assert.match(context.korrekturPdfStrom(), /\(Max\. BE\) Tj/);
 });
+
+test("PDF setzt Worturteile absatzweise im Blocksatz und verbindet die Kopfzellen", () => {
+  const context = vm.createContext({
+    EB: { gesamtMax: 1, blocks: [] }, EB_DATEI: "Test", mode: "sek1",
+    meta: { titel: "Test", name: "Anna" }, werte: {}, marks: {},
+    worturteil: ("Worturteil mit breiten Wörtern und vielen weiteren Worten. ").repeat(4) + "\nLetzter Absatz.",
+    schreibDatum: "2026-12-29", unit: () => "Punkte", sumAll: () => 0,
+    noteMitTendenz: () => "1", druckDatum: () => "29.12.2026",
+  });
+  vm.runInContext(section("function pdfEsc(", "// Baut aus Seiteninhaltsströmen"), context);
+  const zeilen = Array.from(context.pdfWorturteilZeilen(context.worturteil, 501, 9.5));
+  assert.ok(zeilen.length > 2);
+  assert.equal(zeilen.at(-2).blocksatz, false);
+  assert.equal(zeilen.at(-1).inhalt, "Letzter Absatz.");
+  assert.equal(zeilen.at(-1).blocksatz, false);
+  assert.ok(zeilen.every((z) => context.pdfHelveticaBreite(z.inhalt, 9.5) <= 501));
+  const stream = context.korrekturPdfStrom();
+  for (const z of zeilen.filter((line) => line.blocksatz && line.inhalt.includes(" "))) {
+    const match = stream.match(new RegExp("([\\d.]+) Tw \\(" + context.pdfEsc(z.inhalt).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\) Tj 0 Tw"));
+    assert.ok(match, "Blocksatz-Abstand fehlt");
+    const end = context.pdfHelveticaBreite(z.inhalt, 9.5) + Number(match[1]) * (z.inhalt.match(/ /g) || []).length;
+    assert.ok(Math.abs(end - 501) < 0.02);
+  }
+  assert.match(stream, /40\.0 [\d.]+ 257\.5 20\.0 re S/);
+  assert.match(stream, /297\.5 [\d.]+ 257\.5 20\.0 re S/);
+  assert.doesNotMatch(stream, /(?:40\.0|112\.0|297\.5|369\.5) [\d.]+ (?:72\.0|185\.5) 20\.0 re S/);
+  const lang = "W".repeat(150);
+  const umbruch = Array.from(context.pdfWorturteilZeilen(lang, 100, 9.5));
+  assert.equal(umbruch.map((z) => z.inhalt).join(""), lang);
+  assert.ok(umbruch.every((z) => context.pdfHelveticaBreite(z.inhalt, 9.5) <= 100));
+});

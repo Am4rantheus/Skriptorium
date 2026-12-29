@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.12 — Kleinere UI-Fehler
+
+- EB-Viewer: Das Erwartungsbild und die eingeblendete Arbeit passen sich kleineren Bildschirmen besser an.
+- PDF-Export: Worturteile erscheinen im Blocksatz; Name und Datum bilden jeweils eine zusammenhängende Zelle.
+
 ## 1.7.1 — 2026-12-23
 
 - Jahresplanung ergänzt: Ferien und Feiertage nach Bundesland, Jahresübersicht, eigene Sequenzplanung je Klasse/Kurs und wöchentlicher Stundenplan.
