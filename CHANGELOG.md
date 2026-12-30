@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.13 — EB-Korrekturen und Schülerzuordnung
+
+- Umbenennungen in der Klassenverwaltung werden anhand der Schüler-ID in EB- und Notenansichten angezeigt.
+- Korrekturlisten berücksichtigen den aktiven Klassenkontext; ohne Auswahl erscheinen keine Korrekturen verknüpfter Schüler aus fremden Klassen.
+- Alternative Erwartungsbilder legen nur für die zugewiesene Schülerin oder den zugewiesenen Schüler eine Korrektur an; der Klassensatz des ursprünglichen Erwartungsbilds bleibt erhalten.
+
 ## 1.7.12 — Kleinere UI-Fehler
 
 - EB-Viewer: Das Erwartungsbild und die eingeblendete Arbeit passen sich kleineren Bildschirmen besser an.

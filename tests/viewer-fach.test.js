@@ -23,6 +23,7 @@ function setup(fach = "Geschichte") {
     EB_DATEI: "Arbeit", meta: { titel: "Arbeit" }, worturteil: "",
     geladenId: "eintrag", liste: [{ id: "eintrag", schuelerId: "s1", meta: { name: "Anna" } }],
     offenerSchueler: { id: "s1", name: "Anna" },
+    schuelerNameAktuell: (sid, fallback) => fallback,
     document: { getElementById: element }, ebGeladen: () => false,
     updateHinweis: (m) => { meldung = m; },
     fetch: async (url, opts) => { request = { url, body: JSON.parse(opts.body) }; return { ok: true, json: async () => ({ ok: true }) }; },
