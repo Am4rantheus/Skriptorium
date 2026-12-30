@@ -1166,6 +1166,10 @@ function basisEbId() {
   const p = new URLSearchParams(location.search);
   return p.get("eb") === EB_ID_AKTUELL && p.get("basis") ? p.get("basis") : EB_ID_AKTUELL;
 }
+function alternativerSchuelerId() {
+  if (basisEbId() === EB_ID_AKTUELL) return "";
+  return new URLSearchParams(location.search).get("schueler") || "";
+}
 function speicherGeplant() {
   if (!SERVER_MODE) return;
   clearTimeout(speicherTimer);
@@ -1307,12 +1311,13 @@ function lade(id) {
   if (id !== geladenId) autoSpeichernJetzt(true);
   mode = e.mode;
   meta = { ...META_DEFAULT, ...e.meta };
+  if (e.schuelerId) meta.name = schuelerNameAktuell(e.schuelerId, e.meta?.name || meta.name);
   werte = { ...e.werte };
   marks = { ...(e.marks || {}) };
   kommentare = { ...(e.kommentare || {}) };
   worturteil = e.worturteil || "";
   geladenId = id;
-  offenerSchueler = e.schuelerId ? { id: e.schuelerId, name: e.meta?.name || "" } : null;
+  offenerSchueler = e.schuelerId ? { id: e.schuelerId, name: schuelerNameAktuell(e.schuelerId, e.meta?.name) } : null;
   if (e.korrDatum) { korrDatum = e.korrDatum; document.getElementById("korrdatum").value = e.korrDatum; }
   saveDraft();
   renderMain();
@@ -1607,7 +1612,30 @@ async function notenSidebarAktualisieren() {
     renderNotenSidebar();
   } catch (e) {}
 }
-setInterval(notenSidebarAktualisieren, 4000);
+async function klassenSidebarAktualisieren() {
+  if (!SERVER_MODE) return;
+  try {
+    const r = await fetch("/api/klassen");
+    if (!r.ok) return;
+    const d = await r.json();
+    const klassen = d.klassen || [];
+    if (JSON.stringify(klassen) === JSON.stringify(ALLE_KLASSEN)) return;
+    ALLE_KLASSEN = klassen;
+    const eintrag = liste.find((x) => x.id === geladenId);
+    const sid = (eintrag && eintrag.schuelerId) || (offenerSchueler && offenerSchueler.id);
+    if (sid) {
+      const name = schuelerNameAktuell(sid, meta.name || (eintrag && eintrag.meta?.name) || "");
+      meta = { ...meta, name };
+      if (offenerSchueler) offenerSchueler = { ...offenerSchueler, name };
+      if (eintrag) renderMain();
+    }
+    renderSidebar();
+    updateHinweis();
+    const sidebar = document.getElementById("noten-sidebar");
+    if (sidebar && sidebar.classList.contains("open")) renderNotenSidebar();
+  } catch (e) {}
+}
+setInterval(() => { notenSidebarAktualisieren(); klassenSidebarAktualisieren(); }, 4000);
 
 // ---------- Epochalnotiz: Beobachtung zur laufenden Korrektur direkt im Viewer ----------
 // Die Notiz wird über dieselbe Schnittstelle wie in der Verwaltung gespeichert
@@ -1621,9 +1649,10 @@ function notizSchueler() {
   if (e && e.schuelerId) sid = e.schuelerId;
   if (!sid && offenerSchueler) sid = offenerSchueler.id;
   if (!sid) return null;
-  if (offenerSchueler && offenerSchueler.id === sid) name = offenerSchueler.name || "";
+  if (offenerSchueler && offenerSchueler.id === sid) name = schuelerNameAktuell(sid, offenerSchueler.name);
   if (!name && e && e.meta && e.meta.name) name = e.meta.name;
   if (!name && meta && meta.name && e && e.schuelerId) name = meta.name;
+  name = schuelerNameAktuell(sid, name);
   return { id: sid, name: name || "" };
 }
 function notizDialogOeffnen() {
@@ -2115,15 +2144,22 @@ function kursUebersichtHtml() {
 function renderSidebar() {
   const el = document.getElementById("sidebar-liste");
   const kurs = kursUebersichtHtml();
-  if (!liste.length) { el.innerHTML = kurs + '<div class="sidebar-leer">Noch keine Korrekturen gespeichert.</div>'; return; }
+  const klassenEintraege = korrekturenFuerAktiveKlasse(liste);
+  if (!klassenEintraege.length) {
+    const text = !AKTIVE_KLASSE && liste.some((e) => e.schuelerId)
+      ? "Bitte Klasse oder Kurs wählen, um zugeordnete Korrekturen anzuzeigen."
+      : "Noch keine Korrekturen gespeichert.";
+    el.innerHTML = kurs + '<div class="sidebar-leer">' + text + "</div>";
+    return;
+  }
   // Suche und Sortierung aus der Werkzeugleiste der Seitenleiste anwenden
   const sucheEl = document.getElementById("suche");
   const sortEl = document.getElementById("sortierung");
   const q = (sucheEl ? sucheEl.value : "").trim().toLowerCase();
-  let eintraege = liste.filter((e) => !q || String(e.meta?.name || "").toLowerCase().indexOf(q) !== -1);
+  let eintraege = klassenEintraege.filter((e) => !q || korrekturName(e).toLowerCase().indexOf(q) !== -1);
   const sort = sortEl ? sortEl.value : "neu";
   const pct = (e) => (sumAll(e.werte) / (EB.gesamtMax || 1)) * 100;
-  if (sort === "name") eintraege = eintraege.slice().sort((a, b) => String(a.meta?.name || "").localeCompare(String(b.meta?.name || ""), "de"));
+  if (sort === "name") eintraege = eintraege.slice().sort((a, b) => korrekturName(a).localeCompare(korrekturName(b), "de"));
   else if (sort === "punkte") eintraege = eintraege.slice().sort((a, b) => sumAll(b.werte) - sumAll(a.werte));
   else if (sort === "ergebnis") eintraege = eintraege.slice().sort((a, b) => pct(b) - pct(a));
   // "neu": Reihenfolge der Liste (neueste zuerst) bleibt erhalten
@@ -2139,7 +2175,7 @@ function renderSidebar() {
       : "";
     return '<div class="sidebar-eintrag">' +
       '<label class="echeck"><input type="checkbox" ' + (exportAuswahl.has(e.id) ? "checked" : "") + ' onchange="toggleExportAuswahl(\'' + e.id + '\', this.checked)" /> Für Export markieren</label>' +
-      '<div class="ename">' + esc(e.meta?.name || "Ohne Namen") + '</div>' +
+      '<div class="ename">' + esc(korrekturName(e)) + '</div>' +
       '<div class="esumme">Gesamt: <strong>' + g + " / " + EB.gesamtMax + (e.mode === "sek2" ? " BE" : " Punkte") + '</strong> · ' + erg + '</div>' +
       '<div class="row"><button class="btn" onclick="ladeAusSidebar(\'' + e.id + '\')">Laden</button></div>' +
       (Array.isArray(e.historie) && e.historie.length ? '<div class="row" style="margin-top:4px;"><button class="btn" onclick="toggleVerlauf(\'' + e.id + '\')">Verlauf (' + e.historie.length + ')</button></div>' : "") +
@@ -2160,7 +2196,7 @@ function updateHinweis(zusatz) {
   const el = document.getElementById("hinweis");
   const st = document.getElementById("status");
   const g = liste.find((x) => x.id === geladenId);
-  if (el) el.innerHTML = g ? 'Aktuell geladen: <strong>' + esc(g.meta?.name || "Ohne Namen") + "</strong>" : "";
+  if (el) el.innerHTML = g ? 'Aktuell geladen: <strong>' + esc(korrekturName(g)) + "</strong>" : "";
   if (!st) return;
   if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
   if (zusatz) {
@@ -2686,6 +2722,29 @@ let offenerSchueler = null; // aus der Notenverwaltung geöffnet (Klick auf eine
 let ALLE_KLASSEN = [];
 let ALLE_EBS = [];
 
+function schuelerNameAktuell(sid, fallback) {
+  const klasse = ALLE_KLASSEN.find((k) => k.name === AKTIVE_KLASSE);
+  const schueler = klasse && (klasse.schueler || []).find((s) => s.id === sid);
+  return schueler ? schueler.name : (fallback || "");
+}
+function korrekturName(e) {
+  return e.schuelerId
+    ? schuelerNameAktuell(e.schuelerId, e.meta?.name || "Ohne Namen")
+    : (e.meta?.name || "Ohne Namen");
+}
+function korrekturenFuerAktiveKlasse(eintraege) {
+  if (basisEbId() !== EB_ID_AKTUELL) {
+    const sid = alternativerSchuelerId();
+    if (!sid) return [];
+    eintraege = eintraege.filter((e) => e.schuelerId === sid);
+  }
+  if (!AKTIVE_KLASSE) return eintraege.filter((e) => !e.schuelerId);
+  const klasse = ALLE_KLASSEN.find((k) => k.name === AKTIVE_KLASSE);
+  if (!klasse) return eintraege.filter((e) => !e.schuelerId);
+  const ids = new Set((klasse.schueler || []).map((s) => s.id));
+  return eintraege.filter((e) => !e.schuelerId || ids.has(e.schuelerId));
+}
+
 function klasseLabelFuerEB(eb) {
   if (eb.klasse) return eb.klasse;
   if (eb.stufe) return "Klassenstufe " + eb.stufe;
@@ -2876,6 +2935,8 @@ async function ladeEBVonServer(id, klasseAusUrl) {
 // sofern noch keiner existiert. Eine erneute Namen-Erfassung im Viewer entfällt.
 async function vorlagenFuerKlasse(d) {
   const klassenName = AKTIVE_KLASSE || d.klasse || "";
+  const alternativeSid = alternativerSchuelerId();
+  if (basisEbId() !== EB_ID_AKTUELL && !alternativeSid) return;
   if (!klassenName) {
     updateHinweis("Keine Klasse gewählt: Bitte oben eine Klasse oder einen Kurs wählen, damit Korrekturen je Schülerin und Schüler automatisch angelegt werden.");
     return;
@@ -2890,13 +2951,16 @@ async function vorlagenFuerKlasse(d) {
   if (!k || !Array.isArray(k.schueler) || !k.schueler.length) return;
   const jetzt = new Date().toLocaleString("de-DE");
   let hinzu = 0;
-  k.schueler.forEach((s) => {
+  const schuelerVorlagen = alternativeSid
+    ? k.schueler.filter((s) => s.id === alternativeSid)
+    : k.schueler;
+  schuelerVorlagen.forEach((s) => {
     if (liste.find((e) => e.schuelerId === s.id)) return;
     liste.push({ id: neueId(), schuelerId: s.id, mode, meta: { ...meta, name: s.name }, werte: {}, marks: {}, kommentare: {}, korrDatum, gespeichertAm: jetzt });
     hinzu++;
   });
   if (hinzu) {
-    liste.sort((a, b) => String(a.meta?.name || "").localeCompare(String(b.meta?.name || ""), "de"));
+    liste.sort((a, b) => korrekturName(a).localeCompare(korrekturName(b), "de"));
     saveListe();
     renderSidebar();
     updateHinweis("Vorlagen für " + hinzu + " Schülerinnen und Schüler der Klasse „" + klassenName + "“ angelegt (siehe Gespeicherte Korrekturen).");
@@ -2921,7 +2985,7 @@ async function ladeKorrekturenVonServer(id) {
       } catch (e) {}
     }
     if (!blob) blob = { liste: [] };
-    liste = Array.isArray(blob.liste) ? blob.liste : [];
+    liste = korrekturenFuerAktiveKlasse(Array.isArray(blob.liste) ? blob.liste : []);
     if (blob.korrDatum) { korrDatum = blob.korrDatum; document.getElementById("korrdatum").value = korrDatum; }
     geladenId = null;
     werte = {}; marks = {}; kommentare = {}; worturteil = "";
@@ -2937,7 +3001,7 @@ async function oeffneAusUrlParametern() {
   if (!sid) return;
   const eintrag = liste.find((e) => e.schuelerId === sid);
   if (eintrag) { lade(eintrag.id); return; }
-  offenerSchueler = { id: sid, name: p.get("name") || "" };
+  offenerSchueler = { id: sid, name: schuelerNameAktuell(sid, p.get("name") || "") };
   meta = { ...meta, name: offenerSchueler.name };
   geladenId = null;
   saveDraft();
